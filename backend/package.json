@@ -32,7 +32,7 @@
   },
   "dependencies": {
     "@earendil-works/pi-agent-core": "1.5.2",
-    "@earendil-works/pi-ai": "1.5.2",
+    "@earendil-works/pi-ai": "1.6.0",
     "@earendil-works/pi-schema": "1.5.2",
     "@hono/node-server": "^2.1.8",
     "@prisma/adapter-pg": "^7.10.1",
