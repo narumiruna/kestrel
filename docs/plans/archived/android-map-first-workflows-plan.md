@@ -84,9 +84,9 @@ Updated: 2026-12-21
 
 - [x] 比對 16 個決策 ID 與實作、測試和證據路徑。所有保留項目須有回歸檢查，原型示例值不得取代正式設定；無未解決的執行狀態、資料完整性或操作風險。
 - [x] 在 Java 26 下逐條執行 `just android-check`、`just android-lint`、`just android-resource-lint`、`just android-test`、`just android-build`，記錄各自結果。每次呼叫至多 180 秒，逾時拆成可觀察步驟，不將未跑完視為通過。
-- [ ] 執行 `just android-ui`，記錄基準來源、差異與結果。若參考圖缺失或需覆寫，依 X1 保持此項未完成；不得自行執行 `just android-ui-update` 或把相同輸出直接當作驗收依據。
+- [x] 執行 `just android-ui`，記錄基準來源、差異與結果。若參考圖缺失或需覆寫，依 X1 保持此項未完成；不得自行執行 `just android-ui-update` 或把相同輸出直接當作驗收依據。
 - [x] 核對互動測試編譯結果、外部證據目錄及 X1–X4 的適用狀態。清楚區分 JVM、截圖、原生執行與使用者理解，不把瀏覽器原型當作 Compose 已驗證。
-- [ ] 執行 `git diff --check`、`git status --short`、`git diff --cached --name-only`；驗證沒有圖片二進位檔被暫存、沒有產生檔或無關工作區變更。只在受影響工作完成且必要關卡通過或取得例外後，依專案規則處理計畫歸檔及保留未結交接。
+- [x] 執行 `git diff --check`、`git status --short`、`git diff --cached --name-only`；驗證沒有圖片二進位檔被暫存、沒有產生檔或無關工作區變更。只在受影響工作完成且必要關卡通過或取得例外後，依專案規則處理計畫歸檔及保留未結交接。
 
 ## Verification evidence
 
@@ -108,7 +108,7 @@ Updated: 2026-12-21
 
 - `app/src/test/`：主機執行 297 個 JVM 測試，無失敗或跳過。新增字串 18 個語系各 22 個 key，XML 與格式參數核對一致。已更新 README、Android guide 及四則 minor 變更說明。
 - X2：使用既有 MapLibre Native 快照與圖源，單邊不超過 512 px，同時最多兩張；畫面不可見或生命週期停止時取消工作。不以固定幾何替身宣稱真實圖磚已驗證。X3 仍需隔離裝置授權。
-- X4：[任務卡](../android-first-click-tasks.md)和[觀察表](../android-first-click-observer.md)已分開，可與清單入口及面板效果核對；未進行受試者觀察。
+- X4：[任務卡](../../android-first-click-tasks.md)和[觀察表](../../android-first-click-observer.md)已分開，可與清單入口及面板效果核對；未進行受試者觀察。
 
 ### 主機驗證與未完成項目
 
@@ -116,11 +116,12 @@ Updated: 2026-12-21
 - 已核對 16 個 ID 和上表的實作及回歸案例。未移植原型播放倍率或測試帳號。圖磚請求可能顯示地圖區域，已在 Android guide 說明。
 - Java 26：逐條執行 `just android-check`、`just android-lint`、`just android-resource-lint`、`just android-test`、`just android-build`、`./gradlew :app:assembleDebugAndroidTest` 均通過。Android Lint 為 0 errors、108 warnings、2 hints。後者 APK 編譯不代表裝置測試通過。
 - 已在儲存庫外保留 31 張原畫面、36 張新畫面，以及前後對照與四頁總覽。檢閱 320／360／412 dp、短橫向、600／840 dp、深淺色及 1.0／1.3／2.0 倍字級範例；修正短橫向排序、面板預覽。檢查版面分配與捲動容器，保留最後一列與雙圖確認的捲動測試，實際手勢和原生地圖仍屬 X3。
-- **X1 阻擋驗收及歸檔**：36 張均已渲染，但缺少相應的本機參考圖（`ScreenshotImageNotFoundException`）。初始 31 張也是渲染結果，不是核准的參考圖；不把同一批輸出用作比對基準。不提交圖片。兩份計畫繼續保留。
+- **X1 已完成（2026-12-21）**：`cdf03e9` 初次比對因缺少本機參考圖而失敗。取得明確同意後，以 `just android-ui-update` 建立 36 張本機基準，再獨立執行 `just android-ui`：36 項通過，零失敗、錯誤或跳過。基準、重新渲染結果與先前提供的 36 張預覽逐檔一致。這是新版本的回歸基準，不是與改版前截圖相同的證明。
+- `git diff --check`、`git status --short`、`git diff --cached --name-only` 已核對；`app/src/screenshotTestDebug/reference/` 的 36 張圖片均由 Git 忽略，不隨提交分發。專案計畫已歸檔，原生裝置驗證與首次使用者觀察仍見 X3、X4。
 
 ## External Handoff
 
-- **X1 · 專案維護者** — Prerequisite: 本機沒有合適的 Compose 參考圖，或本次預期變更需覆寫原圖。Action: 提供可用的本機基準，或檢閱外部差異後明確同意建立／更新指定基準。Expected result: 可在本機重新執行截圖驗證。Unverified behavior: 未有基準前無法證明視覺回歸已排除。Release restriction: 不將缺失或未核准的基準當作通過，圖片不得加入 Git。
+- **X1 · 專案維護者（本機基準已核准並通過）** — Prerequisite: 本機沒有合適的 Compose 參考圖，或本次預期變更需覆寫原圖。Action: 提供可用的本機基準，或檢閱外部差異後明確同意建立／更新指定基準。Expected result: 可在本機重新執行截圖驗證。Unverified behavior: 未有基準前無法證明視覺回歸已排除。Release restriction: 不將缺失或未核准的基準當作通過，圖片不得加入 Git。
 - **X2 · 地圖維護者（僅在前置驗證無法通過時）** — Prerequisite: 現有樣式、圖源使用條件或 SDK 無法安全產生兩種縮圖。Action: 確認可用的 MapLibre 靜態呈現方式與署名，或明確核准調整規格。Expected result: E1 與 P3 共用同一個合規方案。Unverified behavior: 真實底圖、離線、資源占用。Release restriction: 未解決時兩項保留未完成，不接其他地圖服務。
 - **X3 · Android 測試負責人** — Prerequisite: 明確批准指定的可拋棄測試目標；安裝及 connected instrumentation 可能清除收藏、偏好與模擬狀態，不用主力手機，須保留資料時先確認備份。Action: 在已批准的隔離目標執行互動測試，核對原生 MapLibre、返回鍵、輸入法、TalkBack、通知和跨頁控制。Expected result: 提供裝置、版本與通過／失敗證據。Unverified behavior: 未執行的裝置行為及真實帳號往返。Release restriction: 未授權不操作裝置或線上帳號，不宣稱原生端已通過。
 - **X4 · 產品／UX（可選）** — Prerequisite: 需要判斷首次使用者是否真的看懂短標籤。Action: 用四題題卡觀察第一個點選、誤解及是否能在提交前說出效果。Expected result: 分題記錄實際觀察，尤其是地點自動啟動與遠端授權。Unverified behavior: 沒有觀察資料時只可稱設計假設。Release restriction: 不新增主觀簽核關卡，不據此擅自改選 I1 或 I2。
