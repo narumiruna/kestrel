@@ -92,7 +92,7 @@ A foreground service keeps the mock alive in the background, advancing along you
 
 ## 🛠️ Development
 
-Kestrel is three workspaces: `app/` (Kotlin, Jetpack Compose, Material 3, MapLibre), `backend/` (Hono, Prisma, PostgreSQL), and `web/` (Next.js, Radix Themes, MapLibre GL).
+Kestrel uses Gradle for `app/` (Kotlin, Jetpack Compose, Material 3, MapLibre) and npm workspaces for `backend/` (Hono, Prisma, PostgreSQL) and `web/` (Next.js, Radix Themes, MapLibre GL).
 
 **Prerequisites:** Android Studio, JDK 26 with `JAVA_HOME` set, and the Android SDK on `ANDROID_HOME` or `ANDROID_SDK_ROOT`.
 Cloud development also requires Node.js 22 with npm and Docker with Compose.
@@ -100,6 +100,7 @@ Install [just](https://github.com/casey/just), then run `just` to list every rec
 
 | Task | Command |
 |---|---|
+| Install Backend and Web dependencies | `npm ci` or `just node-install` |
 | Build debug APK | `just build` |
 | Build → install → launch on a device | `just br` |
 | Run Android unit tests | `just test` |
@@ -115,14 +116,25 @@ Install [just](https://github.com/casey/just), then run `just` to list every rec
 `just cloud-up` starts PostgreSQL on `localhost:15432`, the backend API on `http://localhost:3300`, and the web console on `http://localhost:3301`, with `backend/` and `web/` bind-mounted for live reload.
 If those ports are taken, copy `.env.example` to `.env` and adjust the `KESTREL_*_PORT` variables.
 
-To run a workspace directly instead:
+Pure-Kotlin tests live in `app/src/test/`; tests needing an Android context go in `app/src/androidTest/`.
+
+### npm workspaces
+
+Run `npm ci` at the repository root on first use and after `package-lock.json` changes. This installs both workspaces and generates Prisma Client. The existing `just backend-install` and `just web-install` commands are aliases for `just node-install`.
+
+Run `npm test`, `npm run lint`, `npm run typecheck` or `npm run build` at the root for both workspaces. Use `-w backend` or `-w web` to target one, for example `npm test -w web`. Add dependencies with `npm install <package> -w <workspace>` and commit the workspace manifest and root lockfile together.
+
+To run the services locally without the full Compose stack, use separate terminals at the repository root:
 
 ```bash
-just backend-install && cd backend && npm run db:up && npm run prisma:migrate:dev && npm run start:dev
-just web-install && cd web && npm run dev
-```
+# Backend with the development database
+npm run db:up -w backend
+npm run prisma:migrate:dev -w backend
+npm run start:dev -w backend
 
-Pure-Kotlin tests live in `app/src/test/`; tests needing an Android context go in `app/src/androidTest/`.
+# Web
+npm run dev -w web
+```
 
 ### Project layout
 
@@ -144,8 +156,7 @@ docs/                # guides, operations, security, API
 
 ### CI and releases
 
-`.github/workflows/ci.yml` runs `android`, `backend`, and `web` lanes, gated by `dorny/paths-filter` so a PR touching one workspace skips the others.
-Pushes to `main` always run all three.
+`.github/workflows/ci.yml` selects checks by changed paths. Changes to the root npm manifest or lockfile run the Backend, Web and i18n checks. Pushes to `main` run all checks.
 
 Version bumps, tagging, and signed release builds are automated by the `bump-version`, `tag-release`, and `release` workflows.
 `just release` builds a signed APK locally and requires the four `KESTREL_RELEASE_*` variables documented in [docs/operations.md](docs/operations.md).

@@ -34,7 +34,9 @@ Kestrel 是不需 root 的 Android 模擬定位應用程式，並包含雲端同
 
 ## 工具與指令
 
-優先使用 `justfile` 已有的 recipe。Android／Gradle 統一使用 Java 26；CI 的 Backend 與 Web 使用 Node.js 22。首次執行或 lockfile 更新後，先在對應工作區執行 `npm ci`。
+優先使用 `justfile` 已有的 recipe。Android／Gradle 統一使用 Java 26；CI 的 Backend 與 Web 使用 Node.js 22。
+
+- [UNREVIEWED] 首次執行或根目錄的 `package-lock.json` 更新後，在儲存庫根目錄執行 `npm ci`，一次安裝 Backend 與 Web 的相依套件。
 
 | 工作 | 指令 |
 |---|---|

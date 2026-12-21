@@ -47,7 +47,8 @@ services:
   backend-watch:
     profiles: ["watch"]
     build:
-      context: ./backend
+      context: .
+      dockerfile: backend/Dockerfile
     depends_on:
       postgres:
         condition: service_healthy
@@ -55,8 +56,8 @@ services:
     ports:
       - "${KESTREL_DEV_BACKEND_PORT:-3300}:3300"
     volumes:
-      - ./backend:/app
-      - backend-node_modules:/app/node_modules
+      - ./backend:/app/backend
+      - /app/backend/node_modules
     healthcheck:
       test:
         [
@@ -67,12 +68,13 @@ services:
       timeout: 5s
       retries: 5
       start_period: 30s
-    command: sh -c "npm ci && npx prisma generate && npx prisma migrate deploy && npm run dev:seed && npm run start:dev"
+    command: sh -c "npm run prisma:generate && npm run prisma:migrate:deploy && npm run dev:seed && npm run start:dev"
 
   web-watch:
     profiles: ["watch"]
     build:
-      context: ./web
+      context: .
+      dockerfile: web/Dockerfile
     depends_on:
       backend-watch:
         condition: service_healthy
@@ -83,14 +85,15 @@ services:
     ports:
       - "${KESTREL_DEV_WEB_PORT:-3301}:3301"
     volumes:
-      - ./web:/app
-      - web-node_modules:/app/node_modules
-    command: npx next dev --webpack --hostname 0.0.0.0 --port 3301
+      - ./web:/app/web
+      - /app/web/node_modules
+    command: npm run dev -- --webpack --hostname 0.0.0.0
 
   backend:
     profiles: ["image"]
     build:
-      context: ./backend
+      context: .
+      dockerfile: backend/Dockerfile
     depends_on:
       postgres:
         condition: service_healthy
@@ -107,12 +110,13 @@ services:
       timeout: 5s
       retries: 5
       start_period: 20s
-    command: sh -c "npx prisma migrate deploy && npm run dev:seed && npm run start:prod"
+    command: sh -c "npm run prisma:migrate:deploy && npm run dev:seed && npm run start:prod"
 
   web:
     profiles: ["image"]
     build:
-      context: ./web
+      context: .
+      dockerfile: web/Dockerfile
     depends_on:
       backend:
         condition: service_healthy
@@ -123,5 +127,3 @@ services:
 
 volumes:
   postgres-data:
-  backend-node_modules:
-  web-node_modules:

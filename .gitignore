@@ -172,6 +172,7 @@ replay_pid*
 *.max
 
 # Project specific
+/node_modules/
 .idea/
 *.jks
 *.keystore

@@ -44,9 +44,13 @@ jobs:
               - 'justfile'
               - '.github/workflows/**'
             backend:
+              - 'package.json'
+              - 'package-lock.json'
               - 'backend/**'
               - '.github/workflows/**'
             web:
+              - 'package.json'
+              - 'package-lock.json'
               - 'web/**'
               - 'docs/remote-control-api.md'
               - 'docs/device-session-security.md'
@@ -59,6 +63,8 @@ jobs:
               - 'justfile'
               - '.github/workflows/**'
             i18n:
+              - 'package.json'
+              - 'package-lock.json'
               - 'app/**'
               - 'web/**'
               - 'scripts/check-i18n*.mjs'
@@ -127,10 +133,9 @@ jobs:
         with:
           node-version: 22
           cache: npm
-          cache-dependency-path: web/package-lock.json
 
       - name: Install catalog parser dependencies
-        run: npm ci --prefix web
+        run: npm ci --workspace web
 
       - name: Validate catalogs and validator regression fixtures
         run: |
@@ -154,13 +159,10 @@ jobs:
         with:
           node-version: 22
           cache: npm
-          cache-dependency-path: backend/package-lock.json
 
       - name: Install dependencies
-        run: npm ci
-
-      - name: Generate Prisma client
-        run: npx prisma generate
+        working-directory: .
+        run: npm ci --workspace backend
 
       - name: Lint
         run: npm run lint
@@ -197,10 +199,10 @@ jobs:
         with:
           node-version: 22
           cache: npm
-          cache-dependency-path: web/package-lock.json
 
       - name: Install dependencies
-        run: npm ci
+        working-directory: .
+        run: npm ci --workspace web
 
       - name: Check generated brand icons
         run: node ../scripts/generate-kestrel-icons.mjs --check

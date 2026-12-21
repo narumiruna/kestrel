@@ -31,19 +31,14 @@ def parse_args() -> argparse.Namespace:
         help="Path to backend package.json.",
     )
     parser.add_argument(
-        "--backend-package-lock",
-        default="backend/package-lock.json",
-        help="Path to backend package-lock.json.",
-    )
-    parser.add_argument(
         "--web-package-json",
         default="web/package.json",
         help="Path to web package.json.",
     )
     parser.add_argument(
-        "--web-package-lock",
-        default="web/package-lock.json",
-        help="Path to web package-lock.json.",
+        "--package-lock",
+        default="package-lock.json",
+        help="Path to the npm workspace lockfile.",
     )
     return parser.parse_args()
 
@@ -130,24 +125,17 @@ def prepare_package_lock_version(
     target_version: str,
 ) -> dict:
     package_lock = load_json(path)
-    current_version = package_lock.get("version")
-    if current_version != expected_current_version:
-        raise ValueError(
-            f"{path} root version mismatch: expected {expected_current_version}, found {current_version}",
-        )
-
-    package_root = package_lock.get("packages", {}).get("")
-    if not isinstance(package_root, dict):
-        raise ValueError(f"{path} is missing packages[''] metadata")
-
-    root_package_version = package_root.get("version")
-    if root_package_version != expected_current_version:
-        raise ValueError(
-            f"{path} packages[''] version mismatch: expected {expected_current_version}, found {root_package_version}",
-        )
-
-    package_lock["version"] = target_version
-    package_root["version"] = target_version
+    for workspace in ("backend", "web"):
+        package = package_lock.get("packages", {}).get(workspace)
+        if not isinstance(package, dict):
+            raise ValueError(f"{path} is missing packages[{workspace!r}] metadata")
+        version = package.get("version")
+        if version != expected_current_version:
+            raise ValueError(
+                f"{path} packages[{workspace!r}] version mismatch: "
+                f"expected {expected_current_version}, found {version}",
+            )
+        package["version"] = target_version
     return package_lock
 
 
@@ -186,18 +174,13 @@ def main() -> int:
             current_version_name,
             target_version_name,
         )
-        backend_package_lock = prepare_package_lock_version(
-            Path(args.backend_package_lock),
-            current_version_name,
-            target_version_name,
-        )
         web_package = prepare_package_version(
             Path(args.web_package_json),
             current_version_name,
             target_version_name,
         )
-        web_package_lock = prepare_package_lock_version(
-            Path(args.web_package_lock),
+        package_lock = prepare_package_lock_version(
+            Path(args.package_lock),
             current_version_name,
             target_version_name,
         )
@@ -207,9 +190,8 @@ def main() -> int:
 
     properties_path.write_text("\n".join(updated_lines) + "\n")
     write_json(Path(args.backend_package_json), backend_package)
-    write_json(Path(args.backend_package_lock), backend_package_lock)
     write_json(Path(args.web_package_json), web_package)
-    write_json(Path(args.web_package_lock), web_package_lock)
+    write_json(Path(args.package_lock), package_lock)
 
     github_output = os.environ.get("GITHUB_OUTPUT")
     if github_output:

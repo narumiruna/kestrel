@@ -7,13 +7,12 @@ RUN apt-get update \
 WORKDIR /app
 
 COPY package.json package-lock.json ./
-RUN npm ci
+COPY backend/package.json backend/prisma.config.ts ./backend/
+COPY backend/prisma/schema.prisma ./backend/prisma/
+RUN npm ci --workspace backend
 
-COPY prisma ./prisma
-COPY prisma.config.ts ./
-RUN npx prisma generate
-
-COPY . .
+WORKDIR /app/backend
+COPY backend/ .
 RUN npm run build
 
 EXPOSE 3300
