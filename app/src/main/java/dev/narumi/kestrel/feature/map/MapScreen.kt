@@ -732,6 +732,9 @@ internal fun MapScreen(
         )
     }
 
+    // Size MapLibre against the route panel, not the taller empty panel it replaces on the first frame.
+    if (pendingFavoriteApply?.kind == LibraryItemKind.Route) return
+
     BoxWithConstraints(modifier = modifier.fillMaxSize()) {
         if (mapWorkspaceMode(maxWidth.value) == MapWorkspaceMode.SidePanel) {
             val panelWidth = (maxWidth * 0.45f).coerceIn(320.dp, 420.dp)

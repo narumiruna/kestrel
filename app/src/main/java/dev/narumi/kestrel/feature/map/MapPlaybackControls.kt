@@ -4,10 +4,12 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
@@ -20,6 +22,7 @@ import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.IconButtonDefaults
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.remember
@@ -88,27 +91,32 @@ internal fun MapTaskHeader(
     points: List<LatLng>,
     speedKmh: Double,
     playbackId: String?,
+    inlinePreview: Boolean,
     enabled: Boolean,
     onSave: (() -> Unit)?,
     onClear: (() -> Unit)?,
 ) {
     val route = points.size > 1
-    Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-        Column(modifier = Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(7.dp)) {
-            FlowRow(horizontalArrangement = Arrangement.spacedBy(10.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
-                StatusPill(state, mapStatusLabel(state, route))
-                if (route) {
-                    Text(
-                        text = LocalContext.current.waypointCount(points.size),
-                        modifier = Modifier.padding(vertical = 4.dp),
-                        style = MaterialTheme.typography.bodyMedium,
-                        fontSize = 13.sp,
-                        lineHeight = 18.sp,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    )
+    Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(if (inlinePreview) 0.dp else 6.dp)) {
+        if (inlinePreview) {
+            RoutePreviewHeading(title, routeStats(points, speedKmh, null), Modifier.weight(1f))
+        } else {
+            Column(modifier = Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(7.dp)) {
+                FlowRow(horizontalArrangement = Arrangement.spacedBy(10.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                    StatusPill(state, mapStatusLabel(state, route))
+                    if (route) {
+                        Text(
+                            text = LocalContext.current.waypointCount(points.size),
+                            modifier = Modifier.padding(vertical = 4.dp),
+                            style = MaterialTheme.typography.bodyMedium,
+                            fontSize = 13.sp,
+                            lineHeight = 18.sp,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        )
+                    }
                 }
+                MapPanelTitle(title)
             }
-            MapPanelTitle(title)
         }
         if (onSave != null) {
             IconButton(onClick = onSave, enabled = enabled, modifier = Modifier.size(48.dp)) {
@@ -121,6 +129,7 @@ internal fun MapTaskHeader(
             }
         }
     }
+    if (inlinePreview) return
     val point = points.singleOrNull()
     Text(
         text = if (point != null) coordinates(point.lat, point.lng) else routeStats(points, speedKmh, playbackId),
@@ -129,6 +138,55 @@ internal fun MapTaskHeader(
         fontSize = if (route) 15.sp else 14.sp,
         color = MaterialTheme.colorScheme.onSurfaceVariant,
     )
+}
+
+@Composable
+private fun RoutePreviewHeading(
+    title: String,
+    stats: String,
+    modifier: Modifier,
+) {
+    BoxWithConstraints(modifier) {
+        val narrow = maxWidth < 280.dp
+        FlowRow(
+            modifier = Modifier.fillMaxWidth(),
+            horizontalArrangement = Arrangement.SpaceBetween,
+            itemVerticalAlignment = Alignment.CenterVertically,
+            verticalArrangement = Arrangement.spacedBy(2.dp),
+        ) {
+            Row(
+                modifier = Modifier.padding(end = if (narrow) 4.dp else 6.dp),
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(if (narrow) 4.dp else 9.dp),
+            ) {
+                Surface(color = MaterialTheme.colorScheme.primaryContainer, shape = RoundedCornerShape(8.dp)) {
+                    Text(
+                        stringResource(R.string.preview),
+                        modifier = Modifier.padding(horizontal = if (narrow) 4.dp else 7.dp, vertical = 4.dp),
+                        color = MaterialTheme.colorScheme.mapPreviewAccent,
+                        fontSize = 12.sp,
+                        lineHeight = 17.sp,
+                        fontWeight = FontWeight.SemiBold,
+                    )
+                }
+                Text(
+                    title,
+                    modifier = Modifier.semantics { heading() },
+                    fontSize = if (narrow) 16.sp else 18.sp,
+                    letterSpacing = (-0.2).sp,
+                    lineHeight = 24.sp,
+                    fontWeight = FontWeight.Bold,
+                )
+            }
+            Text(
+                stats,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                fontSize = if (narrow) 12.sp else 14.sp,
+                letterSpacing = 0.sp,
+                lineHeight = 20.sp,
+            )
+        }
+    }
 }
 
 @Composable

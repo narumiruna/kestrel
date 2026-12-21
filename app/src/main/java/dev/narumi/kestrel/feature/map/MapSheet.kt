@@ -22,6 +22,8 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.RectangleShape
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.platform.LocalWindowInfo
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
@@ -50,6 +52,10 @@ private class MapSubject(
             else -> render.waypoints
         }
     val previewSettings = shouldShowRouteSettings(render.runState, draft.waypoints.size, replacing)
+
+    fun showInlinePlay(ready: Boolean) = previewSettings && !replacing && ready
+
+    fun showDraftActions(sidePanel: Boolean) = preview && !replacing && !sidePanel
 }
 
 @Suppress("LongParameterList")
@@ -82,6 +88,7 @@ internal fun MapSheet(
     val render = target.render
     val points = target.points
     val compact = folded && !target.empty && !target.replacing
+    val inlinePlay = target.showInlinePlay(ready)
     val enabled = !operationPending
     val title = target.name ?: stringResource(if (points.size == 1) R.string.map_parity_point else R.string.map_parity_custom_route)
     val actions: @Composable (Modifier) -> Unit = { modifier ->
@@ -95,26 +102,31 @@ internal fun MapSheet(
         }
     }
     val subject: @Composable () -> Unit = {
-        val showDraftActions = target.preview && !target.replacing && !sidePanel
+        val showDraftActions = target.showDraftActions(sidePanel)
         MapTaskHeader(
             state = target.state,
             title = title,
             points = points,
             speedKmh = target.speedKmh,
             playbackId = (runtime as? RuntimeState.Route)?.playbackId?.takeUnless { target.preview },
+            inlinePreview = inlinePlay,
             enabled = enabled,
             onSave = onSavePreview.takeIf { showDraftActions && draftName == null },
             onClear = onClear.takeIf { showDraftActions },
         )
         if (target.previewSettings) {
             key(draft.waypoints) {
-                RouteSettingsSummary(draft.speedKmh, draft.routeMode, false, enabled, onSpeedChange, onModeChange)
+                if (inlinePlay) {
+                    RoutePreviewControls(draft, enabled, onSpeedChange, onModeChange, onPrimary)
+                } else {
+                    RouteSettingsSummary(draft.speedKmh, draft.routeMode, false, enabled, onSpeedChange, onModeChange)
+                }
             }
         } else if (!target.replacing) {
             liveSettings()
         }
     }
-    MapPanel(target.empty, compact, sidePanel, target.replacing, feedbackMessage, feedbackIsError) {
+    MapPanel(target.empty, compact, sidePanel, target.replacing, inlinePlay, feedbackMessage, feedbackIsError) {
         when {
             target.empty -> {
                 MapPanelTitle(stringResource(R.string.map_parity_pick_title))
@@ -144,7 +156,7 @@ internal fun MapSheet(
 
             else -> {
                 subject()
-                actions(Modifier.fillMaxWidth().padding(top = 12.dp))
+                if (!inlinePlay) actions(Modifier.fillMaxWidth().padding(top = 12.dp))
                 if (target.preview && sidePanel) {
                     DraftPreviewActionsCard(points.size, enabled, onUndoLast, onClear, onSavePreview, onGenerate)
                 }
@@ -159,11 +171,18 @@ private fun MapPanel(
     compact: Boolean,
     sidePanel: Boolean,
     replacing: Boolean,
+    inlinePlay: Boolean,
     feedbackMessage: String?,
     feedbackIsError: Boolean,
     content: @Composable () -> Unit,
 ) {
     val scroll = key(empty, compact, replacing, feedbackIsError) { rememberScrollState() }
+    val inset =
+        when {
+            compact -> 18.dp
+            inlinePlay && LocalWindowInfo.current.containerSize.width < with(LocalDensity.current) { 356.dp.roundToPx() } -> 12.dp
+            else -> 20.dp
+        }
     Surface(
         modifier = Modifier.fillMaxWidth(),
         color = MaterialTheme.colorScheme.surface,
@@ -175,7 +194,7 @@ private fun MapPanel(
                 Modifier
                     .fillMaxWidth()
                     .verticalScroll(scroll)
-                    .padding(horizontal = if (compact) 18.dp else 20.dp)
+                    .padding(horizontal = inset)
                     .padding(bottom = if (compact) 13.dp else 18.dp),
         ) {
             if (empty || compact || sidePanel) {

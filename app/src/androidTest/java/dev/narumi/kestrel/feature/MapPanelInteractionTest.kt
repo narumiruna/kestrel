@@ -1,23 +1,34 @@
 package dev.narumi.kestrel.feature
 
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.width
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.test.assertHeightIsAtLeast
+import androidx.compose.ui.test.assertHeightIsEqualTo
+import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.assertIsNotEnabled
 import androidx.compose.ui.test.assertWidthIsAtLeast
+import androidx.compose.ui.test.assertWidthIsEqualTo
+import androidx.compose.ui.test.getUnclippedBoundsInRoot
 import androidx.compose.ui.test.junit4.v2.createComposeRule
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollTo
+import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.dp
 import dev.narumi.kestrel.R
 import dev.narumi.kestrel.core.i18n.appString
 import dev.narumi.kestrel.core.i18n.appTestContext
+import dev.narumi.kestrel.core.i18n.displayNumber
 import dev.narumi.kestrel.core.i18n.setAppContent
 import dev.narumi.kestrel.core.i18n.waypointCount
 import dev.narumi.kestrel.core.location.LatLng
@@ -28,6 +39,7 @@ import dev.narumi.kestrel.feature.map.MapSheet
 import dev.narumi.kestrel.feature.map.MapTargetSearchBar
 import dev.narumi.kestrel.feature.map.MapTools
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertTrue
 import org.junit.Rule
 import org.junit.Test
 
@@ -113,6 +125,61 @@ class MapPanelInteractionTest {
     }
 
     @Test
+    fun expandedRouteKeepsPlayBesideSettingsAndMovesTheWaypointCountInside() {
+        var starts = 0
+        composeRule.setAppContent {
+            MaterialTheme {
+                TestPanel(count = 3, draftName = "Park", onPrimary = { starts++ })
+            }
+        }
+        val settings = composeRule.onNodeWithContentDescription(appString(R.string.map_parity_preview_settings))
+        val play = composeRule.onNodeWithContentDescription(appString(R.string.play_route))
+        val count = composeRule.onNodeWithText(appTestContext.waypointCount(3), substring = true)
+        composeRule.onNodeWithText(appString(R.string.preview)).assertExists()
+        composeRule.onNodeWithText(appString(R.string.play_route)).assertDoesNotExist()
+        count.assertDoesNotExist()
+        val settingsBounds = settings.getUnclippedBoundsInRoot()
+        val playBounds = play.assertWidthIsEqualTo(48.dp).assertHeightIsEqualTo(48.dp).getUnclippedBoundsInRoot()
+        assertTrue(playBounds.left > settingsBounds.right)
+        assertTrue((playBounds.top + playBounds.bottom) / 2 in settingsBounds.top..settingsBounds.bottom)
+        settings.performClick()
+        count.assertExists()
+        composeRule.onNodeWithText(appString(R.string.map_parity_done)).performClick()
+        count.assertDoesNotExist()
+        composeRule.runOnIdle { assertEquals(0, starts) }
+        play.performClick()
+        composeRule.runOnIdle { assertEquals(1, starts) }
+    }
+
+    @Test
+    fun previewStatsShareTheTitleRowAndWrapBelowLongNamesAtLargeTextSizes() {
+        var large by mutableStateOf(false)
+        val longName = "Riverside running route from the station to the park"
+        val distance = appString(R.string.display_kilometers, appTestContext.displayNumber(2.02, 2))
+        val duration = appString(R.string.map_parity_duration, distance, appTestContext.displayNumber(6, 0))
+        composeRule.setAppContent {
+            val density = LocalDensity.current.density
+            CompositionLocalProvider(LocalDensity provides Density(density, fontScale = if (large) 2f else 1f)) {
+                MaterialTheme {
+                    Box(Modifier.width(if (large) 320.dp else 411.dp)) {
+                        TestPanel(count = 3, draftName = if (large) longName else "Park")
+                    }
+                }
+            }
+        }
+        val title = composeRule.onNodeWithText("Park").getUnclippedBoundsInRoot()
+        val stats = composeRule.onNodeWithText(duration)
+        val initial = stats.getUnclippedBoundsInRoot()
+        assertTrue(initial.left > title.right)
+        assertTrue(initial.top < title.bottom && title.top < initial.bottom)
+        composeRule.runOnIdle { large = true }
+        stats.performScrollTo().assertIsDisplayed()
+        val wrapped = composeRule.onNodeWithText(longName).getUnclippedBoundsInRoot()
+        assertTrue(stats.getUnclippedBoundsInRoot().top >= wrapped.bottom)
+        composeRule.onNodeWithContentDescription(appString(R.string.play_route)).performScrollTo().assertIsDisplayed()
+    }
+
+    @Test
     fun foldedPreviewKeepsItsNameAndActionAndRestoresSettingsWhenExpanded() {
         var folded by mutableStateOf(false)
         var starts = 0
@@ -166,8 +233,16 @@ class MapPanelInteractionTest {
         composeRule.onNodeWithText(appString(R.string.mock_this_point)).assertExists()
         composeRule.onNodeWithText("25.00000, 121.00000").assertExists()
         composeRule.runOnIdle { count = 2 }
-        composeRule.onNodeWithText(appString(R.string.play_route)).assertExists()
-        composeRule.runOnIdle { pending = true }
+        composeRule.onNodeWithContentDescription(appString(R.string.play_route)).assertExists()
+        composeRule.runOnIdle { ready = false }
+        composeRule.onNodeWithContentDescription(appString(R.string.play_route)).assertDoesNotExist()
+        composeRule.onNodeWithText(appString(R.string.finish_setup_above)).assertIsNotEnabled()
+        composeRule.runOnIdle {
+            ready = true
+            pending = true
+        }
+        composeRule.onNodeWithContentDescription(appString(R.string.applying)).assertIsNotEnabled()
+        composeRule.onNodeWithContentDescription(appString(R.string.map_parity_preview_settings)).assertIsNotEnabled()
         composeRule.onNodeWithContentDescription(appString(R.string.save_route)).assertIsNotEnabled()
         composeRule.onNodeWithContentDescription(appString(R.string.clear_preview)).assertIsNotEnabled()
         composeRule.runOnIdle {
