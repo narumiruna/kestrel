@@ -95,7 +95,7 @@ internal fun MapSheet(
         MapPlaybackControls(render.runState, points.size, ready, operationPending, onPrimary, onStop, modifier, compact)
     }
     val liveSettings: @Composable () -> Unit = {
-        if (runtime is RuntimeState.Route && !target.previewSettings) {
+        if (runtime is RuntimeState.Route) {
             key(runtime.playbackId) {
                 LiveRouteSettingsCard(render.speedKmh, render.routeMode, enabled, onPlayingSpeedChange, onPlayingModeChange, feedbackMessage.takeIf { feedbackIsError })
             }

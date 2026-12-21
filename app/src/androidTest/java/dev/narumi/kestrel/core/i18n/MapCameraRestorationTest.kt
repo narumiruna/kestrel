@@ -1,12 +1,18 @@
 package dev.narumi.kestrel.core.i18n
 
+import android.graphics.Rect
 import android.view.View
 import android.view.ViewGroup
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.test.click
 import androidx.compose.ui.test.junit4.createAndroidComposeRule
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
+import androidx.compose.ui.test.onRoot
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performTextInput
+import androidx.compose.ui.test.performTouchInput
+import androidx.core.view.children
 import androidx.lifecycle.Lifecycle
 import dev.narumi.kestrel.MainActivity
 import dev.narumi.kestrel.R
@@ -33,6 +39,7 @@ import org.maplibre.android.camera.CameraUpdateFactory
 import org.maplibre.android.geometry.LatLng
 import org.maplibre.android.maps.MapLibreMap
 import org.maplibre.android.maps.MapView
+import org.maplibre.android.maps.widgets.CompassView
 import java.util.concurrent.atomic.AtomicBoolean
 import java.util.concurrent.atomic.AtomicInteger
 import java.util.concurrent.atomic.AtomicReference
@@ -44,6 +51,26 @@ class MapCameraRestorationTest {
 
     @get:Rule
     val guardedRule: TestRule = RuleChain.outerRule(disposableLocaleTarget("mapCameraRestore")).around(rule)
+
+    @Test
+    fun tappingTheNativeCompassResetsNorthInsteadOfOpeningSearch() {
+        val native = awaitMap()
+        rule.runOnUiThread { native.map.moveCamera(CameraUpdateFactory.bearingTo(90.0)) }
+        // Use the visible bounds: getLocationOnScreen can count the AndroidView offset twice.
+        val bounds = Rect()
+        rule.waitUntil(WAIT_MILLIS) {
+            rule.runOnUiThread {
+                val compass = native.view.children.firstOrNull { it is CompassView }
+                compass?.isShown == true && compass.getGlobalVisibleRect(bounds)
+            }
+        }
+        rule.runOnUiThread { assertTrue(abs(native.map.cameraPosition.bearing - 90.0) < 0.1) }
+        rule.onRoot().performTouchInput { click(Offset(bounds.exactCenterX(), bounds.exactCenterY())) }
+        rule.waitUntil(WAIT_MILLIS) {
+            rule.runOnUiThread { abs(native.map.cameraPosition.bearing) < 0.1 }
+        }
+        rule.onNodeWithText(text(R.string.coordinates)).assertDoesNotExist()
+    }
 
     @Test
     fun nativeCameraSurvivesNavigationAndLanguageRecreation() {

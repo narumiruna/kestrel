@@ -15,6 +15,8 @@ A preview does not change the system location. If another mock is active, choose
 - **Cancel preview** discards the draft. Neither action stops or resumes the current mock.
 - Confirm **Replace current mock** to switch. Check the status or error message before you retry.
 
+After you rotate the map, tap the compass beside the search bar to point the map north again.
+
 With no mock running, tap the heart (**Save point**) beside a new point to keep a point preview in Favorites without starting it. You can also hold any map location and choose **Save favorite**.
 
 ## Preview and play a route
@@ -23,6 +25,7 @@ With no mock running, tap the heart (**Save point**) beside a new point to keep 
 - Random-route presets provide a starting point; custom point count and spacing remain available. **Preview route** draws the route but does not start playback.
 - Check the route name, distance, and estimated travel time in the preview. These details share a line when space allows. Tap the speed and mode summary to open **Preview settings**. Check the waypoint count or change the draft speed and Once/Loop/Ping-pong mode. The changes do not edit a saved Favorite or change current playback. Close the sheet and tap the round **Play route** button next to the summary.
 - During playback, the percentage shows your position along the route. It decreases on the return leg in Ping-pong mode. Tap the speed and mode summary to change the active route without restarting it. The selected values reflect the service response. A paused route stays paused. The speed choices include 5, 10, 15, and 20 km/h and the current speed.
+- When you preview a replacement route, use the speed and mode summary under **Current** to change the playing or paused route. Use the summary under **Route preview** to change only the draft.
 - The heart (**Save route**) keeps a new route preview in Favorites without starting it when no mock is running.
 - **Undo last waypoint** stays directly available. On a phone, tap **×** to clear an idle preview or the shuffle button to replace it with a random route. On a wide screen, use **More preview actions** in the side panel. For a replacement preview, use **Cancel preview**. These actions do not affect active playback.
 - While a route is active, Pause, Resume, and Stop remain available on Map, in the Android notification, and in the mini player below the content in Favorites and Settings. Tap the status or name to return to Map. For a single point, the player lets you return to Map or stop the mock.

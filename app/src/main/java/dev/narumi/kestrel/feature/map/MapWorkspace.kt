@@ -94,8 +94,8 @@ internal fun MapCanvas(
             modifier =
                 Modifier
                     .align(Alignment.TopCenter)
-                    .padding(horizontal = 17.dp)
-                    .padding(bottom = 96.dp)
+                    // Keep the scroll area clear of MapLibre's 48 dp compass and its 4 dp margin.
+                    .padding(start = 17.dp, end = 64.dp, bottom = 96.dp)
                     .verticalScroll(rememberScrollState())
                     .padding(top = 11.dp),
             verticalArrangement = Arrangement.spacedBy(8.dp),

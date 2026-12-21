@@ -15,6 +15,7 @@ import androidx.compose.ui.test.assertHeightIsAtLeast
 import androidx.compose.ui.test.assertHeightIsEqualTo
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.assertIsNotEnabled
+import androidx.compose.ui.test.assertIsSelected
 import androidx.compose.ui.test.assertWidthIsAtLeast
 import androidx.compose.ui.test.assertWidthIsEqualTo
 import androidx.compose.ui.test.getUnclippedBoundsInRoot
@@ -107,7 +108,7 @@ class MapPanelInteractionTest {
             }
         }
         composeRule.onNodeWithContentDescription(appString(R.string.map_parity_preview_settings)).assertExists()
-        composeRule.onNodeWithContentDescription(appString(R.string.playback_settings)).assertDoesNotExist()
+        composeRule.onNodeWithContentDescription(appString(R.string.playback_settings)).assertExists()
         composeRule.onNodeWithContentDescription(appString(R.string.resume)).assertExists()
         composeRule.onNodeWithText(appString(R.string.map_parity_compare)).assertExists()
         composeRule.onNodeWithText(appTestContext.waypointCount(3)).assertExists()
@@ -203,6 +204,44 @@ class MapPanelInteractionTest {
     }
 
     @Test
+    fun playingRouteAndReplacementHaveIndependentSettings() {
+        var pending by mutableStateOf(false)
+        val liveChanges = mutableListOf<Double>()
+        val draftChanges = mutableListOf<Double>()
+        composeRule.setAppContent {
+            MaterialTheme {
+                TestPanel(
+                    runtime = route.copy(paused = false),
+                    count = 2,
+                    pending = pending,
+                    onPlayingSpeedChange = { liveChanges += it },
+                    onSpeedChange = { draftChanges += it },
+                )
+            }
+        }
+        val live = composeRule.onNodeWithContentDescription(appString(R.string.playback_settings))
+        val preview = composeRule.onNodeWithContentDescription(appString(R.string.map_parity_preview_settings))
+        val done = composeRule.onNodeWithText(appString(R.string.map_parity_done))
+        live.performScrollTo().performClick()
+        composeRule.onNodeWithText(appTestContext.displayNumber(12.0)).assertIsSelected()
+        composeRule.onNodeWithText(appString(R.string.playback_once)).assertIsSelected()
+        composeRule.onNodeWithText(appTestContext.displayNumber(5.0)).performScrollTo().performClick()
+        done.performClick()
+        preview.performScrollTo().performClick()
+        composeRule.onNodeWithText(appTestContext.displayNumber(20.0)).assertIsSelected()
+        composeRule.onNodeWithText(appString(R.string.playback_loop)).assertIsSelected()
+        composeRule.onNodeWithText(appTestContext.displayNumber(15.0)).performScrollTo().performClick()
+        done.performClick()
+        composeRule.runOnIdle {
+            assertEquals(listOf(5.0), liveChanges)
+            assertEquals(listOf(15.0), draftChanges)
+            pending = true
+        }
+        live.assertIsNotEnabled()
+        preview.assertIsNotEnabled()
+    }
+
+    @Test
     fun pointPreviewKeepsLiveSettingsSeparateFromTheDraft() {
         composeRule.setAppContent {
             MaterialTheme {
@@ -267,6 +306,8 @@ class MapPanelInteractionTest {
         pending: Boolean = false,
         draftName: String? = null,
         folded: Boolean = false,
+        onPlayingSpeedChange: (Double) -> Unit = { error("Unexpected playback change") },
+        onSpeedChange: (Double) -> Unit = { error("Unexpected draft change") },
         onPrimary: () -> Unit = { error("Unexpected action") },
         onStop: () -> Unit = { error("Unexpected stop") },
         onReplace: () -> Unit = { error("Unexpected replacement") },
@@ -281,7 +322,8 @@ class MapPanelInteractionTest {
             operationPending = pending,
             feedbackMessage = null,
             feedbackIsError = false,
-            onSpeedChange = {},
+            onPlayingSpeedChange = onPlayingSpeedChange,
+            onSpeedChange = onSpeedChange,
             onModeChange = {},
             onPrimary = onPrimary,
             onStop = onStop,
