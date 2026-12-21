@@ -1,5 +1,29 @@
 # Changelog
 
+## 0.11.0
+
+### Minor Changes
+
+- Browse thumbnail rows by type, search on demand, and tap a Favorite to preview it without starting playback. Management actions are in the row menu.
+
+- Choose saved targets and coordinates separately, open route settings from a summary, and compare both maps before replacing a mock.
+
+- Keep the map first and control an active mock from a bottom mini player in Favorites and Settings, with updated blue colors in light and dark themes.
+
+- Find seven settings by task and review their effects in sheets. See startup behavior per Favorite, try editable random-route presets, and check sync and remote control separately.
+
+### Patch Changes
+
+- See more of the map before starting a route. The preview groups the route name, distance, and estimated time, and puts the round Play button beside speed and mode. Open Preview settings to check the waypoint count.
+
+- After rotating the map, tap the compass to reset north without opening the target picker.
+
+- Start from a map preview, identify saved targets by their thumbnails, and find filters beside the Favorites count. Settings show current values and let you type a recovery interval. During playback, see route progress on the map and the saved name across tabs.
+
+- Adjust the speed and mode of a playing or paused route without closing its replacement preview. The preview keeps its own settings.
+
+- Match the primary action colors in Kestrel Web to Android in both light and dark mode.
+
 ## 0.10.0
 
 [Read the Kestrel 0.10.0 release notes on GitHub.](https://github.com/narumiruna/kestrel/releases/tag/v0.10.0)
