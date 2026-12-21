@@ -185,7 +185,7 @@ For an Android QR login feature rollback, keep `AUTH_ANDROID_QR_LOGIN_SECRET` co
 
 ### Prepare a release
 
-1. Include [change notes](../.changenote/README.md) with release-impacting changes. Use Node.js 22.23.4, npm 10.9.9, uv, Git, Bash, jq and `sha256sum`. From a clean checkout run:
+1. Include [changenotes](../.changenote/README.md) with release-impacting changes. Use Node.js 22.23.4, npm 10.9.9, uv, Git, Bash, jq and `sha256sum`. From a clean checkout run:
 
    ```sh
    scripts/resolve-release-metadata.sh --current

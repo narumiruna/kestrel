@@ -34,7 +34,7 @@ Changenote increments `appVersionCode` once per release, including Web-only chan
 
 ```mermaid
 flowchart TD
-    A[Change notes merged into main] --> B[New release-pr.yml updates one Release PR]
+    A[Changenotes merged into main] --> B[New release-pr.yml updates one Release PR]
     B --> C[CI passes and maintainer approves release and deploy]
     C --> D[Merge Release PR into main]
     D --> E[Changenote verifies the merge and pushes one tag]
