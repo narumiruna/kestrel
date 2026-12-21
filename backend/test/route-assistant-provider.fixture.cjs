@@ -474,7 +474,7 @@ async function workerTests() {
           {
             ...selection,
             providerId: 'google-vertex',
-            modelId: 'gemini-2.5-flash',
+            modelId: 'gemini-3.5-flash',
           },
           { auth: { apiKey: '<ADC>' } },
           new AbortController().signal,

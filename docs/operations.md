@@ -16,7 +16,6 @@ Required GitHub Actions secrets (`AUTH_OIDC_FLOW_ENCRYPTION_KEY` and `AUTH_OIDC_
 | `AUTH_OIDC_CLIENT_SECRET`       | OIDC confidential-client secret                                     | In-flight/new OIDC logins fail until both sides use the new secret.                                                                                                                  |
 | `AUTH_TOTP_ENCRYPTION_KEY`      | Encrypts stored TOTP secrets                                        | Do not replace directly. Re-encrypt every stored TOTP secret during a maintenance migration, then update the secret.                                                                 |
 | `ENCRYPTION_KEY`                | Encrypts stored AI credentials and authorization interaction data   | Keep the current key value when renaming the variable. Key rotation requires the maintenance procedure in [`ai-provider-settings.md`](ai-provider-settings.md).                       |
-| `PAT_TOKEN`                     | Allows version/tag workflows to trigger follow-up workflows         | Replace with a token that can write repository contents and workflows.                                                                                                               |
 
 `POSTGRES_DB` is optional and defaults to `kestrel`. Generic OIDC is optional and disabled unless every required value is configured. Android QR login is independently optional and disabled unless both `AUTH_ANDROID_QR_LOGIN_SECRET` and a valid `KESTREL_PUBLIC_URL` are present. Store the QR and OIDC secrets as GitHub Actions secrets; store `KESTREL_PUBLIC_URL`, `AUTH_ANDROID_QR_LOGIN_CREATION_ENABLED`, the issuer, client ID, and optional display name as repository variables listed here and in [`oidc.md`](oidc.md). The creation flag defaults to `true`; setting it to `false` hides method discovery and rejects new QR attempts without disabling claim/exchange for attempts being drained. `KESTREL_PUBLIC_URL` must be the HTTPS Web origin only; Kestrel derives the QR path at `/login/android` and Android always derives the Backend at `/api/backend`. Loopback HTTP is development-only. No deployment-specific auth value has a repository fallback. The workflow passes deployment values to Compose only through the deploy step's process environment, explicitly disables dotenv input, validates the Compose model, and then deploys production images.
 
@@ -173,6 +172,40 @@ If a migration or application deploy fails:
 Use `prisma migrate resolve --rolled-back <migration>` only for a failed migration whose database changes were manually reversed and reviewed. It is not a substitute for restoring a backup.
 
 For an Android QR login feature rollback, keep `AUTH_ANDROID_QR_LOGIN_SECRET` configured and set the repository variable `AUTH_ANDROID_QR_LOGIN_CREATION_ENABLED=false`, then deploy the current Backend. Verify `GET /auth/methods` reports `androidQrLogin.enabled=false` and authenticated creation returns `503`, while claim/exchange routes remain available. Record when creation was disabled and wait at least 25 minutes: up to five minutes for the last issued attempt plus the twenty-minute consumed-exchange recovery window. Only after that drain may you remove or rotate the secret and roll back Web/Android entry points and Backend routes. Existing QR-created sessions are ordinary sessions and must remain refreshable and revocable. The additive `android_login_attempts` table may remain until a later reviewed migration; do not delete completed Android sessions. Restore from the verified backup rather than editing an applied migration if the schema deployment itself must be reversed.
+
+## Release process
+
+**Merging the managed Release PR authorizes publication and production deployment.** The tag starts `release.yml` and `deploy.yml` independently. Deployment can finish even if signing fails. Neither workflow waits for the other.
+
+### Before enabling automation
+
+1. Set the repository secret `PAT_TOKEN` to a repository-scoped token with **Contents: Read and write** and **Pull requests: Read and write**. Confirm these permissions on rotation. The default `GITHUB_TOKEN` does not reliably trigger CI for the generated PR or downstream tag workflows.
+2. Confirm the repository permits Actions to create PRs. Reserve `changenote-release/main` for the bot, allow it to update that branch and create release tags, and require review and passing CI on `main`. Protect `v*` tags against unauthorized creation, changes and deletion. The bot does not approve or merge its own PR.
+3. Confirm the [signing secrets](#android-release-signing) and production prerequisites. In an authorized disposable repository, use a test key and stub deployment to verify event delivery, one tag, one signed APK, release notes and retries. Do not dispatch production workflows as a test.
+
+### Prepare a release
+
+1. Include [change notes](../.changenote/README.md) with release-impacting changes. Use Node.js 22.23.4, npm 10.9.9, uv, Git, Bash, jq and `sha256sum`. From a clean checkout run:
+
+   ```sh
+   scripts/resolve-release-metadata.sh --current
+   uvx changenote@0.16.0 doctor
+   uvx changenote@0.16.0 status
+   node --test scripts/release.test.mjs
+   ```
+
+   The tests use temporary metadata fixtures and mock GitHub writes. They do not push tags. Keep the CLI, Action SHA and npm versions compatible when updating the workflow.
+2. Normal pushes to `main` let `release-pr.yml` create or update one Release PR. No pending notes means no new release. A manual **Release PR** run on `main` only refreshes the PR. To postpone the release, leave it open.
+3. **First release only:** review `git log --first-parent --oneline v0.10.0..main` and `git diff --stat v0.10.0..main`. Include notes for relevant earlier work, including cloud routes, localization, Web account and map changes, and the route assistant. Review the `personal_ai_settings` and `ai_login_heartbeat` migrations, the encryption key and any required user actions. Changenote does not infer notes from history.
+4. Review the generated `CHANGELOG.md`, removed notes and bump. Check that `appVersionName`, both workspace versions and both entries in the root lockfile match. Expect one increment of `appVersionCode`, even for Web-only releases. To correct the PR, change the source notes on `main`, not the generated files on the bot branch.
+5. Confirm the exact revision, required CI, signing, backups and production readiness before approving and merging. The Action verifies the managed merge and metadata before pushing one `vX.Y.Z` tag. Check both runs for that tag and confirm the GitHub Release contains the reviewed notes and `kestrel-X.Y.Z-release.apk`. Finish both paths before merging another Release PR.
+
+### Recover a release
+
+- **No tag:** inspect the workflow log, managed PR, current commit and remote tags. After approval, rerun the original eligible push if its verified merge is still the latest release. A manual PR refresh cannot publish it. To stop automation, disable **Release PR** and cancel outstanding runs. Never enable two tag writers.
+- **Tag exists:** verify its commit and check the GitHub Release, APK and production deployment independently. Do not move the tag or re-run deployment to fix an APK. If no release exists, after approval run **Release** from `main` with that existing Changenote tag. It rebuilds from the tag and does not change the version. Pre-migration tags lack the managed changelog and are not eligible.
+- **Partial or conflicting release:** an existing published release with matching title, notes and APK SHA-256 needs no changes. Drafts, missing assets, changed bytes or mismatched metadata stop publication. Inspect the original workflow artifact, signing certificate, digest and changelog. Obtain explicit approval before manually completing missing work using the verified original artifact. Do not overwrite an asset or reuse a version code. Correct a published defect in a new version.
+- **Deployment failure:** use the production recovery procedure in this document. A release retry cannot roll back server or database changes.
 
 ## Android release signing
 

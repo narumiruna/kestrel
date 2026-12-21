@@ -1,0 +1,41 @@
+name: Release PR
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: changenote-release-main
+  cancel-in-progress: false
+
+jobs:
+  release-pr:
+    if: github.ref == 'refs/heads/main' && !github.event.forced && !github.event.deleted
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+
+      - name: Require a token that triggers PR and tag workflows
+        env:
+          PAT_TOKEN: ${{ secrets.PAT_TOKEN }}
+        run: test -n "$PAT_TOKEN"
+
+      - uses: changenote/action@ea79339c2c4d70b5be81251aea922b487c6b496c # v0.5.0
+        with:
+          github-token: ${{ secrets.PAT_TOKEN }}
+          base-branch: main
+          version: 'v0.16.0'
+          node-version: '22.23.4'
+          npm-version: '10.9.9'
+          pr-title: 'chore(release): release Kestrel and deploy to production'
+          push-git-tags: 'true'
+          create-github-releases: 'false'
+          # A pre-tag hook restricts publication to a verified managed PR merge.
+          publish-script: bash scripts/resolve-release-metadata.sh --changenote
