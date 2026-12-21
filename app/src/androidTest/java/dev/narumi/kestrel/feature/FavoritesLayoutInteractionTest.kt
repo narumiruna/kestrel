@@ -4,17 +4,20 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalInspectionMode
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.test.SemanticsNodeInteraction
 import androidx.compose.ui.test.assertHeightIsEqualTo
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.assertIsNotEnabled
 import androidx.compose.ui.test.assertIsSelected
+import androidx.compose.ui.test.hasContentDescription
 import androidx.compose.ui.test.hasScrollAction
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.junit4.v2.createComposeRule
@@ -56,6 +59,8 @@ class FavoritesLayoutInteractionTest {
             MaterialTheme {
                 FavoritesToolbar(
                     query = "",
+                    searchExpanded = false,
+                    onToggleSearch = {},
                     selectedFilter = filter,
                     sortMode = sort,
                     resultCount = 1,
@@ -143,49 +148,63 @@ class FavoritesLayoutInteractionTest {
             }
         composeRule.setAppContent {
             MaterialTheme {
-                Column(Modifier.size(width = 320.dp, height = 360.dp)) {
-                    PlaybackStatusBar(
-                        runtime = playingRoute,
-                        busy = false,
-                        error = null,
-                        onViewMap = {},
-                        onPause = {},
-                        onResume = {},
-                        onStop = {},
-                    )
-                    FavoritesContent(
-                        modifier = Modifier.weight(1f),
-                        items = items,
-                        visibleItems = items,
-                        loading = false,
-                        query = "",
-                        selectedFilter = FavoritesFilter.All,
-                        sortMode = FavoritesSortMode.Mode.Manual,
-                        operationMessage = null,
-                        operationError = null,
-                        operationBusy = false,
-                        onQueryChange = {},
-                        onFilterChange = {},
-                        onSortModeChange = {},
-                        onClearFilters = {},
-                        onChooseOnMap = {},
-                        onApply = {},
-                        onRename = {},
-                        onEdit = {},
-                        onMove = { _, _ -> },
-                        onDelete = {},
-                    )
+                CompositionLocalProvider(LocalInspectionMode provides true) {
+                    Column(Modifier.size(width = 320.dp, height = 360.dp)) {
+                        FavoritesContent(
+                            modifier = Modifier.weight(1f),
+                            items = items,
+                            visibleItems = items,
+                            loading = false,
+                            query = "",
+                            selectedFilter = FavoritesFilter.All,
+                            sortMode = FavoritesSortMode.Mode.Manual,
+                            operationMessage = null,
+                            operationError = null,
+                            operationBusy = false,
+                            onQueryChange = {},
+                            onFilterChange = {},
+                            onSortModeChange = {},
+                            onClearFilters = {},
+                            onChooseOnMap = {},
+                            onApply = {},
+                            onRename = {},
+                            onEdit = {},
+                            onMove = { _, _ -> },
+                            onDelete = {},
+                        )
+                        PlaybackStatusBar(
+                            runtime = playingRoute,
+                            busy = false,
+                            error = null,
+                            onViewMap = {},
+                            onPause = {},
+                            onResume = {},
+                            onStop = {},
+                            modifier = Modifier.testTag("bottom-player"),
+                        )
+                    }
                 }
             }
         }
 
-        composeRule.onNodeWithText("Favorite 0").assertIsDisplayed()
+        composeRule.onNodeWithText("Favorite 0").assertIsDisplayed().assertTouchHeightIsAtLeast(48.dp)
+        val credit = composeRule.onNodeWithText("© OpenStreetMap contributors").assertIsDisplayed()
+        val creditBounds = credit.fetchSemanticsNode().boundsInRoot
         composeRule.onNode(hasScrollAction()).performScrollToNode(hasText("Favorite 19"))
-        composeRule.onNodeWithText("Favorite 19").assertIsDisplayed()
+        val last = composeRule.onNodeWithText("Favorite 19").assertIsDisplayed()
+        assertTrue(last.fetchSemanticsNode().boundsInRoot.bottom <= creditBounds.top)
+        assertEquals(creditBounds, credit.fetchSemanticsNode().boundsInRoot)
+        assertTrue(
+            creditBounds.bottom <=
+                composeRule
+                    .onNodeWithTag("bottom-player")
+                    .fetchSemanticsNode()
+                    .boundsInRoot.top,
+        )
         composeRule.onNodeWithContentDescription(appString(R.string.pause)).assertIsDisplayed()
         composeRule.onNodeWithContentDescription(appString(R.string.stop)).assertIsDisplayed()
-        composeRule.onNode(hasScrollAction()).performScrollToNode(hasText(appString(R.string.search_favorites)))
-        composeRule.onNodeWithText(appString(R.string.search_favorites)).assertIsDisplayed()
+        composeRule.onNode(hasScrollAction()).performScrollToNode(hasContentDescription(appString(R.string.search_favorites)))
+        composeRule.onNodeWithContentDescription(appString(R.string.search_favorites)).assertIsDisplayed().assertTouchHeightIsAtLeast(48.dp)
     }
 }
 

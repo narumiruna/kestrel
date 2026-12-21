@@ -71,6 +71,7 @@ class MapCameraRestorationTest {
             select("en")
             var native = awaitMap()
             click(R.string.choose_target)
+            click(R.string.coordinates)
             rule.onNodeWithText(text(R.string.coordinates_or_maps_url)).performTextInput("25.5, 121.25")
             click(R.string.preview_on_map)
             assertPreview()

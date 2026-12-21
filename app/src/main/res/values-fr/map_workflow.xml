@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="map_current">Actuellement</string>
+    <string name="map_after_replacement">Après le remplacement</string>
+    <string name="map_comparison_changed">La simulation ou l’aperçu a changé. Vérifiez à nouveau les deux destinations.</string>
+    <string name="map_review_changes">Vérifier les modifications</string>
+    <string name="map_close">Fermer</string>
+    <string name="map_route_extent">%1$s · %2$s → %3$s</string>
+    <string name="map_cancel_keeps_paused">Si vous annulez, l’itinéraire actuel restera en pause.</string>
+</resources>

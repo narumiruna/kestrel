@@ -15,6 +15,17 @@ class PlaybackStatusBarTest {
     }
 
     @Test
+    fun actionsAlwaysFollowConfirmedTransitionsIncludingReplacement() {
+        val route = RuntimeState.Route(listOf(LatLng(1.0, 2.0), LatLng(3.0, 4.0)), 12.0, MovementEngine.Mode.Once, false, "a")
+        val states = listOf(route, route.copy(paused = true), route.copy(playbackId = "b"), RuntimeState.Single(route.waypoints.last()), RuntimeState.Idle)
+        assertEquals(
+            listOf(PlaybackBarAction.Pause, PlaybackBarAction.Resume, PlaybackBarAction.Pause, null, null),
+            states.map { playbackBarPresentation(it)?.primaryAction },
+        )
+        assertEquals(states.dropLast(1), states.mapNotNull { playbackBarPresentation(it)?.runtime })
+    }
+
+    @Test
     fun pointAndRouteExposeActualStateAndAction() {
         val point = requireNotNull(playbackBarPresentation(RuntimeState.Single(LatLng(25.0, 121.0))))
         assertEquals(R.string.mocking_point, point.title)

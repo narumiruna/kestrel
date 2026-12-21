@@ -79,6 +79,10 @@ internal fun runtimeMatchesDraft(
         }
     }
 
+internal fun MapDraft.summary(context: Context): String =
+    waypoints.singleOrNull()?.let { context.getString(R.string.point_summary, coordinates(it.lat, it.lng)) }
+        ?: previewSummary(context, waypoints.size, speedKmh, routeMode)
+
 internal fun previewSummary(
     context: Context,
     waypointCount: Int,

@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="map_current">現在</string>
+    <string name="map_after_replacement">置き換え後</string>
+    <string name="map_comparison_changed">シミュレーションまたはプレビューが変更されました。両方の対象をもう一度確認してください。</string>
+    <string name="map_review_changes">変更を確認</string>
+    <string name="map_close">閉じる</string>
+    <string name="map_route_extent">%1$s · %2$s → %3$s</string>
+    <string name="map_cancel_keeps_paused">キャンセルすると、現在のルートは一時停止したままになります。</string>
+</resources>

@@ -112,14 +112,17 @@ class WorkflowInteractionTest {
         // Focus restoration applies to keyboard navigation, not touch-mode buttons.
         composeRule.runOnIdle { assertTrue(inputModeManager.requestInputMode(InputMode.Keyboard)) }
         composeRule
-            .onNodeWithText(appString(R.string.change))
+            .onNodeWithText("Route recovery")
+            .assertHeightIsAtLeast(48.dp)
+            .assert(SemanticsMatcher.expectValue(SemanticsProperties.StateDescription, appString(R.string.options_collapsed)))
             .requestFocus()
             .assertIsFocused()
             .performKeyInput { pressKey(Key.Enter) }
         composeRule.onAllNodesWithText("Draft controls").assertCountEquals(1)
         Espresso.pressBack()
         composeRule.onAllNodesWithText("Draft controls").assertCountEquals(0)
-        composeRule.onNodeWithText(appString(R.string.change)).assertIsFocused()
+        composeRule.onNodeWithText("Route recovery").assertIsFocused()
+        composeRule.onNodeWithText("Balanced").assertExists()
     }
 
     @Test

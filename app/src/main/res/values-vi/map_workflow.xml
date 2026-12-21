@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="map_current">Hiện tại</string>
+    <string name="map_after_replacement">Sau khi thay thế</string>
+    <string name="map_comparison_changed">Vị trí mô phỏng hoặc bản xem trước đã thay đổi. Hãy kiểm tra lại cả hai mục tiêu.</string>
+    <string name="map_review_changes">Xem lại thay đổi</string>
+    <string name="map_close">Đóng</string>
+    <string name="map_route_extent">%1$s · %2$s → %3$s</string>
+    <string name="map_cancel_keeps_paused">Nếu bạn hủy, tuyến đường hiện tại vẫn sẽ tạm dừng.</string>
+</resources>

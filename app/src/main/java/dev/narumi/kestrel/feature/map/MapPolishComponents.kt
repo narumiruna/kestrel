@@ -9,6 +9,7 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
+import androidx.compose.material3.Button
 import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.IconButton
@@ -24,7 +25,6 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalResources
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.LiveRegionMode
@@ -32,9 +32,6 @@ import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
 import dev.narumi.kestrel.R
-import dev.narumi.kestrel.core.i18n.displayNumber
-import dev.narumi.kestrel.core.i18n.speed
-import dev.narumi.kestrel.core.location.MovementEngine
 import dev.narumi.kestrel.ui.components.KestrelActionRow
 import dev.narumi.kestrel.ui.components.KestrelCard
 import dev.narumi.kestrel.ui.components.KestrelIcon
@@ -47,7 +44,6 @@ internal fun MapTargetSearchBar(
     modifier: Modifier = Modifier,
 ) {
     val resources = LocalResources.current
-    val context = LocalContext.current
     Surface(
         onClick = onClick,
         modifier = modifier.fillMaxWidth(),
@@ -74,7 +70,6 @@ internal fun MapTargetSearchBar(
 @Composable
 internal fun MapHintPill(modifier: Modifier = Modifier) {
     val resources = LocalResources.current
-    val context = LocalContext.current
     Surface(
         modifier = modifier,
         shape = MaterialTheme.shapes.medium,
@@ -98,50 +93,35 @@ internal fun ReplacementPreviewCard(
     onReplace: () -> Unit,
     onUndoLast: () -> Unit,
     onCancelPreview: () -> Unit,
+    ready: Boolean = true,
 ) {
-    val resources = LocalResources.current
-    val context = LocalContext.current
-    KestrelCard {
-        SectionLabel(resources.getString(R.string.preview))
+    Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
         Text(
-            text = resources.getString(R.string.current_1_s, (currentSummary).toString()),
+            text = stringResource(R.string.current_1_s, currentSummary),
             style = MaterialTheme.typography.bodySmall,
             color = MaterialTheme.colorScheme.onSurfaceVariant,
         )
         Text(
-            text = resources.getString(R.string.new_1_s, (previewSummary).toString()),
+            text = stringResource(R.string.new_1_s, previewSummary),
             style = MaterialTheme.typography.titleSmall,
         )
-        Text(
-            text = resources.getString(R.string.the_current_mock_continues_until_you_confirm_replacement),
-            style = MaterialTheme.typography.bodySmall,
-            color = MaterialTheme.colorScheme.onSurfaceVariant,
-        )
+        Button(
+            onClick = onReplace,
+            enabled = ready && !applying,
+            modifier =
+                Modifier
+                    .fillMaxWidth()
+                    .heightIn(min = 48.dp)
+                    .then(if (ready && !applying) Modifier.onKeyboardActivate(onReplace).focusable() else Modifier),
+        ) {
+            Text(stringResource(if (applying) R.string.replacing else R.string.replace_current_mock))
+        }
         KestrelActionRow {
-            OutlinedButton(
-                onClick = onUndoLast,
-                enabled = !applying,
-                modifier = Modifier.heightIn(min = 48.dp),
-            ) {
-                Text(stringResource(R.string.undo_last_waypoint))
-            }
-            OutlinedButton(
-                onClick = onCancelPreview,
-                enabled = !applying,
-                modifier = Modifier.heightIn(min = 48.dp),
-            ) {
+            TextButton(onClick = onCancelPreview, enabled = !applying, modifier = Modifier.heightIn(min = 48.dp)) {
                 Text(stringResource(R.string.cancel_preview))
             }
-            androidx.compose.material3.Button(
-                onClick = onReplace,
-                enabled = !applying,
-                modifier =
-                    Modifier
-                        .heightIn(min = 48.dp)
-                        .onKeyboardActivate(onReplace)
-                        .focusable(),
-            ) {
-                Text(if (applying) resources.getString(R.string.replacing) else resources.getString(R.string.replace_current_mock))
+            TextButton(onClick = onUndoLast, enabled = !applying, modifier = Modifier.heightIn(min = 48.dp)) {
+                Text(stringResource(R.string.undo_last_waypoint))
             }
         }
     }
@@ -175,48 +155,9 @@ internal fun DraftPreviewActionsCard(
     onGenerate: () -> Unit,
 ) {
     val resources = LocalResources.current
-    val context = LocalContext.current
     var menuExpanded by remember { mutableStateOf(false) }
-    KestrelCard {
-        Row(verticalAlignment = Alignment.CenterVertically) {
-            Column(modifier = Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(4.dp)) {
-                SectionLabel(resources.getString(R.string.save_for_later))
-                Text(
-                    text =
-                        if (waypointCount == 1) {
-                            resources.getString(R.string.save_this_point_or_tap_the_map_to_extend_it_into_a_route)
-                        } else {
-                            resources.getQuantityString(R.plurals.save_route_waypoints, waypointCount, context.displayNumber(waypointCount, 0))
-                        },
-                    style = MaterialTheme.typography.bodySmall,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                )
-            }
-            Box {
-                IconButton(onClick = { menuExpanded = true }, enabled = enabled) {
-                    KestrelIcon(KestrelIcons.More, contentDescription = resources.getString(R.string.more_preview_actions))
-                }
-                DropdownMenu(expanded = menuExpanded, onDismissRequest = { menuExpanded = false }) {
-                    DropdownMenuItem(
-                        text = { Text(resources.getString(R.string.clear_preview)) },
-                        enabled = enabled,
-                        onClick = {
-                            menuExpanded = false
-                            onClear()
-                        },
-                    )
-                    DropdownMenuItem(
-                        text = { Text(resources.getString(R.string.replace_with_random_route)) },
-                        enabled = enabled,
-                        onClick = {
-                            menuExpanded = false
-                            onGenerate()
-                        },
-                    )
-                }
-            }
-        }
-        KestrelActionRow {
+    Row(verticalAlignment = Alignment.CenterVertically) {
+        KestrelActionRow(modifier = Modifier.weight(1f)) {
             OutlinedButton(
                 onClick = onSavePreview,
                 enabled = enabled && waypointCount > 0,
@@ -228,47 +169,28 @@ internal fun DraftPreviewActionsCard(
                 Text(stringResource(R.string.undo_last_waypoint))
             }
         }
-    }
-}
-
-@Composable
-internal fun RouteSettingsCard(
-    speedKmh: Double,
-    routeMode: MovementEngine.Mode,
-    expanded: Boolean,
-    onExpandedChange: (Boolean) -> Unit,
-    onSpeedChange: (Double) -> Unit,
-    onModeChange: (MovementEngine.Mode) -> Unit,
-    enabled: Boolean = true,
-    title: String? = null,
-) {
-    val resources = LocalResources.current
-    val context = LocalContext.current
-    KestrelCard {
-        Row(
-            modifier = Modifier.fillMaxWidth(),
-            verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.spacedBy(12.dp),
-        ) {
-            Column(modifier = Modifier.weight(1f)) {
-                SectionLabel(title ?: resources.getString(R.string.route_settings))
-                Text(
-                    text = resources.getString(R.string.speed_and_mode, context.speed(speedKmh), routeMode.label()),
-                    style = MaterialTheme.typography.bodySmall,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+        Box {
+            IconButton(onClick = { menuExpanded = true }, enabled = enabled) {
+                KestrelIcon(KestrelIcons.More, contentDescription = resources.getString(R.string.more_preview_actions))
+            }
+            DropdownMenu(expanded = menuExpanded, onDismissRequest = { menuExpanded = false }) {
+                DropdownMenuItem(
+                    text = { Text(resources.getString(R.string.clear_preview)) },
+                    enabled = enabled,
+                    onClick = {
+                        menuExpanded = false
+                        onClear()
+                    },
+                )
+                DropdownMenuItem(
+                    text = { Text(resources.getString(R.string.replace_with_random_route)) },
+                    enabled = enabled,
+                    onClick = {
+                        menuExpanded = false
+                        onGenerate()
+                    },
                 )
             }
-            TextButton(onClick = { onExpandedChange(!expanded) }) {
-                Text(if (expanded) resources.getString(R.string.hide) else resources.getString(R.string.change))
-            }
-        }
-        if (expanded) {
-            Text(
-                text = resources.getString(R.string.speed_and_playback_mode_apply_when_the_route_starts),
-                style = MaterialTheme.typography.bodySmall,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
-            )
-            RouteSettingsChoices(speedKmh, routeMode, enabled, onSpeedChange, onModeChange)
         }
     }
 }

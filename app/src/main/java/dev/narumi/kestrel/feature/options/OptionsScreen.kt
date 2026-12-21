@@ -8,6 +8,7 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.selection.toggleable
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.AlertDialog
@@ -17,6 +18,7 @@ import androidx.compose.material3.ListItem
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedTextField
+import androidx.compose.material3.Surface
 import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
@@ -35,7 +37,9 @@ import androidx.compose.ui.autofill.contentType
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.LiveRegionMode
+import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDataType
+import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.input.KeyboardType
@@ -122,9 +126,9 @@ private fun OptionsCard(
 @Suppress("LongMethod")
 @Composable
 fun OptionsScreen(
+    modifier: Modifier = Modifier,
     pendingOidcCallback: String? = null,
     onOidcCallbackConsumed: (String) -> Unit = {},
-    modifier: Modifier = Modifier,
 ) {
     val context = LocalContext.current
     val prefs = remember { KestrelPrefs(context) }
@@ -136,22 +140,33 @@ fun OptionsScreen(
     val loadedItems by
         libraryRepository.items.collectAsStateWithLifecycle(initialValue = null)
     val items = loadedItems.orEmpty()
-    val startup by prefs.startupPreference.collectAsStateWithLifecycle(StartupPreference())
+    val loadedStartup by prefs.startupPreference.collectAsStateWithLifecycle(initialValue = null)
     val loadedRandomRoute by prefs.randomRoutePreference.collectAsStateWithLifecycle(initialValue = null)
     val randomRoute = loadedRandomRoute ?: RandomRoutePreference()
-    val mockPlayback by prefs.mockPlaybackSettings.collectAsStateWithLifecycle(MockPlaybackSettings())
+    val loadedPlayback by prefs.mockPlaybackSettings.collectAsStateWithLifecycle(initialValue = null)
 
     var defaultPointCount by drafts.defaultPointCount
     var defaultSpacingMeters by drafts.defaultSpacingMeters
-    var mapLinksExpanded by rememberSaveable { mutableStateOf(OptionsSection.MapLinks.defaultExpanded) }
-    var playbackExpanded by rememberSaveable { mutableStateOf(OptionsSection.Playback.defaultExpanded) }
-    var randomRouteExpanded by rememberSaveable { mutableStateOf(OptionsSection.RandomRoute.defaultExpanded) }
+    var activeSection by rememberSaveable { mutableStateOf<OptionsSection?>(null) }
     var settingsBusy by remember { mutableStateOf(false) }
     var settingsMessage by rememberSaveable { mutableStateOf<OptionsMessage?>(null) }
     var settingsError by rememberSaveable { mutableStateOf<OptionsMessage?>(null) }
 
     LaunchedEffect(loadedRandomRoute) {
         drafts.loadRandomRoute(loadedRandomRoute)
+    }
+
+    fun showSection(
+        section: OptionsSection?,
+        expanded: Boolean = true,
+    ) {
+        settingsMessage = null
+        settingsError = null
+        activeSection = section.takeIf { expanded }
+    }
+
+    LaunchedEffect(pendingOidcCallback) {
+        if (pendingOidcCallback != null) showSection(OptionsSection.Cloud)
     }
 
     fun runSettingsAction(
@@ -172,8 +187,8 @@ fun OptionsScreen(
                     )
                 ) {
                     PersistedActionResult.Success -> {
-                        settingsMessage = optionsMessage(successMessage)
                         onSuccess()
+                        settingsMessage = optionsMessage(successMessage)
                     }
 
                     is PersistedActionResult.Failure -> {
@@ -199,87 +214,101 @@ fun OptionsScreen(
             subtitle = stringResource(R.string.options_make_kestrel_work_your_way),
             icon = KestrelIcons.SettingsOutlined,
         )
-
-        (settingsError ?: settingsMessage)?.let {
-            KestrelCard(
-                modifier =
-                    Modifier.semantics {
-                        liveRegion =
-                            if (settingsError != null) LiveRegionMode.Assertive else LiveRegionMode.Polite
-                    },
-            ) {
-                Text(
-                    text = it.text(),
-                    color = if (settingsError != null) MaterialTheme.colorScheme.error else MaterialTheme.colorScheme.primary,
-                )
-            }
+        settingsMessage?.let {
+            Text(
+                text = it.text(),
+                modifier = Modifier.semantics { liveRegion = LiveRegionMode.Polite },
+                color = MaterialTheme.colorScheme.primary,
+            )
         }
 
-        KestrelSectionHeader(title = stringResource(R.string.options_on_this_device), modifier = Modifier.padding(top = 8.dp))
-        LanguageSettingsCard()
-        StartupPreferenceCard(
-            items = items,
-            itemsLoading = loadedItems == null,
-            startup = startup,
-            saving = settingsBusy,
-            error = settingsError?.text(),
-            onSave = { preference, onSuccess ->
-                runSettingsAction(R.string.options_saved_app_opening_behavior, onSuccess) {
-                    prefs.setStartupPreference(preference)
-                }
-            },
-        )
+        OptionsTaskGroup(stringResource(R.string.settings_map_startup)) {
+            StartupPreferenceCard(
+                items = items,
+                itemsLoading = loadedItems == null,
+                startup = loadedStartup ?: StartupPreference(),
+                expanded = activeSection == OptionsSection.Startup,
+                onExpandedChange = { showSection(OptionsSection.Startup, it) },
+                saving = settingsBusy || loadedStartup == null,
+                error = settingsError?.text(),
+                onSave = { preference, onSuccess ->
+                    runSettingsAction(R.string.options_saved_app_opening_behavior, onSuccess) {
+                        prefs.setStartupPreference(preference)
+                    }
+                },
+            )
+            HorizontalDivider()
+            MapLinksOptionsCard(
+                expanded = activeSection == OptionsSection.MapLinks,
+                onExpandedChange = { showSection(OptionsSection.MapLinks, it) },
+            )
+        }
 
-        MapLinksOptionsCard(
-            expanded = mapLinksExpanded,
-            onExpandedChange = { mapLinksExpanded = it },
-        )
-
-        RandomRouteDefaultsCard(
-            pointCount = defaultPointCount,
-            spacingMeters = defaultSpacingMeters,
-            preference = randomRoute,
-            expanded = randomRouteExpanded,
-            onExpandedChange = { randomRouteExpanded = it },
-            onPointCountChange = { defaultPointCount = it.filter(Char::isDigit).take(4) },
-            onSpacingMetersChange = {
-                defaultSpacingMeters = it.filter { ch -> ch.isDigit() || ch == '.' }.take(7)
-            },
-            saving = settingsBusy || loadedRandomRoute == null,
-            error = settingsError?.text(),
-            onSave = { resetToRecommended, onSuccess ->
-                runSettingsAction(R.string.options_saved_random_route_defaults, onSuccess) {
-                    if (resetToRecommended) {
-                        prefs.resetRandomRoutePreference()
-                    } else {
-                        prefs.setRandomRouteDefaults(
-                            defaultPointCount.toIntOrNull() ?: return@runSettingsAction,
-                            defaultSpacingMeters.toDoubleOrNull() ?: return@runSettingsAction,
+        OptionsTaskGroup(stringResource(R.string.settings_route_playback)) {
+            RandomRouteDefaultsCard(
+                pointCount = defaultPointCount,
+                spacingMeters = defaultSpacingMeters,
+                preference = randomRoute,
+                expanded = activeSection == OptionsSection.RandomRoute,
+                onExpandedChange = { showSection(OptionsSection.RandomRoute, it) },
+                onPointCountChange = { defaultPointCount = it },
+                onSpacingMetersChange = { defaultSpacingMeters = it.replace(',', '.') },
+                saving = settingsBusy || loadedRandomRoute == null,
+                error = settingsError?.text(),
+                onSave = { resetToRecommended, onSuccess ->
+                    val count = defaultPointCount
+                    val spacing = defaultSpacingMeters
+                    runSettingsAction(R.string.options_saved_random_route_defaults, onSuccess) {
+                        saveRandomRouteDefaults(
+                            pointCount = count,
+                            spacingMeters = spacing,
+                            resetToRecommended = resetToRecommended,
+                            save = prefs::setRandomRouteDefaults,
+                            reset = prefs::resetRandomRoutePreference,
                         )
                     }
-                }
-            },
-        )
+                },
+            )
+            HorizontalDivider()
+            MockPlaybackSettingsCard(
+                settings = loadedPlayback ?: MockPlaybackSettings(),
+                expanded = activeSection == OptionsSection.Playback,
+                onExpandedChange = { showSection(OptionsSection.Playback, it) },
+                saving = settingsBusy || loadedPlayback == null,
+                error = settingsError?.text(),
+                onSave = { seconds, onSuccess ->
+                    runSettingsAction(R.string.options_saved_route_recovery_behavior, onSuccess) {
+                        prefs.setProgressWriteIntervalSeconds(seconds)
+                    }
+                },
+            )
+        }
 
-        MockPlaybackSettingsCard(
-            settings = mockPlayback,
-            expanded = playbackExpanded,
-            onExpandedChange = { playbackExpanded = it },
-            saving = settingsBusy,
-            error = settingsError?.text(),
-            onSave = { seconds, onSuccess ->
-                runSettingsAction(R.string.options_saved_route_recovery_behavior, onSuccess) {
-                    prefs.setProgressWriteIntervalSeconds(seconds)
-                }
-            },
-        )
+        OptionsTaskGroup(stringResource(R.string.settings_preferences_connections)) {
+            LanguageSettingsCard(
+                expanded = activeSection == OptionsSection.Language,
+                onExpandedChange = { showSection(OptionsSection.Language, it) },
+            )
+            HorizontalDivider()
+            CloudSettingsSection(
+                drafts = drafts,
+                activeSection = activeSection,
+                showSection = { showSection(it) },
+                pendingOidcCallback = pendingOidcCallback,
+                onOidcCallbackConsumed = onOidcCallbackConsumed,
+            )
+        }
+    }
+}
 
-        KestrelSectionHeader(title = stringResource(R.string.options_connected_services), modifier = Modifier.padding(top = 12.dp))
-        CloudSettingsSection(
-            drafts = drafts,
-            pendingOidcCallback = pendingOidcCallback,
-            onOidcCallbackConsumed = onOidcCallbackConsumed,
-        )
+@Composable
+internal fun OptionsTaskGroup(
+    title: String,
+    content: @Composable () -> Unit,
+) {
+    KestrelSectionHeader(title = title, modifier = Modifier.semantics { heading() })
+    Surface(shape = MaterialTheme.shapes.large, color = MaterialTheme.colorScheme.surface) {
+        Column { content() }
     }
 }
 
@@ -287,6 +316,8 @@ fun OptionsScreen(
 @Composable
 private fun CloudSettingsSection(
     drafts: OptionsDraftViewModel,
+    activeSection: OptionsSection?,
+    showSection: (OptionsSection?) -> Unit,
     pendingOidcCallback: String?,
     onOidcCallbackConsumed: (String) -> Unit,
 ) {
@@ -302,14 +333,15 @@ private fun CloudSettingsSection(
     val loadedCloudSettings by prefs.cloudSettings.collectAsStateWithLifecycle(initialValue = null)
     val cloudSyncState by syncRepository.syncState.collectAsStateWithLifecycle(CloudSyncState())
     val placeConflicts by syncRepository.placeConflicts.collectAsStateWithLifecycle(emptyList())
-    val remoteControlSettings by prefs.remoteControlSettings.collectAsStateWithLifecycle(RemoteControlSettings())
+    val loadedRemote by prefs.remoteControlSettings.collectAsStateWithLifecycle(initialValue = null)
+    val remoteControlSettings = loadedRemote ?: RemoteControlSettings()
     val remoteControlStatus by remoteControlRepository.runtimeStatus.collectAsStateWithLifecycle(RemoteControlRuntimeStatus())
 
     var loginForm by drafts.loginForm
     var cloudSession by remember { mutableStateOf<CloudSession?>(null) }
     var cloudSessionLoaded by remember { mutableStateOf(false) }
-    var cloudExpanded by rememberSaveable { mutableStateOf(OptionsSection.Cloud.defaultExpanded) }
-    var remoteExpanded by rememberSaveable { mutableStateOf(OptionsSection.RemoteControl.defaultExpanded) }
+    var remoteLoading by remember { mutableStateOf(false) }
+    var remoteError by rememberSaveable { mutableStateOf<OptionsMessage?>(null) }
     var cloudMessage by rememberSaveable { mutableStateOf<OptionsMessage?>(null) }
     var cloudError by rememberSaveable { mutableStateOf<OptionsMessage?>(null) }
     var cloudLoading by remember { mutableStateOf(false) }
@@ -317,7 +349,6 @@ private fun CloudSettingsSection(
     var androidQrLoginMethod by remember { mutableStateOf(AndroidQrLoginMethod()) }
     var androidQrLoginState by remember { mutableStateOf<AndroidQrLoginUiState>(AndroidQrLoginUiState.Restoring) }
     var apiBaseUrl by drafts.apiBaseUrl
-    var confirmRemoteEnable by remember { mutableStateOf(false) }
     var confirmSignOut by remember { mutableStateOf(false) }
     var pendingConflictResolution by remember { mutableStateOf<PendingConflictResolution?>(null) }
 
@@ -443,11 +474,12 @@ private fun CloudSettingsSection(
     }
 
     fun setRemoteControlEnabled(enabled: Boolean) {
+        if (remoteLoading || cloudLoading) return
         launchCloudUiAction(
             scope = scope,
-            setLoading = { cloudLoading = it },
-            setError = { cloudError = it },
-            setMessage = { cloudMessage = it },
+            setLoading = { remoteLoading = it },
+            setError = { remoteError = it },
+            setMessage = {},
             errorContext = CloudErrorContext.RemoteControl,
         ) {
             val changed = remoteControlRepository.setEnabled(enabled)
@@ -456,7 +488,6 @@ private fun CloudSettingsSection(
                     remoteControlRepository.runtimeStatus.value.error ?: CloudMessage(CloudMessageId.RemoteFailed),
                 )
             }
-            cloudMessage = if (enabled) optionsMessage(R.string.options_remote_enabled) else optionsMessage(R.string.options_remote_disabled)
         }
     }
 
@@ -495,16 +526,14 @@ private fun CloudSettingsSection(
             setMessage = { cloudMessage = it },
             errorContext = CloudErrorContext.SignIn,
         ) {
-            if (remoteControlSettings.enabled) {
-                val disabled = remoteControlRepository.setEnabled(false)
-                if (!disabled) {
-                    throw CloudMessageException(
-                        remoteControlRepository.runtimeStatus.value.error ?: CloudMessage(CloudMessageId.RemoteStillEnabled),
-                    )
-                }
-            }
-            authRepository.logout()
+            signOutAfterRemoteDisabled(
+                remoteEnabled = remoteControlSettings.enabled,
+                disable = { remoteControlRepository.setEnabled(false) },
+                failure = { remoteControlRepository.runtimeStatus.value.error },
+                logout = { authRepository.logout() },
+            )
             cloudSession = null
+            remoteError = null
             cloudMessage = optionsMessage(R.string.options_signed_out)
         }
     }
@@ -631,39 +660,6 @@ private fun CloudSettingsSection(
         }
     }
 
-    if (confirmRemoteEnable) {
-        ConfirmRemoteControlDialog(
-            deviceName = remoteControlSettings.deviceName,
-            onConfirm = {
-                confirmRemoteEnable = false
-                setRemoteControlEnabled(true)
-            },
-            onDismiss = { confirmRemoteEnable = false },
-        )
-    }
-
-    pendingConflictResolution?.let { pending ->
-        ConfirmConflictResolutionDialog(
-            pending = pending,
-            onConfirm = {
-                pendingConflictResolution = null
-                resolveConflict(pending)
-            },
-            onDismiss = { pendingConflictResolution = null },
-        )
-    }
-
-    if (confirmSignOut) {
-        ConfirmSignOutDialog(
-            remoteControlEnabled = remoteControlSettings.enabled,
-            onConfirm = {
-                confirmSignOut = false
-                signOut()
-            },
-            onDismiss = { confirmSignOut = false },
-        )
-    }
-
     CloudSettingsCard(
         uiState =
             buildCloudSettingsUiState(
@@ -677,13 +673,15 @@ private fun CloudSettingsSection(
         loginForm = loginForm,
         serverValid = isValidCloudServerAddress(apiBaseUrl),
         sessionLoaded = cloudSessionLoaded,
-        expanded = cloudExpanded,
+        expanded = activeSection == OptionsSection.Cloud,
+        hasConflicts = placeConflicts.isNotEmpty(),
+        accountBusy = remoteLoading || loadedRemote == null,
         onExpandedChange = { expanded ->
             if (!expanded) {
                 loadedCloudSettings?.let { apiBaseUrl = it.apiBaseUrl }
                 loginForm = CloudLoginForm()
             }
-            cloudExpanded = expanded
+            showSection(if (expanded) OptionsSection.Cloud else null)
         },
         onApiBaseUrlChange = { apiBaseUrl = it },
         onLoginFormChange = { loginForm = it },
@@ -779,36 +777,59 @@ private fun CloudSettingsSection(
                 cloudMessage = optionsMessage(R.string.options_sync_complete)
             }
         },
-    )
+    ) {
+        CloudConflictCard(
+            conflicts = placeConflicts,
+            loading = cloudLoading,
+            onUseCloud = { conflict ->
+                pendingConflictResolution =
+                    PendingConflictResolution(conflict, ConflictResolutionChoice.KeepCloud)
+            },
+            onUseLocal = { conflict ->
+                pendingConflictResolution =
+                    PendingConflictResolution(conflict, ConflictResolutionChoice.KeepDevice)
+            },
+            onKeepBoth = { conflict ->
+                pendingConflictResolution =
+                    PendingConflictResolution(conflict, ConflictResolutionChoice.KeepBoth)
+            },
+        )
+    }
 
+    HorizontalDivider()
     RemoteControlSettingsCard(
         settings = remoteControlSettings,
         status = remoteControlStatus,
         signedIn = cloudSession != null,
-        loading = cloudLoading,
-        expanded = remoteExpanded,
-        onExpandedChange = { remoteExpanded = it },
-        onEnabledChange = { enabled ->
-            if (enabled) confirmRemoteEnable = true else setRemoteControlEnabled(false)
-        },
+        loading = remoteLoading,
+        accountBusy = cloudLoading || !cloudSessionLoaded || loadedRemote == null,
+        error = remoteError,
+        expanded = activeSection == OptionsSection.RemoteControl,
+        onExpandedChange = { showSection(if (it) OptionsSection.RemoteControl else null) },
+        onEnabledChange = ::setRemoteControlEnabled,
     )
 
-    CloudConflictCard(
-        conflicts = placeConflicts,
-        loading = cloudLoading,
-        onUseCloud = { conflict ->
-            pendingConflictResolution =
-                PendingConflictResolution(conflict, ConflictResolutionChoice.KeepCloud)
-        },
-        onUseLocal = { conflict ->
-            pendingConflictResolution =
-                PendingConflictResolution(conflict, ConflictResolutionChoice.KeepDevice)
-        },
-        onKeepBoth = { conflict ->
-            pendingConflictResolution =
-                PendingConflictResolution(conflict, ConflictResolutionChoice.KeepBoth)
-        },
-    )
+    pendingConflictResolution?.let { pending ->
+        ConfirmConflictResolutionDialog(
+            pending = pending,
+            onConfirm = {
+                pendingConflictResolution = null
+                resolveConflict(pending)
+            },
+            onDismiss = { pendingConflictResolution = null },
+        )
+    }
+
+    if (confirmSignOut) {
+        ConfirmSignOutDialog(
+            remoteControlEnabled = remoteControlSettings.enabled,
+            onConfirm = {
+                confirmSignOut = false
+                signOut()
+            },
+            onDismiss = { confirmSignOut = false },
+        )
+    }
 }
 
 @Suppress("LongMethod")
@@ -818,6 +839,8 @@ private fun CloudSettingsCard(
     loginForm: CloudLoginForm,
     serverValid: Boolean,
     sessionLoaded: Boolean,
+    hasConflicts: Boolean,
+    accountBusy: Boolean,
     expanded: Boolean,
     onExpandedChange: (Boolean) -> Unit,
     onApiBaseUrlChange: (String) -> Unit,
@@ -835,8 +858,9 @@ private fun CloudSettingsCard(
     onRefreshSession: () -> Unit,
     onLogout: () -> Unit,
     onSyncNow: () -> Unit,
+    conflictContent: @Composable () -> Unit,
 ) {
-    val authenticationBlocked = uiState.loading || androidQrLoginState.blocksOtherAuthentication()
+    val authenticationBlocked = uiState.loading || accountBusy || androidQrLoginState.blocksOtherAuthentication()
     OptionsDisclosureCard(
         title = stringResource(OptionsSection.Cloud.title),
         icon = KestrelIcons.Cloud,
@@ -850,11 +874,17 @@ private fun CloudSettingsCard(
                 cloudSummary(
                     sessionLoaded = sessionLoaded,
                     username = uiState.session?.username,
-                    error = uiState.error?.text() ?: uiState.syncState.lastError?.text(),
+                    error =
+                        uiState.error?.text() ?: uiState.syncState.lastError
+                            ?.takeIf { uiState.session != null }
+                            ?.text(),
+                    conflicts = hasConflicts,
+                    synced = uiState.syncState.lastSyncedAt != null && uiState.syncState.userId == uiState.session?.userId,
                 ).text()
             },
         expanded = expanded,
         onExpandedChange = onExpandedChange,
+        dismissible = !uiState.loading,
     ) {
         OutlinedTextField(
             value = uiState.apiBaseUrl,
@@ -913,7 +943,7 @@ private fun CloudSettingsCard(
             CloudSignedInCardContent(
                 session = uiState.session,
                 syncState = uiState.syncState,
-                loading = uiState.loading,
+                loading = uiState.loading || accountBusy,
                 onRefreshSession = onRefreshSession,
                 onLogout = onLogout,
                 onSyncNow = onSyncNow,
@@ -924,19 +954,38 @@ private fun CloudSettingsCard(
             message = uiState.message,
             error = uiState.error,
         )
+        conflictContent()
     }
 }
 
 @Composable
-private fun RemoteControlSettingsCard(
+private fun remoteStatusText(
+    settings: RemoteControlSettings,
+    signedIn: Boolean,
+    issue: String?,
+): String {
+    val state = remoteControlSummary(settings.enabled, signedIn || settings.enabled, settings.deviceName, error = null).text()
+    return listOfNotNull(
+        state,
+        if (settings.enabled && !signedIn) stringResource(R.string.options_remote_unavailable) else null,
+        issue?.let { stringResource(R.string.options_action_needed, it) },
+    ).joinToString(" · ")
+}
+
+@Composable
+internal fun RemoteControlSettingsCard(
     settings: RemoteControlSettings,
     status: RemoteControlRuntimeStatus,
     signedIn: Boolean,
     loading: Boolean,
+    accountBusy: Boolean,
+    error: OptionsMessage?,
     expanded: Boolean,
     onExpandedChange: (Boolean) -> Unit,
     onEnabledChange: (Boolean) -> Unit,
 ) {
+    var confirmEnable by remember(expanded, signedIn, settings.enabled) { mutableStateOf(false) }
+    val canChange = !loading && !accountBusy && (signedIn || settings.enabled)
     OptionsDisclosureCard(
         title = stringResource(OptionsSection.RemoteControl.title),
         icon = KestrelIcons.Devices,
@@ -945,15 +994,11 @@ private fun RemoteControlSettingsCard(
             if (loading) {
                 stringResource(R.string.options_working)
             } else {
-                remoteControlSummary(
-                    enabled = settings.enabled,
-                    signedIn = signedIn,
-                    deviceName = settings.deviceName,
-                    error = status.error?.text(),
-                ).text()
+                remoteStatusText(settings, signedIn, error?.text() ?: status.error?.text())
             },
         expanded = expanded,
         onExpandedChange = onExpandedChange,
+        dismissible = !loading,
     ) {
         ListItem(
             headlineContent = { Text(stringResource(R.string.options_allow_web_remote_control)) },
@@ -961,43 +1006,69 @@ private fun RemoteControlSettingsCard(
                 Text(stringResource(R.string.options_kestrel_must_be_open_or_the_mock_service_must))
             },
             trailingContent = {
-                Switch(
-                    checked = settings.enabled,
-                    onCheckedChange = onEnabledChange,
-                    enabled = !loading && (signedIn || settings.enabled),
-                )
+                Switch(checked = settings.enabled, onCheckedChange = null, enabled = canChange)
             },
-        )
-        Text(
-            text = stringResource(R.string.options_device, settings.deviceName ?: stringResource(R.string.options_not_registered)),
-            style = MaterialTheme.typography.bodySmall,
-            color = MaterialTheme.colorScheme.onSurfaceVariant,
-        )
-        Text(
-            text =
-                stringResource(
-                    R.string.options_last_status,
-                    status.lastCommandStatus?.let { stringResource(it.toUserLabel()) }
-                        ?: status.message?.text()
-                        ?: stringResource(R.string.options_waiting_commands),
+            modifier =
+                Modifier.toggleable(
+                    value = settings.enabled,
+                    enabled = canChange,
+                    role = Role.Switch,
+                    onValueChange = { enabled ->
+                        if (enabled) confirmEnable = true else onEnabledChange(false)
+                    },
                 ),
-            style = MaterialTheme.typography.bodySmall,
-            color = MaterialTheme.colorScheme.onSurfaceVariant,
         )
-        if (!signedIn) {
-            Text(
-                text = stringResource(R.string.options_sign_in_to_cloud_sync_before_enabling_remote_control),
-                style = MaterialTheme.typography.bodySmall,
-                color = MaterialTheme.colorScheme.error,
+        RemoteControlDetails(settings, status, signedIn, error)
+        if (confirmEnable && canChange && !settings.enabled) {
+            ConfirmRemoteControlDialog(
+                deviceName = settings.deviceName,
+                onConfirm = {
+                    confirmEnable = false
+                    onEnabledChange(true)
+                },
+                onDismiss = { confirmEnable = false },
             )
         }
-        status.error?.let {
-            Text(
-                text = it.text(),
-                style = MaterialTheme.typography.bodySmall,
-                color = MaterialTheme.colorScheme.error,
-            )
-        }
+    }
+}
+
+@Composable
+private fun RemoteControlDetails(
+    settings: RemoteControlSettings,
+    status: RemoteControlRuntimeStatus,
+    signedIn: Boolean,
+    error: OptionsMessage?,
+) {
+    Text(
+        text = stringResource(R.string.options_device, settings.deviceName ?: stringResource(R.string.options_not_registered)),
+        style = MaterialTheme.typography.bodySmall,
+        color = MaterialTheme.colorScheme.onSurfaceVariant,
+    )
+    Text(
+        text =
+            stringResource(
+                R.string.options_last_status,
+                status.lastCommandStatus?.let { stringResource(it.toUserLabel()) }
+                    ?: status.message?.text()
+                    ?: stringResource(R.string.options_waiting_commands),
+            ),
+        style = MaterialTheme.typography.bodySmall,
+        color = MaterialTheme.colorScheme.onSurfaceVariant,
+    )
+    if (!signedIn) {
+        Text(
+            text = stringResource(R.string.options_sign_in_to_cloud_sync_before_enabling_remote_control),
+            style = MaterialTheme.typography.bodySmall,
+            color = MaterialTheme.colorScheme.error,
+        )
+    }
+    (error?.text() ?: status.error?.text())?.let {
+        Text(
+            text = it,
+            modifier = Modifier.semantics { liveRegion = LiveRegionMode.Assertive },
+            style = MaterialTheme.typography.bodySmall,
+            color = MaterialTheme.colorScheme.error,
+        )
     }
 }
 
@@ -1099,7 +1170,7 @@ private fun CloudSignedOutCardContent(
 }
 
 @Composable
-private fun CloudSignedInCardContent(
+internal fun CloudSignedInCardContent(
     session: CloudSession,
     syncState: CloudSyncState,
     loading: Boolean,
@@ -1144,7 +1215,7 @@ private fun CloudSignedInCardContent(
 }
 
 @Composable
-private fun CloudConflictCard(
+internal fun CloudConflictCard(
     conflicts: List<CloudPlaceConflict>,
     loading: Boolean,
     onUseCloud: (CloudPlaceConflict) -> Unit,
@@ -1374,6 +1445,18 @@ private fun launchCloudUiAction(
             block = block,
         )
     }
+}
+
+internal suspend fun signOutAfterRemoteDisabled(
+    remoteEnabled: Boolean,
+    disable: suspend () -> Boolean,
+    failure: () -> CloudMessage?,
+    logout: suspend () -> Unit,
+) {
+    if (remoteEnabled && !disable()) {
+        throw CloudMessageException(failure() ?: CloudMessage(CloudMessageId.RemoteStillEnabled))
+    }
+    logout()
 }
 
 internal suspend fun handleOptionsOidcCallback(

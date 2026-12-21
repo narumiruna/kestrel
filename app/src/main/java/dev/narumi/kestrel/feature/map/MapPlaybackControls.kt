@@ -5,11 +5,11 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
-import androidx.compose.foundation.layout.padding
 import androidx.compose.material3.Button
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -18,9 +18,10 @@ import androidx.compose.ui.platform.LocalResources
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import dev.narumi.kestrel.R
+import dev.narumi.kestrel.core.i18n.coordinates
 import dev.narumi.kestrel.core.i18n.displayNumber
+import dev.narumi.kestrel.core.i18n.waypointCount
 import dev.narumi.kestrel.core.location.LatLng
-import dev.narumi.kestrel.core.location.MovementEngine
 import dev.narumi.kestrel.ui.components.KestrelIconBadge
 import dev.narumi.kestrel.ui.components.KestrelIcons
 
@@ -28,21 +29,34 @@ import dev.narumi.kestrel.ui.components.KestrelIcons
 internal fun MapPlaybackControls(
     runState: RunState,
     waypointCount: Int,
-    draftWaypointCount: Int,
-    mockNow: LatLng?,
-    speedKmh: Double,
-    routeMode: MovementEngine.Mode,
+    point: LatLng?,
     ready: Boolean,
     operationPending: Boolean,
     onPrimary: () -> Unit,
     onStop: () -> Unit,
 ) {
-    Column(
-        modifier = Modifier.padding(horizontal = 4.dp, vertical = 8.dp),
-        verticalArrangement = Arrangement.spacedBy(16.dp),
-    ) {
-        StatusRow(runState, waypointCount, mockNow, speedKmh, routeMode)
-        PrimaryActionRow(runState, draftWaypointCount, ready, operationPending, onPrimary, onStop)
+    Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+        StatusRow(runState, waypointCount, point)
+        PrimaryActionRow(runState, waypointCount, ready, operationPending, onPrimary, onStop)
+    }
+}
+
+@Composable
+internal fun ActiveMockActions(
+    runState: RunState,
+    enabled: Boolean,
+    onPrimary: () -> Unit,
+    onStop: () -> Unit,
+) {
+    Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+        if (shouldShowLiveRouteSettings(runState)) {
+            TextButton(onClick = onPrimary, enabled = enabled, modifier = Modifier.weight(1f).heightIn(min = 48.dp)) {
+                Text(stringResource(if (runState == RunState.RoutePaused) R.string.resume else R.string.pause))
+            }
+        }
+        TextButton(onClick = onStop, enabled = enabled, modifier = Modifier.weight(1f).heightIn(min = 48.dp)) {
+            Text(stringResource(R.string.stop_mock))
+        }
     }
 }
 
@@ -50,9 +64,7 @@ internal fun MapPlaybackControls(
 private fun StatusRow(
     runState: RunState,
     waypointCount: Int,
-    mockNow: LatLng?,
-    speedKmh: Double,
-    routeMode: MovementEngine.Mode,
+    point: LatLng?,
 ) {
     val resources = LocalResources.current
     val context = LocalContext.current
@@ -68,7 +80,7 @@ private fun StatusRow(
                     },
                     when (waypointCount) {
                         0 -> resources.getString(R.string.tap_the_map_or_choose_a_saved_target)
-                        1 -> resources.getString(R.string.start_here_or_add_another_waypoint_for_a_route)
+                        1 -> point?.let { coordinates(it.lat, it.lng) } ?: resources.getString(R.string.start_here_or_add_another_waypoint_for_a_route)
                         else -> resources.getString(R.string.preview_only_start_when_you_re_ready)
                     },
                 )
@@ -78,23 +90,16 @@ private fun StatusRow(
                 Triple(
                     KestrelIcons.MyLocation,
                     resources.getString(R.string.mocking_single_point),
-                    mockNow?.let { "%.5f, %.5f".format(java.util.Locale.US, it.lat, it.lng) } ?: "—",
+                    point?.let { coordinates(it.lat, it.lng) } ?: "—",
                 )
             }
 
-            RunState.RoutePlaying -> {
+            RunState.RoutePlaying, RunState.RoutePaused -> {
+                val paused = runState == RunState.RoutePaused
                 Triple(
-                    KestrelIcons.Play,
-                    resources.getString(R.string.route_playing),
-                    formatRouteStatusDetails(context, waypointCount, speedKmh, routeMode),
-                )
-            }
-
-            RunState.RoutePaused -> {
-                Triple(
-                    KestrelIcons.Pause,
-                    resources.getString(R.string.route_paused),
-                    formatRouteStatusDetails(context, waypointCount, speedKmh, routeMode),
+                    if (paused) KestrelIcons.Pause else KestrelIcons.Play,
+                    resources.getString(if (paused) R.string.route_paused else R.string.route_playing),
+                    context.waypointCount(waypointCount),
                 )
             }
         }
@@ -131,7 +136,6 @@ private fun PrimaryActionRow(
     onStop: () -> Unit,
 ) {
     val resources = LocalResources.current
-    val context = LocalContext.current
     when (runState) {
         RunState.Idle -> {
             val label =

@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="map_current">वर्तमान</string>
+    <string name="map_after_replacement">बदलने के बाद</string>
+    <string name="map_comparison_changed">नकली स्थान या पूर्वावलोकन बदल गया है। दोनों लक्ष्यों को फिर से जाँचें।</string>
+    <string name="map_review_changes">बदलावों की समीक्षा करें</string>
+    <string name="map_close">बंद करें</string>
+    <string name="map_route_extent">%1$s · %2$s → %3$s</string>
+    <string name="map_cancel_keeps_paused">रद्द करने पर मौजूदा रूट रुका रहेगा।</string>
+</resources>

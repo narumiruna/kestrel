@@ -1,5 +1,6 @@
 package dev.narumi.kestrel.feature.favorites
 
+import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -12,6 +13,7 @@ import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.material3.Button
 import androidx.compose.material3.CircularProgressIndicator
+import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Snackbar
 import androidx.compose.material3.SnackbarDuration
 import androidx.compose.material3.SnackbarHost
@@ -19,10 +21,13 @@ import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalResources
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.LiveRegionMode
@@ -35,6 +40,7 @@ import dev.narumi.kestrel.core.library.LibraryItemWithContent
 import dev.narumi.kestrel.ui.components.KestrelEmptyState
 import dev.narumi.kestrel.ui.components.KestrelIcons
 import dev.narumi.kestrel.ui.components.KestrelScreenHeader
+import dev.narumi.kestrel.ui.components.MapThumbnailCredit
 
 @Suppress("LongParameterList", "LongMethod")
 @Composable
@@ -61,32 +67,43 @@ internal fun FavoritesContent(
     modifier: Modifier = Modifier,
 ) {
     val resources = LocalResources.current
-    val context = LocalContext.current
+    var searching by rememberSaveable { mutableStateOf(false) }
+    val searchExpanded = searching || query.isNotEmpty()
+
+    fun closeSearch() {
+        searching = false
+        onQueryChange("")
+    }
+
+    BackHandler(enabled = searchExpanded && !loading && items.isNotEmpty()) { closeSearch() }
     val indicesById = remember(items) { items.mapIndexed { index, item -> item.item.id to index }.toMap() }
     Box(modifier = modifier.fillMaxSize(), contentAlignment = Alignment.TopCenter) {
         Column(modifier = Modifier.widthIn(max = 840.dp).fillMaxSize()) {
             LazyColumn(
                 modifier = Modifier.weight(1f).fillMaxWidth(),
-                contentPadding = PaddingValues(16.dp),
-                verticalArrangement = Arrangement.spacedBy(12.dp),
+                contentPadding = PaddingValues(horizontal = 16.dp, vertical = 8.dp),
             ) {
                 item(key = "header") {
-                    KestrelScreenHeader(
-                        title = resources.getString(R.string.nav_favorites),
-                        subtitle = resources.getString(R.string.your_places_your_next_route),
-                        icon = KestrelIcons.FavoriteOutlined,
-                    )
-                }
-                if (!loading && items.isNotEmpty()) {
-                    item(key = "controls") {
+                    if (loading || items.isEmpty()) {
+                        KestrelScreenHeader(
+                            title = resources.getString(R.string.nav_favorites),
+                            subtitle = resources.getString(R.string.your_places_your_next_route),
+                            icon = KestrelIcons.FavoriteOutlined,
+                        )
+                    } else {
                         FavoritesToolbar(
                             query = query,
+                            searchExpanded = searchExpanded,
+                            onToggleSearch = { if (searchExpanded) closeSearch() else searching = true },
                             selectedFilter = selectedFilter,
                             sortMode = sortMode,
                             resultCount = visibleItems.size,
                             totalCount = items.size,
                             busy = operationBusy,
-                            onQueryChange = onQueryChange,
+                            onQueryChange = {
+                                searching = true
+                                onQueryChange(it)
+                            },
                             onFilterChange = onFilterChange,
                             onSortModeChange = onSortModeChange,
                         )
@@ -105,7 +122,10 @@ internal fun FavoritesContent(
 
                     visibleItems.isEmpty() -> {
                         item(key = "no-matches") {
-                            FavoritesEmptyResults(emptyLibrary = false, onAction = onClearFilters)
+                            FavoritesEmptyResults(emptyLibrary = false) {
+                                searching = false
+                                onClearFilters()
+                            }
                         }
                     }
 
@@ -123,6 +143,7 @@ internal fun FavoritesContent(
                                     ?.item
                                     ?.id
                                     ?.let(indicesById::get)
+                            HorizontalDivider()
                             FavoriteRow(
                                 item = item,
                                 enabled = !operationBusy,
@@ -139,6 +160,9 @@ internal fun FavoritesContent(
                         }
                     }
                 }
+            }
+            if (!loading && visibleItems.isNotEmpty()) {
+                MapThumbnailCredit(modifier = Modifier.align(Alignment.CenterHorizontally))
             }
             FavoritesFeedback(
                 message = operationError ?: operationMessage,
@@ -179,7 +203,6 @@ private fun FavoritesFeedback(
 
 @Composable
 private fun FavoritesLoading() {
-    val context = LocalContext.current
     Column(
         modifier = Modifier.fillMaxWidth().padding(vertical = 32.dp),
         horizontalAlignment = Alignment.CenterHorizontally,
@@ -196,7 +219,6 @@ private fun FavoritesEmptyResults(
     onAction: () -> Unit,
 ) {
     val resources = LocalResources.current
-    val context = LocalContext.current
     Column(horizontalAlignment = Alignment.CenterHorizontally, modifier = Modifier.fillMaxWidth()) {
         KestrelEmptyState(
             icon = if (emptyLibrary) KestrelIcons.FavoriteOutlined else KestrelIcons.Search,

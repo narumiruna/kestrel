@@ -1,0 +1,16 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="settings_map_startup">Peta dan permulaan</string>
+    <string name="settings_route_playback">Main balik laluan</string>
+    <string name="settings_preferences_connections">Keutamaan dan sambungan</string>
+    <string name="settings_seconds">%1$s s</string>
+    <string name="settings_short_trip">Jarak dekat · %1$s titik × %2$s m</string>
+    <string name="settings_neighborhood">Kawasan kejiranan · %1$s titik × %2$s m</string>
+    <string name="settings_long_trip">Jarak jauh · %1$s titik × %2$s m</string>
+    <string name="settings_auto_mock">Mulakan simulasi automatik: %1$s</string>
+    <string name="settings_preview_only">Pratonton sahaja: %1$s</string>
+    <string name="settings_reset_effect">Simpan untuk memulihkan nilai lalai yang disyorkan dan mengosongkan nilai terakhir yang digunakan.</string>
+    <string name="settings_links_android">geo: · Pautan Google Maps tidak ditetapkan kepada Kestrel</string>
+    <string name="settings_links_hosts">geo: · %1$s</string>
+    <string name="settings_test_link_effect">Membuka pautan ujian dalam Kestrel hanya memaparkan pratonton titik. Simulasi lokasi tidak akan bermula.</string>
+</resources>

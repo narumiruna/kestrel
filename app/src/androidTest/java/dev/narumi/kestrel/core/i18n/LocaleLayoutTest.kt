@@ -11,6 +11,7 @@ import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.junit4.createAndroidComposeRule
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performScrollTo
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.Lifecycle
 import androidx.test.platform.app.InstrumentationRegistry
@@ -94,14 +95,18 @@ class LocaleLayoutTest {
         screenshot(directory, choice.tag, "map", fontScale)
 
         navigate(R.string.nav_favorites)
-        rule.onNodeWithText(text(R.string.your_places_your_next_route)).assertIsDisplayed()
+        rule
+            .onNode(
+                hasText(text(R.string.your_places_your_next_route)) or hasContentDescription(text(R.string.search_favorites)),
+            ).assertIsDisplayed()
         screenshot(directory, choice.tag, "favorites", fontScale)
 
         navigate(R.string.nav_settings)
-        rule.onNodeWithText(text(R.string.options_make_kestrel_work_your_way)).assertIsDisplayed()
-        rule.onNodeWithText(text(R.string.options_language)).assertIsDisplayed()
-        rule.onNodeWithText(choice.label).assertIsDisplayed()
+        rule.onNodeWithText(text(R.string.settings_map_startup)).assertIsDisplayed()
         screenshot(directory, choice.tag, "settings", fontScale)
+        rule.onNodeWithText(text(R.string.options_language)).performScrollTo().assertIsDisplayed()
+        rule.onNodeWithText(choice.label).assertIsDisplayed()
+        rule.onNodeWithText(text(R.string.settings_map_startup)).performScrollTo()
     }
 
     private fun navigate(resourceId: Int) {

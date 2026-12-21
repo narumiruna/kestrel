@@ -1,0 +1,5 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="favorites_close_search">Zamknij wyszukiwanie</string>
+    <string name="favorites_delete_cloud_route">Trasa zostanie usunięta z tego urządzenia. Kopia w chmurze pozostanie bez zmian.</string>
+</resources>

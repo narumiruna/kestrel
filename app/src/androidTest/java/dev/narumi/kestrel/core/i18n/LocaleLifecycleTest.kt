@@ -30,6 +30,7 @@ class LocaleLifecycleTest {
         try {
             select("en")
             rule.onNodeWithText(text(R.string.choose_target)).performClick()
+            rule.onNodeWithText(text(R.string.coordinates)).performClick()
             rule.onNodeWithText(text(R.string.coordinates_or_maps_url)).performTextInput("25.5, 121.25")
 
             select("de")

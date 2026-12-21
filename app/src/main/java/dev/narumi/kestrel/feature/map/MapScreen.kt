@@ -5,44 +5,33 @@ import android.content.Context
 import android.content.Intent
 import android.os.Build
 import android.provider.Settings
-import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.layout.widthIn
-import androidx.compose.foundation.lazy.LazyColumn
-import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.AssistChip
 import androidx.compose.material3.AssistChipDefaults
-import androidx.compose.material3.BottomSheetScaffold
 import androidx.compose.material3.Button
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedTextField
-import androidx.compose.material3.SheetState
 import androidx.compose.material3.SheetValue
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
-import androidx.compose.material3.rememberBottomSheetScaffoldState
-import androidx.compose.material3.rememberModalBottomSheetState
-import androidx.compose.material3.rememberStandardBottomSheetState
+import androidx.compose.material3.rememberBottomSheetState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -52,7 +41,6 @@ import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.saveable.Saver
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
-import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
@@ -69,7 +57,6 @@ import com.google.accompanist.permissions.MultiplePermissionsState
 import com.google.accompanist.permissions.rememberMultiplePermissionsState
 import dev.narumi.kestrel.R
 import dev.narumi.kestrel.core.data.CameraSnapshot
-import dev.narumi.kestrel.core.data.FavoritesSortMode
 import dev.narumi.kestrel.core.data.KestrelPrefs
 import dev.narumi.kestrel.core.data.RandomRoutePreference
 import dev.narumi.kestrel.core.data.StartupPreference
@@ -83,29 +70,23 @@ import dev.narumi.kestrel.core.i18n.waypointCount
 import dev.narumi.kestrel.core.library.LibraryItemKind
 import dev.narumi.kestrel.core.library.LibraryItemWithContent
 import dev.narumi.kestrel.core.library.LibraryRepository
-import dev.narumi.kestrel.core.library.description
 import dev.narumi.kestrel.core.library.primaryPoint
 import dev.narumi.kestrel.core.library.routeWaypoints
-import dev.narumi.kestrel.core.library.sortedFor
 import dev.narumi.kestrel.core.location.LatLng
 import dev.narumi.kestrel.core.location.LocationService
 import dev.narumi.kestrel.core.location.MockProviderManager
 import dev.narumi.kestrel.core.location.MovementEngine
 import dev.narumi.kestrel.core.location.RouteGenerator
 import dev.narumi.kestrel.core.location.RuntimeState
-import dev.narumi.kestrel.core.location.parseCoordInput
 import dev.narumi.kestrel.core.location.rememberCurrentLocation
 import dev.narumi.kestrel.ui.components.KestrelActionRow
 import dev.narumi.kestrel.ui.components.KestrelIcon
 import dev.narumi.kestrel.ui.components.KestrelIcons
 import dev.narumi.kestrel.ui.components.PersistedActionResult
 import dev.narumi.kestrel.ui.components.runPersistedAction
-import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
 import java.util.Locale
-
-private const val OPERATION_TIMEOUT_MILLIS = 10_000L
 
 internal enum class RunState { Idle, Single, RoutePlaying, RoutePaused }
 
@@ -193,13 +174,6 @@ private val DraftWaypointsSaver: Saver<List<LatLng>, List<Double>> =
         },
     )
 
-private data class PendingLocationOperation(
-    val requestId: String,
-    val clearDraftOnSuccess: Boolean,
-) : java.io.Serializable
-
-private enum class GoToFavoriteFilter { All, Points, Routes }
-
 private sealed interface PendingFavorite : java.io.Serializable {
     data class Point(
         val target: LatLng,
@@ -241,7 +215,8 @@ internal fun MovementEngine.Mode.label(): String = stringResource(labelResource(
 @OptIn(ExperimentalPermissionsApi::class, ExperimentalMaterial3Api::class)
 @Suppress("CyclomaticComplexMethod", "LongMethod")
 @Composable
-fun MapScreen(
+internal fun MapScreen(
+    playback: PlaybackOperations,
     modifier: Modifier = Modifier,
     pendingFavoriteApply: LibraryItemWithContent? = null,
     onFavoriteApplyConsumed: () -> Unit = {},
@@ -272,8 +247,7 @@ fun MapScreen(
         prefs.randomRoutePreference.collectAsStateWithLifecycle(RandomRoutePreference())
 
     var mockAllowed by remember { mutableStateOf(false) }
-    // Draft state: the route the user is composing before pressing Play. While a Route is
-    // actually running, the service is the source of truth and these drafts are not displayed.
+    // A draft may be visible alongside playback, but only the service describes the active mock.
     var waypoints by rememberSaveable(stateSaver = DraftWaypointsSaver) {
         mutableStateOf<List<LatLng>>(emptyList())
     }
@@ -288,10 +262,7 @@ fun MapScreen(
     var showGoToSheet by rememberSaveable { mutableStateOf(false) }
     var startupResolved by rememberSaveable { mutableStateOf(false) }
     var firstCameraIdleSeen by rememberSaveable { mutableStateOf(false) }
-    var pendingLocationOperation by rememberSaveable { mutableStateOf<PendingLocationOperation?>(null) }
-    var operationMessage by rememberSaveable { mutableStateOf<UiMessage?>(null) }
-    var operationError by rememberSaveable { mutableStateOf<UiMessage?>(null) }
-    var showReplaceConfirmation by rememberSaveable { mutableStateOf(false) }
+    var showReplaceConfirmation by remember { mutableStateOf(false) }
     var favoriteSaving by remember { mutableStateOf(false) }
     var favoriteError by rememberSaveable { mutableStateOf<UiMessage?>(null) }
 
@@ -339,8 +310,9 @@ fun MapScreen(
                             setRouteMode = { routeMode = it },
                         )
                     if (requestId != null) {
-                        pendingLocationOperation = PendingLocationOperation(requestId, clearDraftOnSuccess = false)
+                        playback.start(PendingLocationOperation(requestId))
                     }
+                    startupResolved = true
                     libraryRepository.touchItem(startupItem.item.id)
                 }
             }
@@ -357,18 +329,11 @@ fun MapScreen(
 
     val setupStep = mapSetupStep(permissionState.allPermissionsGranted, mockAllowed)
     val ready = setupStep == MapSetupStep.Ready
-    // Defer the per-tick value read to the map and sheet lambdas so route playback does not
+    // Defer the per-tick value read to the map lambda so route playback does not
     // recompose this entire screen every second.
     val currentMockState = LocationService.currentMock.collectAsStateWithLifecycle()
     val runtimeState by LocationService.runtimeState.collectAsStateWithLifecycle()
-    val latestOperationResult by
-        LocationService.operationResults.collectAsStateWithLifecycle(initialValue = null)
     val workflowPhase = mapWorkflowPhase(setupStep, runtimeState, waypoints.size)
-    val render = reconcileMapRender(runtimeState, waypoints, speedKmh, routeMode)
-    val runState = render.runState
-    val renderedWaypoints = render.waypoints
-    val renderedSpeedKmh = render.speedKmh
-    val renderedRouteMode = render.routeMode
     // Settings callbacks target this rendered route, not a replacement received before the next frame.
     val activeRuntimeRoute = runtimeState as? RuntimeState.Route
     val activeRoute = activeRuntimeRoute?.waypoints.orEmpty()
@@ -376,68 +341,41 @@ fun MapScreen(
     val previewRoute = waypoints.takeIf { showPreview && it.size >= 2 }.orEmpty()
     val previewPoint = waypoints.singleOrNull().takeIf { showPreview }
 
-    LaunchedEffect(latestOperationResult, pendingLocationOperation) {
-        val pending = pendingLocationOperation ?: return@LaunchedEffect
-        val result = latestOperationResult ?: return@LaunchedEffect
-        if (result.requestId != pending.requestId) return@LaunchedEffect
-        if (result.succeeded) {
-            operationMessage = result.message
-            operationError = null
-            if (pending.clearDraftOnSuccess) waypoints = emptyList()
-        } else {
-            operationMessage = null
-            operationError = result.message
-        }
-        pendingLocationOperation = null
-    }
+    fun currentDraft() = MapDraft(waypoints, speedKmh, routeMode)
 
-    LaunchedEffect(pendingLocationOperation?.requestId) {
-        val requestId = pendingLocationOperation?.requestId ?: return@LaunchedEffect
-        delay(OPERATION_TIMEOUT_MILLIS)
-        if (pendingLocationOperation?.requestId == requestId) {
-            if (
-                pendingLocationOperation?.clearDraftOnSuccess == true &&
-                runtimeMatchesDraft(runtimeState, waypoints, speedKmh, routeMode)
-            ) {
-                operationMessage = UiMessage(R.string.mock_changed_but_its_confirmation_was_delayed)
-                operationError = null
-                waypoints = emptyList()
-            } else {
-                operationMessage = null
-                operationError = UiMessage(R.string.kestrel_did_not_confirm_the_change_check_the_current_playback_state_and)
-            }
-            pendingLocationOperation = null
-        }
+    LaunchedEffect(playback.acknowledged) {
+        if (playback.consumeDraft(currentDraft())) waypoints = emptyList()
     }
 
     fun beginOperation(
         requestId: String,
-        clearDraftOnSuccess: Boolean,
+        draft: MapDraft? = null,
+        previous: RuntimeState = RuntimeState.Idle,
     ) {
-        operationMessage = null
-        operationError = null
-        pendingLocationOperation = PendingLocationOperation(requestId, clearDraftOnSuccess)
+        playback.start(
+            PendingLocationOperation(
+                requestId,
+                draft,
+                previousPlaybackId = (previous as? RuntimeState.Route)?.playbackId,
+                previousPoint = (previous as? RuntimeState.Single)?.point,
+            ),
+        )
     }
 
     fun updateActiveRouteSettings(
         speedKmh: Double? = null,
         mode: MovementEngine.Mode? = null,
     ) {
-        if (pendingLocationOperation != null) return
-        val playbackId = activeRuntimeRoute?.playbackId ?: return
-        beginOperation(
-            LocationService.updateRouteSettings(context, playbackId, speedKmh, mode),
-            clearDraftOnSuccess = false,
-        )
+        if (playback.busy) return
+        val playbackId = currentPlaybackId(activeRuntimeRoute, LocationService.runtimeState.value) ?: return
+        beginOperation(LocationService.updateRouteSettings(context, playbackId, speedKmh, mode))
     }
 
-    val sheetState =
-        rememberStandardBottomSheetState(
-            initialValue = SheetValue.PartiallyExpanded,
-            skipHiddenState = true,
+    val goToSheetState =
+        rememberBottomSheetState(
+            initialValue = SheetValue.Hidden,
+            enabledValues = setOf(SheetValue.Hidden, SheetValue.Expanded),
         )
-    val scaffoldState = rememberBottomSheetScaffoldState(bottomSheetState = sheetState)
-    val goToSheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)
 
     fun applyPoint(point: LatLng) {
         // Choosing a target is a side-effect-free preview. Active playback keeps running until
@@ -466,15 +404,18 @@ fun MapScreen(
         scope.launch { libraryRepository.touchItem(item.item.id) }
     }
 
-    fun startDraftOperation() {
-        if (!ready || waypoints.isEmpty()) return
+    fun startDraftOperation(
+        draft: MapDraft,
+        expectedRuntime: RuntimeState,
+    ) {
+        if (!ready || !draft.canStart(expectedRuntime, LocationService.runtimeState.value, currentDraft(), playback.busy)) return
         val requestId =
-            if (waypoints.size == 1) {
-                LocationService.setLocation(context, waypoints.first())
+            if (draft.waypoints.size == 1) {
+                LocationService.setLocation(context, draft.waypoints.first())
             } else {
-                LocationService.startRoute(context, waypoints, speedKmh, routeMode)
+                LocationService.startRoute(context, draft.waypoints, draft.speedKmh, draft.routeMode)
             }
-        beginOperation(requestId = requestId, clearDraftOnSuccess = true)
+        beginOperation(requestId, draft, expectedRuntime)
     }
 
     LaunchedEffect(pendingFavoriteApply) {
@@ -509,7 +450,7 @@ fun MapScreen(
                         runPersistedAction(UiMessage(R.string.preview_ready_but_kestrel_could_not_save_these_as_the_last_used_generato)) {
                             prefs.setLastRandomRouteSettings(count, meters)
                         }
-                    if (result is PersistedActionResult.Failure) operationError = result.message
+                    if (result is PersistedActionResult.Failure) playback.mapFeedback(result.message, error = true)
                 }
                 showGenerateDialog = false
             },
@@ -575,7 +516,7 @@ fun MapScreen(
                                 }
                         ) {
                             PersistedActionResult.Success -> {
-                                operationMessage = UiMessage(R.string.saved_1_s_to_favorites, listOf((name).toString()))
+                                playback.mapFeedback(UiMessage(R.string.saved_1_s_to_favorites, listOf(name)), error = false)
                                 pendingFavorite = null
                                 favoriteName = ""
                             }
@@ -602,7 +543,7 @@ fun MapScreen(
     pendingLongPressPoint?.let { point ->
         LongPressActionDialog(
             point = point,
-            ready = ready,
+            ready = ready && !playback.busy,
             onSaveFavorite = {
                 pendingFavorite = PendingFavorite.Point(point)
                 pendingLongPressPoint = null
@@ -610,8 +551,8 @@ fun MapScreen(
             onMockPoint = {
                 applyPoint(point)
                 pendingLongPressPoint = null
-                if (runState == RunState.Idle) {
-                    startDraftOperation()
+                if (LocationService.runtimeState.value == RuntimeState.Idle) {
+                    startDraftOperation(currentDraft(), RuntimeState.Idle)
                 } else {
                     showReplaceConfirmation = true
                 }
@@ -620,57 +561,62 @@ fun MapScreen(
         )
     }
 
+    val renderedDraft = currentDraft()
+    val renderedRuntime = runtimeState
     if (showReplaceConfirmation) {
-        ConfirmReplaceMockDialog(
-            currentSummary = currentMockSummary(context, runtimeState),
-            newSummary = previewSummary(context, waypoints.size, speedKmh, routeMode),
-            onConfirm = {
-                showReplaceConfirmation = false
-                startDraftOperation()
-            },
-            onDismiss = { showReplaceConfirmation = false },
-        )
+        if (renderedRuntime == RuntimeState.Idle || renderedDraft.waypoints.isEmpty() || !ready) {
+            LaunchedEffect(Unit) { showReplaceConfirmation = false }
+        } else {
+            ConfirmReplaceMockDialog(
+                current = renderedRuntime,
+                draft = renderedDraft,
+                onConfirm = {
+                    if (showReplaceConfirmation) {
+                        showReplaceConfirmation = false
+                        startDraftOperation(renderedDraft, renderedRuntime)
+                    }
+                },
+                onDismiss = { showReplaceConfirmation = false },
+            )
+        }
     }
 
-    val mapSheetContent: @Composable ColumnScope.() -> Unit = {
+    val mapSheetContent: @Composable () -> Unit = {
         MapSheet(
-            runState = runState,
-            waypointCount = renderedWaypoints.size,
-            draftWaypointCount = waypoints.size,
-            mockNow = currentMockState.value,
+            runtime = renderedRuntime,
+            draft = renderedDraft,
             ready = ready,
-            speedKmh = renderedSpeedKmh,
-            routeMode = renderedRouteMode,
-            draftSpeedKmh = speedKmh,
-            draftRouteMode = routeMode,
-            currentSummary = currentMockSummary(context, runtimeState),
-            operationPending = pendingLocationOperation != null,
-            feedbackMessage = (operationError ?: operationMessage)?.resolve(context),
-            feedbackIsError = operationError != null,
+            operationPending = playback.busy,
+            feedbackMessage = playback.message?.resolve(context),
+            feedbackIsError = playback.isError,
             onSpeedChange = { speedKmh = it },
             onModeChange = { routeMode = it },
             onPlayingSpeedChange = { updateActiveRouteSettings(speedKmh = it) },
             onPlayingModeChange = { updateActiveRouteSettings(mode = it) },
             onPrimary = {
-                when (runState) {
-                    RunState.Idle -> {
-                        if (waypoints.isEmpty()) showGenerateDialog = true else startDraftOperation()
-                    }
+                if (!playback.busy && LocationService.runtimeState.value == renderedRuntime) {
+                    when (renderedRuntime) {
+                        RuntimeState.Idle -> {
+                            if (renderedDraft.waypoints.isEmpty()) {
+                                showGenerateDialog = true
+                            } else {
+                                startDraftOperation(renderedDraft, RuntimeState.Idle)
+                            }
+                        }
 
-                    RunState.Single -> {
-                        Unit
-                    }
+                        is RuntimeState.Single -> {}
 
-                    RunState.RoutePlaying -> {
-                        beginOperation(LocationService.pause(context), clearDraftOnSuccess = false)
-                    }
-
-                    RunState.RoutePaused -> {
-                        beginOperation(LocationService.resume(context), clearDraftOnSuccess = false)
+                        is RuntimeState.Route -> {
+                            beginOperation(if (renderedRuntime.paused) LocationService.resume(context) else LocationService.pause(context))
+                        }
                     }
                 }
             },
-            onStop = { beginOperation(LocationService.stop(context), clearDraftOnSuccess = false) },
+            onStop = {
+                if (!playback.busy && LocationService.runtimeState.value == renderedRuntime) {
+                    beginOperation(LocationService.stop(context))
+                }
+            },
             onUndoLast = { waypoints = waypoints.dropLast(1) },
             onClear = { waypoints = emptyList() },
             onSavePreview = {
@@ -679,7 +625,7 @@ fun MapScreen(
                         ?: PendingFavorite.Route(waypoints, speedKmh, routeMode)
             },
             onGenerate = { showGenerateDialog = true },
-            onReplace = { showReplaceConfirmation = true },
+            onReplace = { if (ready && !playback.busy) showReplaceConfirmation = true },
             onCancelPreview = { waypoints = emptyList() },
         )
     }
@@ -722,12 +668,13 @@ fun MapScreen(
 
     androidx.compose.foundation.layout.BoxWithConstraints(modifier = modifier.fillMaxSize()) {
         if (mapWorkspaceMode(maxWidth.value) == MapWorkspaceMode.SidePanel) {
+            val panelWidth = (maxWidth * 0.45f).coerceIn(320.dp, 420.dp)
             Row(modifier = Modifier.fillMaxSize()) {
                 mapCanvas(Modifier.weight(1f))
                 Column(
                     modifier =
                         Modifier
-                            .widthIn(min = 320.dp, max = 420.dp)
+                            .width(panelWidth)
                             .fillMaxSize()
                             .padding(top = 16.dp),
                 ) {
@@ -735,176 +682,15 @@ fun MapScreen(
                 }
             }
         } else {
-            BottomSheetScaffold(
-                modifier = Modifier.fillMaxSize(),
-                scaffoldState = scaffoldState,
-                sheetPeekHeight = mapSheetPeekHeightDp(LocalDensity.current.fontScale, maxHeight.value).dp,
-                sheetContainerColor = MaterialTheme.colorScheme.background,
-                sheetShadowElevation = 8.dp,
-                containerColor = MaterialTheme.colorScheme.background,
-                sheetContent = mapSheetContent,
-            ) { innerPadding ->
-                mapCanvas(Modifier.padding(innerPadding))
-            }
-        }
-    }
-}
-
-@OptIn(ExperimentalMaterial3Api::class)
-@Composable
-private fun GoToSheet(
-    sheetState: SheetState,
-    items: List<LibraryItemWithContent>,
-    itemsLoading: Boolean,
-    onApplyPoint: (LatLng) -> Unit,
-    onApplyItem: (LibraryItemWithContent) -> Unit,
-    onViewAllFavorites: () -> Unit,
-    onDismiss: () -> Unit,
-) {
-    val resources = LocalResources.current
-    val context = LocalContext.current
-    var input by rememberSaveable { mutableStateOf("") }
-    var filter by rememberSaveable { mutableStateOf(GoToFavoriteFilter.All) }
-    val parsed = parseCoordInput(input)
-    val showInvalid = input.isNotBlank() && parsed == null
-
-    ModalBottomSheet(
-        onDismissRequest = onDismiss,
-        sheetState = sheetState,
-    ) {
-        Column(
-            modifier =
-                Modifier
-                    .fillMaxWidth()
-                    .padding(horizontal = 20.dp)
-                    .padding(bottom = 24.dp)
-                    .imePadding(),
-            verticalArrangement = Arrangement.spacedBy(12.dp),
-        ) {
-            Text(resources.getString(R.string.choose_location_or_route), style = MaterialTheme.typography.titleLarge)
-            Text(
-                text = resources.getString(R.string.preview_a_coordinate_maps_link_saved_point_or_saved_route_before_startin),
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
-                style = MaterialTheme.typography.bodyMedium,
-            )
-            OutlinedTextField(
-                value = input,
-                onValueChange = { input = it },
-                label = { Text(stringResource(R.string.coordinates_or_maps_url)) },
-                supportingText = {
-                    Text(stringResource(if (showInvalid) R.string.enter_valid_latitude_and_longitude_values else R.string.coordinate_decimal_hint))
-                },
-                isError = showInvalid,
-                singleLine = true,
-                modifier = Modifier.fillMaxWidth(),
-            )
-            Button(
-                onClick = { parsed?.let(onApplyPoint) },
-                enabled = parsed != null,
-                modifier = Modifier.fillMaxWidth(),
-            ) { Text(stringResource(R.string.preview_on_map)) }
-            GoToFavoritesSection(
-                items = items,
-                itemsLoading = itemsLoading,
-                filter = filter,
-                onFilterChange = { filter = it },
-                onApplyItem = onApplyItem,
-                onViewAllFavorites = onViewAllFavorites,
-            )
-        }
-    }
-}
-
-@Composable
-private fun GoToFavoritesSection(
-    items: List<LibraryItemWithContent>,
-    itemsLoading: Boolean,
-    filter: GoToFavoriteFilter,
-    onFilterChange: (GoToFavoriteFilter) -> Unit,
-    onApplyItem: (LibraryItemWithContent) -> Unit,
-    onViewAllFavorites: () -> Unit,
-) {
-    val resources = LocalResources.current
-    val context = LocalContext.current
-    val filteredItems =
-        items
-            .sortedFor(FavoritesSortMode.Mode.Recent)
-            .filter {
-                filter == GoToFavoriteFilter.All ||
-                    (filter == GoToFavoriteFilter.Points && it.kind == LibraryItemKind.Place) ||
-                    (filter == GoToFavoriteFilter.Routes && it.kind == LibraryItemKind.Route)
-            }
-    SectionLabel(resources.getString(R.string.recent_favorites))
-    FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-        GoToFavoriteFilter.entries.forEach { option ->
-            ChipChoice(
-                label =
-                    resources.getString(
-                        when (option) {
-                            GoToFavoriteFilter.All -> R.string.filter_all
-                            GoToFavoriteFilter.Points -> R.string.filter_points
-                            GoToFavoriteFilter.Routes -> R.string.filter_routes
-                        },
-                    ),
-                selected = filter == option,
-                enabled = true,
-                onClick = { onFilterChange(option) },
-            )
-        }
-    }
-    when {
-        itemsLoading -> {
-            Text(resources.getString(R.string.loading_favorites), color = MaterialTheme.colorScheme.onSurfaceVariant)
-        }
-
-        filteredItems.isEmpty() -> {
-            Text(
-                resources.getString(R.string.no_favorites_match_this_filter_choose_a_point_on_the_map_to_create_one),
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
-            )
-        }
-
-        else -> {
-            LazyColumn(modifier = Modifier.heightIn(max = 420.dp)) {
-                items(filteredItems, key = { it.item.id }) { item ->
-                    GoToFavoriteRow(item = item, onClick = { onApplyItem(item) })
+            // Reserve real space for the map; its native logo and attribution must never sit under the panel.
+            val preferredHeight = mapSheetPeekHeightDp(LocalDensity.current.fontScale, maxHeight.value).dp
+            val panelHeight = preferredHeight.coerceIn(maxHeight * 0.42f, maxHeight * 0.55f)
+            Column(modifier = Modifier.fillMaxSize()) {
+                mapCanvas(Modifier.weight(1f))
+                Column(modifier = Modifier.heightIn(max = panelHeight).padding(top = 8.dp)) {
+                    mapSheetContent()
                 }
             }
-        }
-    }
-    OutlinedButton(
-        onClick = onViewAllFavorites,
-        modifier = Modifier.fillMaxWidth(),
-    ) { Text(stringResource(R.string.view_all_favorites)) }
-}
-
-@Composable
-private fun GoToFavoriteRow(
-    item: LibraryItemWithContent,
-    onClick: () -> Unit,
-) {
-    val context = LocalContext.current
-    Row(
-        modifier =
-            Modifier
-                .fillMaxWidth()
-                .clickable(onClick = onClick)
-                .padding(vertical = 12.dp),
-        horizontalArrangement = Arrangement.spacedBy(12.dp),
-        verticalAlignment = Alignment.CenterVertically,
-    ) {
-        KestrelIcon(
-            KestrelIcons.FavoriteFilled,
-            contentDescription = null,
-            tint = MaterialTheme.colorScheme.primary,
-        )
-        Column(modifier = Modifier.weight(1f)) {
-            Text(item.name, style = MaterialTheme.typography.titleMedium)
-            Text(
-                text = item.description(context),
-                style = MaterialTheme.typography.bodySmall,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
-            )
         }
     }
 }
@@ -934,114 +720,6 @@ private fun applyStartupItem(
             .getOrDefault(MovementEngine.Mode.Once),
     )
     return null
-}
-
-@OptIn(ExperimentalLayoutApi::class)
-@Suppress("LongParameterList")
-@Composable
-internal fun MapSheet(
-    runState: RunState,
-    waypointCount: Int,
-    draftWaypointCount: Int,
-    mockNow: LatLng?,
-    ready: Boolean,
-    speedKmh: Double,
-    routeMode: MovementEngine.Mode,
-    draftSpeedKmh: Double,
-    draftRouteMode: MovementEngine.Mode,
-    currentSummary: String,
-    operationPending: Boolean,
-    feedbackMessage: String?,
-    feedbackIsError: Boolean,
-    onSpeedChange: (Double) -> Unit,
-    onModeChange: (MovementEngine.Mode) -> Unit,
-    onPrimary: () -> Unit,
-    onStop: () -> Unit,
-    onUndoLast: () -> Unit,
-    onClear: () -> Unit,
-    onSavePreview: () -> Unit,
-    onGenerate: () -> Unit,
-    onReplace: () -> Unit,
-    onCancelPreview: () -> Unit,
-    onPlayingSpeedChange: (Double) -> Unit = {},
-    onPlayingModeChange: (MovementEngine.Mode) -> Unit = {},
-) {
-    val resources = LocalResources.current
-    val context = LocalContext.current
-    val runtimeActive = runState != RunState.Idle
-    val statusWaypointCount = if (runtimeActive) waypointCount else draftWaypointCount
-    var routeSettingsExpanded by rememberSaveable { mutableStateOf(false) }
-    Column(
-        modifier =
-            Modifier
-                .fillMaxWidth()
-                .verticalScroll(rememberScrollState())
-                .padding(horizontal = 16.dp)
-                .padding(bottom = 24.dp),
-        verticalArrangement = Arrangement.spacedBy(12.dp),
-    ) {
-        MapPlaybackControls(
-            runState = runState,
-            waypointCount = statusWaypointCount,
-            draftWaypointCount = draftWaypointCount,
-            mockNow = mockNow,
-            speedKmh = speedKmh,
-            routeMode = routeMode,
-            ready = ready,
-            operationPending = operationPending,
-            onPrimary = onPrimary,
-            onStop = onStop,
-        )
-        if (shouldShowLiveRouteSettings(runState)) {
-            LiveRouteSettingsCard(
-                speedKmh = speedKmh,
-                routeMode = routeMode,
-                enabled = !operationPending,
-                onSpeedChange = onPlayingSpeedChange,
-                onModeChange = onPlayingModeChange,
-            )
-        }
-        feedbackMessage?.let { MapFeedbackCard(message = it, isError = feedbackIsError) }
-        if (!runtimeActive && draftWaypointCount > 0) {
-            DraftPreviewActionsCard(
-                waypointCount = draftWaypointCount,
-                enabled = !operationPending,
-                onUndoLast = onUndoLast,
-                onClear = onClear,
-                onSavePreview = onSavePreview,
-                onGenerate = onGenerate,
-            )
-        }
-        if (runtimeActive && draftWaypointCount > 0) {
-            ReplacementPreviewCard(
-                currentSummary = currentSummary,
-                previewSummary = previewSummary(context, draftWaypointCount, draftSpeedKmh, draftRouteMode),
-                applying = operationPending,
-                onReplace = onReplace,
-                onUndoLast = onUndoLast,
-                onCancelPreview = onCancelPreview,
-            )
-        }
-        if (
-            shouldShowRouteSettings(
-                runState = runState,
-                waypointCount = draftWaypointCount,
-                hasReplacementPreview = runtimeActive && draftWaypointCount > 0,
-            )
-        ) {
-            RouteSettingsCard(
-                speedKmh = draftSpeedKmh,
-                routeMode = draftRouteMode,
-                expanded = routeSettingsExpanded,
-                onExpandedChange = { routeSettingsExpanded = it },
-                onSpeedChange = onSpeedChange,
-                onModeChange = onModeChange,
-                enabled = !operationPending,
-                title = if (runtimeActive) resources.getString(R.string.preview_route_settings) else resources.getString(R.string.route_settings),
-            )
-        }
-        Spacer(Modifier.size(4.dp))
-    }
 }
 
 @Composable
@@ -1078,7 +756,13 @@ internal fun ChipChoice(
         label = { Text(label) },
         enabled = enabled,
         colors = colors,
-        modifier = Modifier.semantics { this.selected = selected },
+        leadingIcon =
+            if (selected) {
+                { KestrelIcon(KestrelIcons.Confirm, contentDescription = null, size = 18.dp) }
+            } else {
+                null
+            },
+        modifier = Modifier.heightIn(min = 48.dp).semantics { this.selected = selected },
     )
 }
 
@@ -1361,34 +1045,6 @@ private fun SaveFavoriteDialog(
             }
         },
         dismissButton = { TextButton(onClick = onDismiss, enabled = !saving) { Text(stringResource(R.string.cancel)) } },
-    )
-}
-
-@Composable
-private fun ConfirmReplaceMockDialog(
-    currentSummary: String,
-    newSummary: String,
-    onConfirm: () -> Unit,
-    onDismiss: () -> Unit,
-) {
-    val resources = LocalResources.current
-    val context = LocalContext.current
-    AlertDialog(
-        onDismissRequest = onDismiss,
-        title = { Text(stringResource(R.string.replace_current_mock_2)) },
-        text = {
-            Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                Text(resources.getString(R.string.current_1_s, (currentSummary).toString()))
-                Text(resources.getString(R.string.new_1_s, (newSummary).toString()), style = MaterialTheme.typography.titleSmall)
-                Text(
-                    text = resources.getString(R.string.the_current_mock_keeps_running_unless_you_confirm),
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    style = MaterialTheme.typography.bodySmall,
-                )
-            }
-        },
-        confirmButton = { Button(onClick = onConfirm) { Text(stringResource(R.string.replace_current_mock)) } },
-        dismissButton = { TextButton(onClick = onDismiss) { Text(stringResource(R.string.cancel)) } },
     )
 }
 

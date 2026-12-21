@@ -5,36 +5,60 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.width
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalInspectionMode
+import androidx.compose.ui.semantics.SemanticsActions
+import androidx.compose.ui.semantics.SemanticsProperties
+import androidx.compose.ui.test.SemanticsMatcher
 import androidx.compose.ui.test.assertHeightIsAtLeast
 import androidx.compose.ui.test.assertIsDisplayed
+import androidx.compose.ui.test.assertIsFocused
 import androidx.compose.ui.test.assertIsNotEnabled
 import androidx.compose.ui.test.assertIsSelected
+import androidx.compose.ui.test.assertWidthIsAtLeast
+import androidx.compose.ui.test.hasClickAction
+import androidx.compose.ui.test.hasContentDescription
 import androidx.compose.ui.test.hasScrollAction
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.junit4.v2.createComposeRule
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performImeAction
 import androidx.compose.ui.test.performScrollToNode
 import androidx.compose.ui.test.performTextInput
+import androidx.compose.ui.test.performTextReplacement
 import androidx.compose.ui.unit.dp
 import dev.narumi.kestrel.R
 import dev.narumi.kestrel.core.data.FavoritesSortMode
+import dev.narumi.kestrel.core.data.StartupPreference
 import dev.narumi.kestrel.core.i18n.appString
+import dev.narumi.kestrel.core.i18n.appTestContext
+import dev.narumi.kestrel.core.i18n.displayNumber
+import dev.narumi.kestrel.core.i18n.distance
 import dev.narumi.kestrel.core.i18n.setAppContent
+import dev.narumi.kestrel.core.i18n.waypointCount
 import dev.narumi.kestrel.core.library.LibraryItem
 import dev.narumi.kestrel.core.library.LibraryItemKind
 import dev.narumi.kestrel.core.library.LibraryItemWithContent
+import dev.narumi.kestrel.core.library.LibraryRepository
+import dev.narumi.kestrel.core.library.Place
+import dev.narumi.kestrel.core.library.Route
+import dev.narumi.kestrel.core.library.Waypoint
+import dev.narumi.kestrel.core.location.LatLng
 import dev.narumi.kestrel.feature.favorites.FavoritesContent
 import dev.narumi.kestrel.feature.favorites.FavoritesFilter
+import dev.narumi.kestrel.feature.favorites.FavoritesLibrary
 import dev.narumi.kestrel.feature.favorites.FavoritesToolbar
 import dev.narumi.kestrel.feature.favorites.visibleFavorites
 import dev.narumi.kestrel.feature.map.DraftPreviewActionsCard
+import kotlinx.coroutines.CompletableDeferred
+import kotlinx.coroutines.flow.MutableStateFlow
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
 import org.junit.Rule
@@ -47,30 +71,18 @@ class FavoritesPreviewInteractionTest {
     fun searchCanBeClearedAndFiltersExposeSelection() {
         var query = ""
         composeRule.setAppContent {
-            var input by remember { mutableStateOf("") }
-            var filter by remember { mutableStateOf(FavoritesFilter.All) }
-            MaterialTheme {
-                FavoritesToolbar(
-                    query = input,
-                    selectedFilter = filter,
-                    sortMode = FavoritesSortMode.Mode.Manual,
-                    resultCount = 1,
-                    totalCount = 1,
-                    busy = false,
-                    onQueryChange = {
-                        input = it
-                        query = it
-                    },
-                    onFilterChange = { filter = it },
-                    onSortModeChange = {},
-                )
-            }
+            MaterialTheme { TestFavoritesContent(onQuery = { query = it }) }
         }
         composeRule.onNodeWithText(appString(R.string.filter_all)).assertIsSelected()
-        composeRule.onNodeWithText(appString(R.string.search_favorites)).performTextInput("Taipei")
+        composeRule.onNode(textField).assertDoesNotExist()
+        composeRule.onNodeWithContentDescription(appString(R.string.search_favorites)).performClick()
+        composeRule.onNode(textField).assertIsFocused().performTextInput("Taipei")
         composeRule.runOnIdle { assertEquals("Taipei", query) }
         composeRule.onNodeWithContentDescription(appString(R.string.clear_search)).performClick()
         composeRule.runOnIdle { assertEquals("", query) }
+        composeRule.onNode(textField).assertIsDisplayed()
+        composeRule.onNodeWithContentDescription(appString(R.string.favorites_close_search)).performClick()
+        composeRule.onNode(textField).assertDoesNotExist()
         composeRule.onNodeWithText(appString(R.string.filter_routes)).performClick().assertIsSelected()
     }
 
@@ -81,6 +93,8 @@ class FavoritesPreviewInteractionTest {
             MaterialTheme {
                 FavoritesToolbar(
                     query = "",
+                    searchExpanded = false,
+                    onToggleSearch = {},
                     selectedFilter = FavoritesFilter.All,
                     sortMode = FavoritesSortMode.Mode.Manual,
                     resultCount = 1,
@@ -110,8 +124,8 @@ class FavoritesPreviewInteractionTest {
                 }
             }
         }
-        composeRule.onNode(hasScrollAction()).performScrollToNode(hasText(appString(R.string.preview_on_map)))
-        composeRule.onNodeWithText(appString(R.string.preview_on_map)).assertIsDisplayed().performClick()
+        composeRule.onNode(hasScrollAction()).performScrollToNode(hasText("Taipei 101"))
+        composeRule.onNodeWithText("Taipei 101").assertIsDisplayed().performClick()
         composeRule.runOnIdle { assertEquals(1, previews) }
     }
 
@@ -124,8 +138,8 @@ class FavoritesPreviewInteractionTest {
                 }
             }
         }
-        composeRule.onNode(hasScrollAction()).performScrollToNode(hasText(appString(R.string.preview_on_map)))
-        val action = composeRule.onNodeWithText(appString(R.string.preview_on_map)).assertIsDisplayed()
+        composeRule.onNode(hasScrollAction()).performScrollToNode(hasText("Taipei 101"))
+        val action = composeRule.onNodeWithText("Taipei 101").assertIsDisplayed()
         val feedback = composeRule.onNodeWithText("Could not save. Try again.").assertIsDisplayed()
 
         assertTrue(
@@ -139,11 +153,168 @@ class FavoritesPreviewInteractionTest {
         composeRule.setAppContent {
             MaterialTheme { TestFavoritesContent(initialQuery = "missing") }
         }
-        composeRule.onNode(hasScrollAction()).performScrollToNode(hasText(appString(R.string.clear_search_and_filters)))
+        composeRule.onNodeWithText("© OpenStreetMap contributors").assertDoesNotExist()
+        composeRule.onNode(SemanticsMatcher.keyIsDefined(SemanticsActions.ScrollToIndex)).performScrollToNode(hasText(appString(R.string.clear_search_and_filters)))
         composeRule.onNodeWithText(appString(R.string.clear_search_and_filters)).performClick()
-        composeRule.onNode(hasScrollAction()).performScrollToNode(hasText(appString(R.string.preview_on_map)))
-        composeRule.onNodeWithText(appString(R.string.preview_on_map)).assertIsDisplayed()
+        composeRule.onNode(hasScrollAction()).performScrollToNode(hasText("Taipei 101"))
+        composeRule.onNodeWithText("Taipei 101").assertIsDisplayed()
     }
+
+    @Test
+    fun routesThenRecentThenSearchShowsCountAndClosingSearchClearsOnlyTheQuery() {
+        val library = showLibrary()
+        composeRule.onNodeWithText(appString(R.string.filter_routes)).performClick().assertIsSelected()
+        composeRule.onNodeWithText(appString(R.string.sort_1_s, appString(R.string.sort_manual))).performClick()
+        composeRule.onNodeWithText(appString(R.string.sort_recent)).performClick()
+        composeRule.onNodeWithText(appString(R.string.sort_1_s, appString(R.string.sort_recent))).assertIsDisplayed()
+        composeRule.onNodeWithContentDescription(appString(R.string.search_favorites)).performClick()
+        composeRule.onNode(textField).assertIsFocused().performTextInput("信義")
+        composeRule.onNode(textField).performImeAction()
+        val results =
+            appTestContext.resources.getQuantityString(
+                R.plurals.favorite_result_count,
+                4,
+                appTestContext.displayNumber(1, 0),
+                appTestContext.displayNumber(4, 0),
+            )
+        composeRule.onNodeWithText(results).assertIsDisplayed()
+        composeRule.onNodeWithText("Harbor").assertDoesNotExist()
+        composeRule.onNodeWithContentDescription(appString(R.string.favorites_close_search)).performClick()
+        composeRule.onNode(textField).assertDoesNotExist()
+        composeRule.onNodeWithText(appString(R.string.filter_routes)).assertIsSelected()
+        composeRule.onNodeWithText("Harbor").assertIsDisplayed()
+        more(routeSummary)
+        composeRule.onNodeWithText(appString(R.string.move_up)).assertDoesNotExist()
+        composeRule.onNodeWithText(appString(R.string.move_down)).assertDoesNotExist()
+        composeRule.onNodeWithText(appString(R.string.delete)).performClick()
+        composeRule.onNodeWithText(appString(R.string.favorites_delete_cloud_route)).assertIsDisplayed()
+        composeRule.onNodeWithText(appString(R.string.app_opening_will_return_to_the_last_map_view)).assertDoesNotExist()
+        composeRule.onNodeWithText(appString(R.string.cancel)).performClick()
+        composeRule.runOnIdle {
+            assertEquals(listOf(FavoritesSortMode.Mode.Recent), library.sortWrites)
+            assertTrue(library.events.isEmpty())
+        }
+    }
+
+    @Test
+    fun sameNameRowsPreviewOnlyTheirOwnIdAndOverflowEditsOnlyTheSelectedContent() {
+        val library = showLibrary()
+        val point = composeRule.onNodeWithText(pointSummary)
+        point.assertHeightIsAtLeast(48.dp).performClick()
+        val route = composeRule.onNodeWithText(routeSummary)
+        assertEquals(appString(R.string.preview_on_map), route.fetchSemanticsNode().config[SemanticsActions.OnClick].label)
+        route.performClick()
+        composeRule.runOnIdle { assertEquals(listOf("preview:p1", "preview:r1"), library.events) }
+
+        more(pointSummary)
+        composeRule.onNodeWithText(appString(R.string.edit_route)).assertDoesNotExist()
+        composeRule.onNodeWithText(appString(R.string.edit_coordinates)).performClick()
+        composeRule.onNode(textField).performTextReplacement("91, 200")
+        composeRule.onNodeWithText(appString(R.string.save)).assertIsNotEnabled()
+        composeRule.onNode(textField).performTextReplacement("25.25, 121.25")
+        composeRule.onNodeWithText(appString(R.string.save)).performClick()
+        more(routeSummary)
+        composeRule.onNodeWithText(appString(R.string.edit_coordinates)).assertDoesNotExist()
+        composeRule.onNodeWithText(appString(R.string.edit_route)).performClick()
+        composeRule.onNode(textField).performTextReplacement("0")
+        composeRule.onNodeWithText(appString(R.string.save)).assertIsNotEnabled()
+        composeRule.onNode(textField).performTextReplacement("15")
+        composeRule.onNodeWithText(appString(R.string.save)).performClick()
+        composeRule.runOnIdle {
+            assertEquals(
+                listOf("preview:p1", "preview:r1", "point:place-p1:25.25:121.25", "route:route-r1:15.0:Loop"),
+                library.events,
+            )
+        }
+    }
+
+    @Test
+    fun manualMovesUseUnfilteredIndicesAndRenameWaitsForConfirmation() {
+        val library = showLibrary()
+        composeRule.onNodeWithText(appString(R.string.filter_points)).performClick()
+        more(pointSummary)
+        composeRule.onNodeWithText(appString(R.string.move_up)).assertDoesNotExist()
+        composeRule.onNodeWithText(appString(R.string.move_down)).performClick()
+        more(pointSummary)
+        composeRule.onNodeWithText(appString(R.string.rename)).performClick()
+        composeRule.onNode(textField).performTextReplacement("New name")
+        composeRule.onNodeWithText(appString(R.string.cancel)).performClick()
+        composeRule.runOnIdle { assertEquals(listOf("move:p1:2"), library.events) }
+        more(pointSummary)
+        composeRule.onNodeWithText(appString(R.string.rename)).performClick()
+        composeRule.onNode(textField).performTextReplacement("  New name  ")
+        composeRule.onNodeWithText(appString(R.string.rename)).performClick()
+        composeRule.onNodeWithText("New name").assertIsDisplayed()
+        composeRule.runOnIdle { assertEquals(listOf("move:p1:2", "rename:p1:New name"), library.events) }
+    }
+
+    @Test
+    fun syncedStartupPointDeletionCanBeCancelledAndFailedWritesAreRetryable() {
+        val library = showLibrary()
+        val write = CompletableDeferred<Unit>()
+        composeRule.runOnIdle { library.deleteGate = write }
+        more(pointSummary)
+        composeRule.onNodeWithText(appString(R.string.delete)).performClick()
+        composeRule.onNodeWithText(appString(R.string.this_removes_the_saved_point_here_and_from_cloud_sync)).assertIsDisplayed()
+        composeRule.onNodeWithText(appString(R.string.app_opening_will_return_to_the_last_map_view)).assertIsDisplayed()
+        composeRule.onNodeWithText(appString(R.string.cancel)).performClick()
+        composeRule.runOnIdle { assertTrue(library.events.isEmpty()) }
+
+        more(pointSummary)
+        composeRule.onNodeWithText(appString(R.string.delete)).performClick()
+        composeRule.onNodeWithText(appString(R.string.delete)).performClick()
+        composeRule.onNodeWithText(appString(R.string.deleting)).assertIsNotEnabled()
+        composeRule.onNodeWithText(appString(R.string.cancel)).assertIsNotEnabled()
+        composeRule.onNode(hasText(pointSummary) and hasClickAction()).assertIsNotEnabled()
+        composeRule.runOnIdle {
+            assertEquals(listOf("delete:p1"), library.events)
+            assertEquals(4, library.items.value.size)
+            write.completeExceptionally(IllegalStateException("Storage unavailable"))
+        }
+        composeRule.onNodeWithText(appString(R.string.could_not_update_favorites_your_previous_saved_value_is_unchanged_try_ag)).assertIsDisplayed()
+        composeRule.onNodeWithText(appString(R.string.delete_favorite)).assertIsDisplayed()
+        composeRule.runOnIdle {
+            assertEquals(4, library.items.value.size)
+            library.deleteGate = null
+        }
+        composeRule.onNodeWithText(appString(R.string.delete)).performClick()
+        composeRule.onNodeWithText(pointSummary).assertDoesNotExist()
+        composeRule.onNodeWithText(routeSummary).assertIsDisplayed()
+        composeRule.runOnIdle { assertEquals(listOf("delete:p1", "delete:p1"), library.events) }
+    }
+
+    private fun showLibrary(): RecordingLibrary {
+        val library = RecordingLibrary()
+        composeRule.setAppContent {
+            CompositionLocalProvider(LocalInspectionMode provides true) {
+                MaterialTheme {
+                    FavoritesLibrary(
+                        libraryRepository = library,
+                        startup = StartupPreference(StartupPreference.Mode.Favorite, "p1"),
+                        onApplyToMap = { library.events.add("preview:${it.item.id}") },
+                        onChooseOnMap = { library.events.add("choose") },
+                    )
+                }
+            }
+        }
+        return library
+    }
+
+    private fun more(summary: String) {
+        val label = hasContentDescription(appString(R.string.more_actions_for, "信義"))
+        val details = SemanticsMatcher.expectValue(SemanticsProperties.StateDescription, summary)
+        composeRule
+            .onNode(label and details)
+            .assertHeightIsAtLeast(48.dp)
+            .assertWidthIsAtLeast(48.dp)
+            .performClick()
+    }
+
+    private val textField = SemanticsMatcher.keyIsDefined(SemanticsActions.SetText)
+    private val pointSummary: String
+        get() = appString(R.string.point_summary, "25.00000, 121.00000")
+    private val routeSummary: String
+        get() = appString(R.string.route_details, appString(R.string.route), appTestContext.waypointCount(2), appTestContext.distance(111.195))
 
     @Test
     fun pointCanBeSavedDirectlyAndSecondaryActionsStayInOverflow() {
@@ -196,6 +367,7 @@ class FavoritesPreviewInteractionTest {
 private fun TestFavoritesContent(
     initialQuery: String = "",
     error: String? = null,
+    onQuery: (String) -> Unit = {},
     onApply: () -> Unit = {},
 ) {
     var query by remember { mutableStateOf(initialQuery) }
@@ -215,28 +387,174 @@ private fun TestFavoritesContent(
                 kind = LibraryItemKind.Place,
             ),
         )
-    FavoritesContent(
-        items = items,
-        visibleItems = visibleFavorites(items, query, filter, FavoritesSortMode.Mode.Manual),
-        loading = false,
-        query = query,
-        selectedFilter = filter,
-        sortMode = FavoritesSortMode.Mode.Manual,
-        operationMessage = null,
-        operationError = error,
-        operationBusy = false,
-        onQueryChange = { query = it },
-        onFilterChange = { filter = it },
-        onSortModeChange = {},
-        onClearFilters = {
-            query = ""
-            filter = FavoritesFilter.All
-        },
-        onChooseOnMap = {},
-        onApply = { onApply() },
-        onRename = {},
-        onEdit = {},
-        onMove = { _, _ -> },
-        onDelete = {},
-    )
+    CompositionLocalProvider(LocalInspectionMode provides true) {
+        FavoritesContent(
+            items = items,
+            visibleItems = visibleFavorites(items, query, filter, FavoritesSortMode.Mode.Manual),
+            loading = false,
+            query = query,
+            selectedFilter = filter,
+            sortMode = FavoritesSortMode.Mode.Manual,
+            operationMessage = null,
+            operationError = error,
+            operationBusy = false,
+            onQueryChange = {
+                query = it
+                onQuery(it)
+            },
+            onFilterChange = { filter = it },
+            onSortModeChange = {},
+            onClearFilters = {
+                query = ""
+                filter = FavoritesFilter.All
+            },
+            onChooseOnMap = {},
+            onApply = { onApply() },
+            onRename = {},
+            onEdit = {},
+            onMove = { _, _ -> },
+            onDelete = {},
+        )
+    }
+}
+
+private class RecordingLibrary : LibraryRepository {
+    val events = mutableListOf<String>()
+    val sortWrites = mutableListOf<FavoritesSortMode.Mode>()
+    var deleteGate: CompletableDeferred<Unit>? = null
+    override val items =
+        MutableStateFlow(
+            listOf(
+                point("p1", "信義", 0),
+                route("r1", "信義", 1),
+                point("p2", "Garden", 2),
+                route("r2", "Harbor", 3),
+            ),
+        )
+    override val sortMode = MutableStateFlow(FavoritesSortMode())
+
+    override suspend fun renameItem(
+        itemId: String,
+        newName: String,
+    ) {
+        events.add("rename:$itemId:$newName")
+        items.value = items.value.map { if (it.item.id == itemId) it.copy(name = newName) else it }
+    }
+
+    override suspend fun removeItem(itemId: String) {
+        events.add("delete:$itemId")
+        deleteGate?.await()
+        items.value = items.value.filterNot { it.item.id == itemId }
+    }
+
+    override suspend fun updatePlace(
+        placeId: String,
+        lat: Double,
+        lng: Double,
+    ) {
+        events.add("point:$placeId:$lat:$lng")
+    }
+
+    override suspend fun updateRouteParams(
+        routeId: String,
+        speedKmh: Double,
+        mode: String,
+    ) {
+        events.add("route:$routeId:$speedKmh:$mode")
+    }
+
+    override suspend fun reorderItem(
+        itemId: String,
+        toIndex: Int,
+    ) {
+        events.add("move:$itemId:$toIndex")
+    }
+
+    override suspend fun setSortMode(mode: FavoritesSortMode.Mode) {
+        sortWrites.add(mode)
+        sortMode.value = FavoritesSortMode(mode)
+    }
+
+    override suspend fun getItem(itemId: String) = items.value.firstOrNull { it.item.id == itemId }
+
+    override suspend fun touchItem(itemId: String) {
+        events.add("touch:$itemId")
+    }
+
+    override suspend fun addPlace(
+        name: String,
+        lat: Double,
+        lng: Double,
+        description: String?,
+        tags: List<String>,
+    ): String = error("Unexpected place creation")
+
+    override suspend fun addRoute(
+        name: String,
+        waypoints: List<LatLng>,
+        defaultSpeedKmh: Double,
+        mode: String,
+        description: String?,
+    ): String = error("Unexpected route creation")
+
+    private fun point(
+        id: String,
+        name: String,
+        order: Int,
+    ): LibraryItemWithContent {
+        val place = Place(id = "place-$id", name = name, lat = 25.0 + order, lng = 121.0, createdAt = 0, updatedAt = 0)
+        return LibraryItemWithContent(
+            item =
+                LibraryItem(
+                    id = id,
+                    remoteId = "cloud-$id",
+                    kind = LibraryItemKind.Place,
+                    placeId = place.id,
+                    sortOrder = order,
+                    createdAt = 0,
+                    updatedAt = 0,
+                ),
+            name = name,
+            kind = LibraryItemKind.Place,
+            place = place,
+        )
+    }
+
+    private fun route(
+        id: String,
+        name: String,
+        order: Int,
+    ): LibraryItemWithContent {
+        val route =
+            Route(
+                id = "route-$id",
+                name = name,
+                defaultSpeedKmh = 12.0,
+                mode = "Loop",
+                currentRevisionId = "rev-$id",
+                createdAt = 0,
+                updatedAt = 0,
+            )
+        return LibraryItemWithContent(
+            item =
+                LibraryItem(
+                    id = id,
+                    remoteId = "cloud-$id",
+                    kind = LibraryItemKind.Route,
+                    routeId = route.id,
+                    sortOrder = order,
+                    lastUsedAt = order.toLong(),
+                    createdAt = 0,
+                    updatedAt = 0,
+                ),
+            name = name,
+            kind = LibraryItemKind.Route,
+            route = route,
+            waypoints =
+                listOf(
+                    Waypoint("b", route.currentRevisionId, 1, order / 1000.0, 0.0),
+                    Waypoint("a", route.currentRevisionId, 0, 0.0, 0.0),
+                ),
+        )
+    }
 }

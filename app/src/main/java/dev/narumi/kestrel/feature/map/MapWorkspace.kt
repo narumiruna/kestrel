@@ -1,10 +1,14 @@
 package dev.narumi.kestrel.feature.map
 
 import androidx.compose.foundation.BorderStroke
-import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.BoxWithConstraints
+import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.FilledIconButton
 import androidx.compose.material3.IconButtonDefaults
 import androidx.compose.material3.MaterialTheme
@@ -12,9 +16,7 @@ import androidx.compose.material3.Surface
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalResources
-import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import com.google.accompanist.permissions.ExperimentalPermissionsApi
 import com.google.accompanist.permissions.MultiplePermissionsState
@@ -49,8 +51,7 @@ internal fun MapCanvas(
     modifier: Modifier = Modifier,
 ) {
     val resources = LocalResources.current
-    val context = LocalContext.current
-    Box(modifier = modifier.fillMaxSize()) {
+    BoxWithConstraints(modifier = modifier.fillMaxSize()) {
         KestrelMap(
             modifier = Modifier.fillMaxSize(),
             mockLocation = mockLocation,
@@ -65,36 +66,29 @@ internal fun MapCanvas(
             onMapLongClick = onMapLongClick,
             onCameraIdle = onCameraIdle,
         )
-        if (setupStep != MapSetupStep.Ready) {
-            StatusBanner(
-                modifier =
-                    Modifier
-                        .align(Alignment.TopCenter)
-                        .padding(horizontal = 12.dp, vertical = 12.dp),
-                setupStep = setupStep,
-                permissionState = permissionState,
-                onOpenDeveloperOptions = onOpenDeveloperOptions,
-                onRefreshMockCheck = onRefreshMockCheck,
-            )
-        } else {
-            MapTargetSearchBar(
-                onClick = onChooseTarget,
-                // Leave the native MapLibre compass reachable at the top right.
-                modifier = Modifier.align(Alignment.TopStart).padding(start = 16.dp, top = 16.dp, end = 72.dp),
-            )
-            MapHintPill(
-                modifier =
-                    Modifier
-                        .align(Alignment.BottomStart)
-                        // Keep the native logo and attribution visible below the overlay.
-                        .padding(start = 16.dp, end = 84.dp, bottom = 40.dp),
-            )
+        // Keep the native compass, logo and attribution outside the overlay, even with large text.
+        Column(
+            modifier =
+                Modifier
+                    .align(Alignment.TopStart)
+                    .padding(start = 12.dp, top = 12.dp, end = 72.dp, bottom = 40.dp)
+                    .verticalScroll(rememberScrollState()),
+            verticalArrangement = Arrangement.spacedBy(8.dp),
+        ) {
+            if (setupStep != MapSetupStep.Ready) {
+                StatusBanner(
+                    modifier = Modifier,
+                    setupStep = setupStep,
+                    permissionState = permissionState,
+                    onOpenDeveloperOptions = onOpenDeveloperOptions,
+                    onRefreshMockCheck = onRefreshMockCheck,
+                )
+            }
+            MapTargetSearchBar(onClick = onChooseTarget)
         }
-        if (setupStep != MapSetupStep.Ready) {
-            MapTargetSearchBar(
-                onClick = onChooseTarget,
-                modifier = Modifier.align(Alignment.BottomStart).padding(start = 16.dp, end = 84.dp, bottom = 40.dp),
-            )
+        val empty = mockLocation == null && currentRoute.isEmpty() && previewPoint == null && previewRoute.isEmpty()
+        if (empty && setupStep == MapSetupStep.Ready && maxHeight >= 320.dp && maxWidth >= 320.dp) {
+            MapHintPill(modifier = Modifier.align(Alignment.BottomStart).padding(start = 16.dp, end = 84.dp, bottom = 40.dp))
         }
         Surface(
             modifier = Modifier.align(Alignment.BottomEnd).padding(end = 16.dp, bottom = 40.dp),
@@ -105,6 +99,7 @@ internal fun MapCanvas(
         ) {
             FilledIconButton(
                 onClick = onCenterOnMe,
+                enabled = myLocation != null,
                 modifier = Modifier.size(48.dp),
                 colors =
                     IconButtonDefaults.filledIconButtonColors(

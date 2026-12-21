@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="map_current">Kasalukuyan</string>
+    <string name="map_after_replacement">Pagkatapos palitan</string>
+    <string name="map_comparison_changed">Nagbago ang kunwaring lokasyon o ang preview. Suriin ulit ang dalawang target.</string>
+    <string name="map_review_changes">Suriin ang mga pagbabago</string>
+    <string name="map_close">Isara</string>
+    <string name="map_route_extent">%1$s · %2$s → %3$s</string>
+    <string name="map_cancel_keeps_paused">Kung kakanselahin mo, mananatiling naka-pause ang kasalukuyang ruta.</string>
+</resources>

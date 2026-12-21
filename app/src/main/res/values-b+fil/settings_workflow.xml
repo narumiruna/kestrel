@@ -1,0 +1,16 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="settings_map_startup">Mapa at pagsisimula</string>
+    <string name="settings_route_playback">Pag-play ng ruta</string>
+    <string name="settings_preferences_connections">Mga kagustuhan at koneksyon</string>
+    <string name="settings_seconds">%1$s s</string>
+    <string name="settings_short_trip">Maikling biyahe · %1$s puntos × %2$s m</string>
+    <string name="settings_neighborhood">Kapitbahayan · %1$s puntos × %2$s m</string>
+    <string name="settings_long_trip">Mahabang biyahe · %1$s puntos × %2$s m</string>
+    <string name="settings_auto_mock">Awtomatikong simulan ang mock na lokasyon: %1$s</string>
+    <string name="settings_preview_only">Preview lang: %1$s</string>
+    <string name="settings_reset_effect">I-save para ibalik ang mga inirerekomendang default at burahin ang mga huling ginamit na value.</string>
+    <string name="settings_links_android">geo: · Hindi nakatalaga sa Kestrel ang mga link ng Google Maps</string>
+    <string name="settings_links_hosts">geo: · %1$s</string>
+    <string name="settings_test_link_effect">Kapag binuksan sa Kestrel ang pansubok na link, preview lang ng punto ang makikita. Hindi magsisimula ang mock na lokasyon.</string>
+</resources>

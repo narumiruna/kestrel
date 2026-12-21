@@ -5,7 +5,11 @@ import dev.narumi.kestrel.core.data.FavoritesSortMode
 import dev.narumi.kestrel.core.i18n.UiMessage
 import dev.narumi.kestrel.core.library.LibraryItemKind
 import dev.narumi.kestrel.core.library.LibraryItemWithContent
+import dev.narumi.kestrel.core.library.primaryPoint
+import dev.narumi.kestrel.core.library.routeWaypoints
 import dev.narumi.kestrel.core.library.sortedFor
+import dev.narumi.kestrel.core.location.LatLng
+import dev.narumi.kestrel.core.location.haversineMeters
 
 internal enum class FavoritesFilter { All, Points, Routes }
 
@@ -29,6 +33,28 @@ internal fun visibleFavorites(
         .sortedFor(sortMode, locale)
 }
 
+internal fun LibraryItemWithContent.favoritePoints(): List<LatLng> =
+    when (kind) {
+        LibraryItemKind.Place -> listOfNotNull(primaryPoint())
+        LibraryItemKind.Route -> routeWaypoints()
+    }
+
+internal fun favoriteDistanceMeters(points: List<LatLng>): Double = (1 until points.size).sumOf { haversineMeters(points[it - 1], points[it]) }
+
+internal fun favoriteDeletionMessage(
+    kind: LibraryItemKind,
+    synced: Boolean,
+): Int =
+    when (kind) {
+        LibraryItemKind.Place -> {
+            if (synced) R.string.this_removes_the_saved_point_here_and_from_cloud_sync else R.string.this_removes_the_saved_point_from_this_device
+        }
+
+        LibraryItemKind.Route -> {
+            if (synced) R.string.favorites_delete_cloud_route else R.string.this_removes_the_saved_route_from_this_device
+        }
+    }
+
 internal enum class FavoriteRowAction {
     Apply,
     EditCoordinates,
@@ -51,17 +77,10 @@ internal fun favoriteRowActions(
     canMoveDown: Boolean,
 ): FavoriteRowActions =
     FavoriteRowActions(
-        direct =
-            listOf(
-                FavoriteRowAction.Apply,
-                if (kind == LibraryItemKind.Place) {
-                    FavoriteRowAction.EditCoordinates
-                } else {
-                    FavoriteRowAction.EditRoute
-                },
-            ),
+        direct = listOf(FavoriteRowAction.Apply),
         overflow =
             buildList {
+                add(if (kind == LibraryItemKind.Place) FavoriteRowAction.EditCoordinates else FavoriteRowAction.EditRoute)
                 add(FavoriteRowAction.Rename)
                 if (canReorder && canMoveUp) add(FavoriteRowAction.MoveUp)
                 if (canReorder && canMoveDown) add(FavoriteRowAction.MoveDown)
@@ -69,7 +88,16 @@ internal fun favoriteRowActions(
             },
     )
 
-internal fun favoriteEditLabel(kind: LibraryItemKind): Int = if (kind == LibraryItemKind.Place) R.string.edit_coordinates else R.string.edit_route
+internal fun FavoriteRowAction.label(): Int =
+    when (this) {
+        FavoriteRowAction.Apply -> R.string.preview_on_map
+        FavoriteRowAction.EditCoordinates -> R.string.edit_coordinates
+        FavoriteRowAction.EditRoute -> R.string.edit_route
+        FavoriteRowAction.Rename -> R.string.rename
+        FavoriteRowAction.MoveUp -> R.string.move_up
+        FavoriteRowAction.MoveDown -> R.string.move_down
+        FavoriteRowAction.Delete -> R.string.delete
+    }
 
 internal fun FavoritesFilter.label(): Int =
     when (this) {

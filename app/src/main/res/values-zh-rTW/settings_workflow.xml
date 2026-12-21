@@ -1,0 +1,16 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="settings_map_startup">地圖與啟動</string>
+    <string name="settings_route_playback">路線播放</string>
+    <string name="settings_preferences_connections">偏好與連線</string>
+    <string name="settings_seconds">%1$s 秒</string>
+    <string name="settings_short_trip">短程 · %1$s 點 × %2$s m</string>
+    <string name="settings_neighborhood">街區 · %1$s 點 × %2$s m</string>
+    <string name="settings_long_trip">長程 · %1$s 點 × %2$s m</string>
+    <string name="settings_auto_mock">自動開始模擬：%1$s</string>
+    <string name="settings_preview_only">僅預覽：%1$s</string>
+    <string name="settings_reset_effect">儲存後會還原建議值，並清除上次使用的設定。</string>
+    <string name="settings_links_android">geo: · Google Maps 連結未指派給 Kestrel</string>
+    <string name="settings_links_hosts">geo: · %1$s</string>
+    <string name="settings_test_link_effect">在 Kestrel 開啟測試連結只會預覽地點，不會開始模擬。</string>
+</resources>

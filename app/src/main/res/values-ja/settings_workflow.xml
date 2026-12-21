@@ -1,0 +1,16 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="settings_map_startup">地図と起動</string>
+    <string name="settings_route_playback">ルート再生</string>
+    <string name="settings_preferences_connections">環境設定と接続</string>
+    <string name="settings_seconds">%1$s 秒</string>
+    <string name="settings_short_trip">短距離 · %1$s 地点 × %2$s m</string>
+    <string name="settings_neighborhood">近隣 · %1$s 地点 × %2$s m</string>
+    <string name="settings_long_trip">長距離 · %1$s 地点 × %2$s m</string>
+    <string name="settings_auto_mock">自動で位置をシミュレート：%1$s</string>
+    <string name="settings_preview_only">プレビューのみ：%1$s</string>
+    <string name="settings_reset_effect">保存すると推奨値に戻り、前回使用した値は消去されます。</string>
+    <string name="settings_links_android">geo: · Google マップのリンクは Kestrel に未割り当て</string>
+    <string name="settings_links_hosts">geo: · %1$s</string>
+    <string name="settings_test_link_effect">テストリンクを Kestrel で開いても地点がプレビューされるだけで、位置のシミュレーションは開始されません。</string>
+</resources>
