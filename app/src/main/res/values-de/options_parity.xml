@@ -1,0 +1,22 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="options_system_settings">Systemeinstellungen</string>
+    <string name="options_route_brief">%1$s Punkte · %2$s m</string>
+    <string name="options_route_fallback">Diese Vorgaben gelten nur, wenn keine zuletzt verwendeten Werte vorliegen.</string>
+    <string name="options_trip_short">Kurz</string>
+    <string name="options_trip_local">Viertel</string>
+    <string name="options_trip_long">Lang</string>
+    <string name="options_route_points">Wegpunkte</string>
+    <string name="options_route_spacing">Abstand (m)</string>
+    <string name="options_route_limits">%1$s–%2$s Wegpunkte, %3$s–%4$s m pro Abschnitt.</string>
+    <string name="options_route_length">Geschätzte Gesamtlänge</string>
+    <string name="options_route_breakdown">%1$s · Abschnitte: %2$s × %3$s m</string>
+    <string name="options_route_reset">Empfohlene Werte · %1$s Punkte, %2$s m</string>
+    <string name="options_recovery_intro">Der Fortschritt wird gespeichert, um nach einer Unterbrechung an der letzten gespeicherten Stelle fortzufahren. Gilt ab dem nächsten Start oder Wiederherstellen einer Route.</string>
+    <string name="options_recovery_precise">Genauer</string>
+    <string name="options_recovery_balance">Ausgewogen</string>
+    <string name="options_recovery_less">Weniger Schreibvorgänge</string>
+    <string name="options_recovery_replay">Bis zu %1$s wiederholen</string>
+    <string name="options_recovery_interval">Eigenes Intervall (%1$s–%2$s s)</string>
+    <string name="options_recovery_saved">Alle %1$s speichern. Je kürzer das Intervall, desto weniger wird nach einer Unterbrechung wiederholt.</string>
+</resources>

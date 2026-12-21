@@ -1,20 +1,29 @@
 package dev.narumi.kestrel.feature.favorites
 
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.MoreHoriz
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
-import androidx.compose.material3.FilledTonalButton
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.MutableState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -23,80 +32,97 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalResources
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.semantics.stateDescription
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import dev.narumi.kestrel.R
 import dev.narumi.kestrel.core.data.FavoritesSortMode
 import dev.narumi.kestrel.core.data.KestrelPrefs
 import dev.narumi.kestrel.core.data.StartupPreference
 import dev.narumi.kestrel.core.i18n.UiMessage
+import dev.narumi.kestrel.core.i18n.coordinates
+import dev.narumi.kestrel.core.i18n.displayNumber
 import dev.narumi.kestrel.core.i18n.labelResource
 import dev.narumi.kestrel.core.library.LibraryItemKind
 import dev.narumi.kestrel.core.library.LibraryItemWithContent
 import dev.narumi.kestrel.core.library.LibraryRepository
 import dev.narumi.kestrel.core.library.description
-import dev.narumi.kestrel.core.library.label
+import dev.narumi.kestrel.core.library.isStartupFavoriteItem
 import dev.narumi.kestrel.core.location.LatLng
 import dev.narumi.kestrel.core.location.MovementEngine
 import dev.narumi.kestrel.core.location.parseCoordInput
-import dev.narumi.kestrel.ui.components.KestrelActionRow
-import dev.narumi.kestrel.ui.components.KestrelCard
 import dev.narumi.kestrel.ui.components.KestrelIcon
-import dev.narumi.kestrel.ui.components.KestrelIconBadge
-import dev.narumi.kestrel.ui.components.KestrelIcons
+import dev.narumi.kestrel.ui.components.MapThumbnail
 import dev.narumi.kestrel.ui.components.PersistedActionResult
 import dev.narumi.kestrel.ui.components.runPersistedAction
+import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.launch
 
-@Suppress("LongMethod")
 @Composable
 fun FavoritesScreen(
     modifier: Modifier = Modifier,
     onApplyToMap: (LibraryItemWithContent) -> Unit = {},
     onChooseOnMap: () -> Unit = {},
+    activeItemId: String? = null,
 ) {
     val context = LocalContext.current
     val prefs = remember { KestrelPrefs(context) }
-    val libraryRepository = remember { LibraryRepository.getInstance(context) }
-    val scope = rememberCoroutineScope()
+    val startup by prefs.startupPreference.collectAsStateWithLifecycle(initialValue = null)
+    FavoritesLibrary(
+        libraryRepository = remember { LibraryRepository.getInstance(context) },
+        startup = startup,
+        onApplyToMap = onApplyToMap,
+        activeItemId = activeItemId,
+        onChooseOnMap = onChooseOnMap,
+        modifier = modifier,
+    )
+}
 
-    val loadedItems by
-        libraryRepository.items.collectAsStateWithLifecycle(initialValue = null)
-    val items = loadedItems.orEmpty()
-    val sortMode by libraryRepository.sortMode.collectAsStateWithLifecycle(FavoritesSortMode())
-    val startup by prefs.startupPreference.collectAsStateWithLifecycle(StartupPreference())
-    var selectedFilter by rememberSaveable { mutableStateOf(FavoritesFilter.All) }
-    var query by rememberSaveable { mutableStateOf("") }
-    var editingName by rememberSaveable { mutableStateOf<LibraryItemWithContent?>(null) }
-    var editingPoint by rememberSaveable { mutableStateOf<LibraryItemWithContent?>(null) }
-    var editingRoute by rememberSaveable { mutableStateOf<LibraryItemWithContent?>(null) }
-    var deletingItem by rememberSaveable { mutableStateOf<LibraryItemWithContent?>(null) }
-    var renameText by rememberSaveable { mutableStateOf("") }
-    var pointText by rememberSaveable { mutableStateOf("") }
-    var routeSpeedText by rememberSaveable { mutableStateOf("") }
-    var routeMode by rememberSaveable { mutableStateOf(MovementEngine.Mode.Once) }
-    var operationBusy by remember { mutableStateOf(false) }
-    var operationMessage by rememberSaveable { mutableStateOf<UiMessage?>(null) }
-    var operationError by rememberSaveable { mutableStateOf<UiMessage?>(null) }
+private data class FavoriteDialog(
+    val itemId: String,
+    val action: FavoriteRowAction,
+) : java.io.Serializable
 
-    val locale = androidx.compose.ui.platform.LocalConfiguration.current.locales[0]
-    val visibleItems =
-        remember(items, query, selectedFilter, sortMode.mode, locale) {
-            visibleFavorites(items, query, selectedFilter, sortMode.mode, locale)
+private class FavoriteOperations(
+    private val scope: CoroutineScope,
+    savedDialog: MutableState<FavoriteDialog?>,
+    savedMessage: MutableState<UiMessage?>,
+    savedError: MutableState<UiMessage?>,
+) {
+    var dialog by savedDialog
+        private set
+    var message by savedMessage
+        private set
+    var error by savedError
+        private set
+    var busy by mutableStateOf(false)
+        private set
+
+    fun dismiss() {
+        if (!busy) {
+            dialog = null
+            error = null
         }
+    }
 
-    fun runFavoriteAction(
+    fun save(
         successMessage: UiMessage,
-        onSuccess: () -> Unit = {},
         block: suspend () -> Unit,
     ) {
-        if (operationBusy) return
-        operationBusy = true
-        operationMessage = null
-        operationError = null
+        if (busy) return
+        busy = true
+        message = null
+        error = null
         scope.launch {
             try {
                 when (
@@ -108,124 +134,86 @@ fun FavoritesScreen(
                         )
                 ) {
                     PersistedActionResult.Success -> {
-                        operationMessage = successMessage
-                        onSuccess()
+                        message = successMessage
+                        dialog = null
                     }
 
                     is PersistedActionResult.Failure -> {
-                        operationError = result.message
+                        error = result.message
                     }
                 }
             } finally {
-                operationBusy = false
+                busy = false
             }
         }
     }
 
-    deletingItem?.let { item ->
-        ConfirmDeleteFavoriteDialog(
-            item = item,
-            resetsStartup =
-                startup.mode == StartupPreference.Mode.Favorite &&
-                    startup.libraryItemId == item.item.id,
-            synced = item.item.remoteId != null,
-            saving = operationBusy,
-            error = operationError?.resolve(context),
-            onConfirm = {
-                runFavoriteAction(
-                    successMessage = UiMessage(R.string.deleted_1_s, listOf((item.name).toString())),
-                    onSuccess = { deletingItem = null },
-                ) {
-                    libraryRepository.removeItem(item.item.id)
-                }
-            },
-            onDismiss = { if (!operationBusy) deletingItem = null },
-        )
+    fun openDialog(
+        item: LibraryItemWithContent,
+        action: FavoriteRowAction,
+    ) {
+        if (busy || dialog != null) return
+        error = null
+        message = null
+        dialog = FavoriteDialog(item.item.id, action)
     }
+}
 
-    FavoriteEditDialogs(
-        editingName = editingName,
-        renameText = renameText,
-        editingPoint = editingPoint,
-        pointText = pointText,
-        editingRoute = editingRoute,
-        routeSpeedText = routeSpeedText,
-        routeMode = routeMode,
-        onRenameTextChange = { renameText = it },
-        onPointTextChange = { pointText = it },
-        onRouteSpeedTextChange = { routeSpeedText = it },
-        onRouteModeChange = { routeMode = it },
-        saving = operationBusy,
-        error = operationError?.resolve(context),
-        onRenameConfirm = { item, newName ->
-            runFavoriteAction(
-                successMessage = UiMessage(R.string.renamed_favorite_to_1_s, listOf((newName.trim()).toString())),
-                onSuccess = {
-                    editingName = null
-                    renameText = ""
-                },
-            ) {
-                libraryRepository.renameItem(item.item.id, newName.trim())
-            }
-        },
-        onPointConfirm = { item, point ->
-            val placeId = item.item.placeId ?: return@FavoriteEditDialogs
-            runFavoriteAction(
-                successMessage = UiMessage(R.string.saved_coordinates_for_1_s, listOf((item.name).toString())),
-                onSuccess = {
-                    editingPoint = null
-                    pointText = ""
-                },
-            ) {
-                libraryRepository.updatePlace(placeId, point.lat, point.lng)
-            }
-        },
-        onRouteConfirm = { item, speed, mode ->
-            val routeId = item.item.routeId ?: return@FavoriteEditDialogs
-            runFavoriteAction(
-                successMessage = UiMessage(R.string.saved_route_settings_for_1_s, listOf((item.name).toString())),
-                onSuccess = {
-                    editingRoute = null
-                    routeSpeedText = ""
-                },
-            ) {
-                libraryRepository.updateRouteParams(routeId, speed, mode.name)
-            }
-        },
-        onRenameDismiss = {
-            if (!operationBusy) {
-                editingName = null
-                renameText = ""
-                operationError = null
-            }
-        },
-        onPointDismiss = {
-            if (!operationBusy) {
-                editingPoint = null
-                pointText = ""
-                operationError = null
-            }
-        },
-        onRouteDismiss = {
-            if (!operationBusy) {
-                editingRoute = null
-                routeSpeedText = ""
-                operationError = null
-            }
-        },
+@Composable
+private fun rememberFavoriteOperations(): FavoriteOperations {
+    val scope = rememberCoroutineScope()
+    val dialog = rememberSaveable { mutableStateOf<FavoriteDialog?>(null) }
+    val message = rememberSaveable { mutableStateOf<UiMessage?>(null) }
+    val error = rememberSaveable { mutableStateOf<UiMessage?>(null) }
+    return remember(scope) { FavoriteOperations(scope, dialog, message, error) }
+}
+
+@Composable
+internal fun FavoritesLibrary(
+    libraryRepository: LibraryRepository,
+    startup: StartupPreference?,
+    onApplyToMap: (LibraryItemWithContent) -> Unit,
+    onChooseOnMap: () -> Unit,
+    modifier: Modifier = Modifier,
+    activeItemId: String? = null,
+) {
+    val context = LocalContext.current
+    val operations = rememberFavoriteOperations()
+    val loadedItems by libraryRepository.items.collectAsStateWithLifecycle(initialValue = null)
+    val savedSort by libraryRepository.sortMode.collectAsStateWithLifecycle(initialValue = null)
+    val items = loadedItems.orEmpty()
+    val sortMode = savedSort?.mode ?: FavoritesSortMode.Mode.Manual
+    var selectedFilter by rememberSaveable { mutableStateOf(FavoritesFilter.All) }
+    var query by rememberSaveable { mutableStateOf("") }
+    val locale = LocalConfiguration.current.locales[0]
+    val visibleItems =
+        remember(items, query, selectedFilter, sortMode, locale) {
+            visibleFavorites(items, query, selectedFilter, sortMode, locale)
+        }
+
+    FavoriteDialogHost(
+        request = operations.dialog,
+        items = loadedItems,
+        startup = startup,
+        repository = libraryRepository,
+        saving = operations.busy,
+        error = operations.error?.resolve(context),
+        onSave = operations::save,
+        onDismiss = operations::dismiss,
     )
 
     FavoritesContent(
         modifier = modifier,
+        activeItemId = activeItemId,
         items = items,
         visibleItems = visibleItems,
-        loading = loadedItems == null,
+        loading = loadedItems == null || savedSort == null || startup == null,
         query = query,
         selectedFilter = selectedFilter,
-        sortMode = sortMode.mode,
-        operationMessage = operationMessage?.resolve(context),
-        operationError = operationError?.resolve(context),
-        operationBusy = operationBusy,
+        sortMode = sortMode,
+        operationMessage = operations.message?.resolve(context),
+        operationError = if (operations.dialog == null) operations.error?.resolve(context) else null,
+        operationBusy = operations.busy,
         onQueryChange = { query = it },
         onFilterChange = { selectedFilter = it },
         onClearFilters = {
@@ -233,100 +221,139 @@ fun FavoritesScreen(
             selectedFilter = FavoritesFilter.All
         },
         onSortModeChange = { mode ->
-            runFavoriteAction(UiMessage(R.string.sorted_favorites)) {
+            operations.save(UiMessage(R.string.sorted_favorites)) {
                 libraryRepository.setSortMode(mode)
             }
         },
         onChooseOnMap = onChooseOnMap,
-        onApply = onApplyToMap,
-        onRename = { item ->
-            operationError = null
-            editingName = item
-            renameText = item.name
-        },
-        onEdit = { item ->
-            operationError = null
-            if (item.kind == LibraryItemKind.Place) {
-                item.place?.let { place ->
-                    editingPoint = item
-                    pointText = "%.5f, %.5f".format(java.util.Locale.US, place.lat, place.lng)
-                }
-            } else {
-                item.route?.let { route ->
-                    editingRoute = item
-                    routeSpeedText = route.defaultSpeedKmh.toString()
-                    routeMode =
-                        runCatching { MovementEngine.Mode.valueOf(route.mode) }
-                            .getOrDefault(MovementEngine.Mode.Once)
-                }
-            }
+        onApply = { if (!operations.busy && operations.dialog == null) onApplyToMap(it) },
+        onRename = { operations.openDialog(it, FavoriteRowAction.Rename) },
+        onEdit = {
+            operations.openDialog(it, if (it.kind == LibraryItemKind.Place) FavoriteRowAction.EditCoordinates else FavoriteRowAction.EditRoute)
         },
         onMove = { item, toIndex ->
-            runFavoriteAction(UiMessage(R.string.moved_1_s, listOf((item.name).toString()))) {
+            operations.save(UiMessage(R.string.moved_1_s, listOf(item.name))) {
                 libraryRepository.reorderItem(item.item.id, toIndex)
             }
         },
-        onDelete = { item ->
-            operationError = null
-            deletingItem = item
-        },
+        onDelete = { operations.openDialog(it, FavoriteRowAction.Delete) },
     )
 }
 
-@Suppress("LongParameterList")
 @Composable
-private fun FavoriteEditDialogs(
-    editingName: LibraryItemWithContent?,
-    renameText: String,
-    editingPoint: LibraryItemWithContent?,
-    pointText: String,
-    editingRoute: LibraryItemWithContent?,
-    routeSpeedText: String,
-    routeMode: MovementEngine.Mode,
+private fun FavoriteDialogHost(
+    request: FavoriteDialog?,
+    items: List<LibraryItemWithContent>?,
+    startup: StartupPreference?,
+    repository: LibraryRepository,
     saving: Boolean,
     error: String?,
-    onRenameTextChange: (String) -> Unit,
-    onPointTextChange: (String) -> Unit,
-    onRouteSpeedTextChange: (String) -> Unit,
-    onRouteModeChange: (MovementEngine.Mode) -> Unit,
-    onRenameConfirm: (LibraryItemWithContent, String) -> Unit,
-    onPointConfirm: (LibraryItemWithContent, LatLng) -> Unit,
-    onRouteConfirm: (LibraryItemWithContent, Double, MovementEngine.Mode) -> Unit,
-    onRenameDismiss: () -> Unit,
-    onPointDismiss: () -> Unit,
-    onRouteDismiss: () -> Unit,
+    onSave: (UiMessage, suspend () -> Unit) -> Unit,
+    onDismiss: () -> Unit,
 ) {
-    editingName?.let { item ->
-        RenameFavoriteDialog(
-            name = renameText,
-            saving = saving,
-            error = error,
-            onNameChange = onRenameTextChange,
-            onConfirm = { onRenameConfirm(item, renameText) },
-            onDismiss = onRenameDismiss,
-        )
+    if (request == null || items == null || startup == null) return
+    val item = items.firstOrNull { it.item.id == request.itemId }
+    if (item == null || !item.supports(request.action)) {
+        LaunchedEffect(request, saving) { if (!saving) onDismiss() }
+    } else {
+        FavoriteManagementDialog(item, request.action, startup, repository, saving, error, onSave, onDismiss)
     }
-    editingPoint?.let { item ->
-        EditPointDialog(
-            input = pointText,
-            saving = saving,
-            error = error,
-            onInputChange = onPointTextChange,
-            onConfirm = { onPointConfirm(item, it) },
-            onDismiss = onPointDismiss,
-        )
+}
+
+private fun LibraryItemWithContent.supports(action: FavoriteRowAction): Boolean =
+    when (action) {
+        FavoriteRowAction.EditCoordinates -> place != null && item.placeId == place.id
+        FavoriteRowAction.EditRoute -> route != null && item.routeId == route.id
+        else -> true
     }
-    editingRoute?.let { item ->
-        EditRouteDialog(
-            speedText = routeSpeedText,
-            routeMode = routeMode,
-            saving = saving,
-            error = error,
-            onSpeedTextChange = onRouteSpeedTextChange,
-            onRouteModeChange = onRouteModeChange,
-            onConfirm = { speed, mode -> onRouteConfirm(item, speed, mode) },
-            onDismiss = onRouteDismiss,
-        )
+
+@Composable
+private fun FavoriteManagementDialog(
+    item: LibraryItemWithContent,
+    action: FavoriteRowAction,
+    startup: StartupPreference,
+    repository: LibraryRepository,
+    saving: Boolean,
+    error: String?,
+    onSave: (UiMessage, suspend () -> Unit) -> Unit,
+    onDismiss: () -> Unit,
+) {
+    when (action) {
+        FavoriteRowAction.Delete -> {
+            ConfirmDeleteFavoriteDialog(
+                item = item,
+                resetsStartup = isStartupFavoriteItem(startup, item.item.id),
+                synced = item.item.remoteId != null,
+                saving = saving,
+                error = error,
+                onConfirm = {
+                    onSave(UiMessage(R.string.deleted_1_s, listOf(item.name))) {
+                        repository.removeItem(item.item.id)
+                    }
+                },
+                onDismiss = onDismiss,
+            )
+        }
+
+        FavoriteRowAction.Rename -> {
+            var name by rememberSaveable(item.item.id) { mutableStateOf(item.name) }
+            RenameFavoriteDialog(
+                name = name,
+                saving = saving,
+                error = error,
+                onNameChange = { name = it },
+                onConfirm = {
+                    val newName = name.trim()
+                    onSave(UiMessage(R.string.renamed_favorite_to_1_s, listOf(newName))) {
+                        repository.renameItem(item.item.id, newName)
+                    }
+                },
+                onDismiss = onDismiss,
+            )
+        }
+
+        FavoriteRowAction.EditCoordinates -> {
+            val place = item.place ?: return
+            var input by rememberSaveable(item.item.id) { mutableStateOf(coordinates(place.lat, place.lng)) }
+            EditPointDialog(
+                input = input,
+                saving = saving,
+                error = error,
+                onInputChange = { input = it },
+                onConfirm = { point ->
+                    onSave(UiMessage(R.string.saved_coordinates_for_1_s, listOf(item.name))) {
+                        repository.updatePlace(place.id, point.lat, point.lng)
+                    }
+                },
+                onDismiss = onDismiss,
+            )
+        }
+
+        FavoriteRowAction.EditRoute -> {
+            val route = item.route ?: return
+            var speedText by rememberSaveable(item.item.id) { mutableStateOf(route.defaultSpeedKmh.toString()) }
+            var mode by rememberSaveable(item.item.id) {
+                mutableStateOf(MovementEngine.Mode.entries.firstOrNull { it.name == route.mode } ?: MovementEngine.Mode.Once)
+            }
+            EditRouteDialog(
+                speedText = speedText,
+                routeMode = mode,
+                saving = saving,
+                error = error,
+                onSpeedTextChange = { speedText = it },
+                onRouteModeChange = { mode = it },
+                onConfirm = { speed, selectedMode ->
+                    onSave(UiMessage(R.string.saved_route_settings_for_1_s, listOf(item.name))) {
+                        repository.updateRouteParams(route.id, speed, selectedMode.name)
+                    }
+                },
+                onDismiss = onDismiss,
+            )
+        }
+
+        else -> {
+            kotlin.error("Not a dialog action: $action")
+        }
     }
 }
 
@@ -334,6 +361,7 @@ private fun FavoriteEditDialogs(
 internal fun FavoriteRow(
     item: LibraryItemWithContent,
     enabled: Boolean = true,
+    playing: Boolean = false,
     canReorder: Boolean,
     canMoveUp: Boolean,
     canMoveDown: Boolean,
@@ -345,106 +373,115 @@ internal fun FavoriteRow(
     onDelete: () -> Unit,
 ) {
     val context = LocalContext.current
-    var menuExpanded by remember { mutableStateOf(false) }
+    var menuExpanded by remember(item.item.id, enabled) { mutableStateOf(false) }
     val actions = favoriteRowActions(item.kind, canReorder, canMoveUp, canMoveDown)
-    KestrelCard {
-        Row(
-            horizontalArrangement = Arrangement.spacedBy(12.dp),
-            verticalAlignment = Alignment.Top,
-        ) {
-            val isRoute = item.kind == LibraryItemKind.Route
-            KestrelIconBadge(
-                icon = if (isRoute) KestrelIcons.RouteFilled else KestrelIcons.Place,
-                containerColor =
-                    if (isRoute) MaterialTheme.colorScheme.tertiaryContainer else MaterialTheme.colorScheme.primaryContainer,
-                contentColor =
-                    if (isRoute) MaterialTheme.colorScheme.onTertiaryContainer else MaterialTheme.colorScheme.onPrimaryContainer,
-            )
-            Column(modifier = Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(4.dp)) {
-                Text(
-                    text = item.name,
-                    style = MaterialTheme.typography.titleSmall,
-                )
-                Text(
-                    text = item.description(context),
-                    style = MaterialTheme.typography.bodySmall,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+    val points = remember(item) { item.favoritePoints() }
+    val details = favoriteSummary(item, points)
+    val summary = if (playing) stringResource(R.string.speed_and_mode, stringResource(R.string.map_current), details) else details
+    Row(
+        modifier =
+            Modifier
+                .fillMaxWidth()
+                .clickable(
+                    enabled = enabled,
+                    role = Role.Button,
+                    onClickLabel = stringResource(actions.direct.single().label()),
+                    onClick = onApply,
+                ).padding(vertical = 15.dp),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        MapThumbnail(
+            points = points,
+            modifier = Modifier.size(67.dp).clip(favoritesShape),
+        )
+        FavoriteRowDetails(item.name, summary, modifier = Modifier.weight(1f).padding(start = 13.dp))
+        Box {
+            IconButton(
+                onClick = { menuExpanded = true },
+                enabled = enabled,
+                modifier = Modifier.size(48.dp).semantics { stateDescription = summary },
+            ) {
+                KestrelIcon(
+                    Icons.Filled.MoreHoriz,
+                    contentDescription = favoriteMoreActionsLabel(item.name).resolve(context),
+                    tint = MaterialTheme.colorScheme.favoritesMuted,
+                    size = 23.dp,
                 )
             }
-            Box {
-                IconButton(onClick = { menuExpanded = true }, enabled = enabled) {
-                    KestrelIcon(
-                        KestrelIcons.More,
-                        contentDescription = favoriteMoreActionsLabel(item.name).resolve(context),
+            DropdownMenu(expanded = menuExpanded, onDismissRequest = { menuExpanded = false }) {
+                actions.overflow.forEach { action ->
+                    DropdownMenuItem(
+                        text = { Text(stringResource(action.label())) },
+                        enabled = enabled && item.supports(action),
+                        onClick = {
+                            menuExpanded = false
+                            when (action) {
+                                FavoriteRowAction.EditCoordinates, FavoriteRowAction.EditRoute -> onEdit()
+                                FavoriteRowAction.Rename -> onRename()
+                                FavoriteRowAction.MoveUp -> onMoveUp()
+                                FavoriteRowAction.MoveDown -> onMoveDown()
+                                FavoriteRowAction.Delete -> onDelete()
+                                FavoriteRowAction.Apply -> error("Preview is not a menu action")
+                            }
+                        },
                     )
                 }
-                FavoriteRowMenu(
-                    expanded = menuExpanded,
-                    actions = actions.overflow,
-                    onDismiss = { menuExpanded = false },
-                    onRename = onRename,
-                    onMoveUp = onMoveUp,
-                    onMoveDown = onMoveDown,
-                    onDelete = onDelete,
-                )
-            }
-        }
-        KestrelActionRow {
-            FilledTonalButton(onClick = onApply, enabled = enabled) { Text(stringResource(R.string.preview_on_map)) }
-            TextButton(onClick = onEdit, enabled = enabled) {
-                Text(stringResource(favoriteEditLabel(item.kind)))
             }
         }
     }
 }
 
 @Composable
-private fun FavoriteRowMenu(
-    expanded: Boolean,
-    actions: List<FavoriteRowAction>,
-    onDismiss: () -> Unit,
-    onRename: () -> Unit,
-    onMoveUp: () -> Unit,
-    onMoveDown: () -> Unit,
-    onDelete: () -> Unit,
+private fun FavoriteRowDetails(
+    name: String,
+    summary: String,
+    modifier: Modifier = Modifier,
 ) {
+    Column(modifier = modifier, verticalArrangement = Arrangement.spacedBy(4.dp)) {
+        Text(
+            text = name,
+            style = MaterialTheme.typography.titleMedium,
+            fontSize = 17.sp,
+            lineHeight = 23.sp,
+            color = MaterialTheme.colorScheme.favoritesInk,
+            maxLines = 2,
+            overflow = TextOverflow.Ellipsis,
+        )
+        Text(
+            text = summary,
+            style = MaterialTheme.typography.bodyMedium,
+            fontSize = 14.sp,
+            lineHeight = 19.sp,
+            fontWeight = FontWeight.Medium,
+            letterSpacing = 0.08.sp,
+            color = MaterialTheme.colorScheme.favoritesMuted,
+        )
+    }
+}
+
+@Composable
+private fun favoriteSummary(
+    item: LibraryItemWithContent,
+    points: List<LatLng>,
+): String {
     val context = LocalContext.current
-    DropdownMenu(
-        expanded = expanded,
-        onDismissRequest = onDismiss,
-    ) {
-        DropdownMenuItem(
-            text = { Text(stringResource(R.string.rename)) },
-            onClick = {
-                onDismiss()
-                onRename()
-            },
-        )
-        if (FavoriteRowAction.MoveUp in actions) {
-            DropdownMenuItem(
-                text = { Text(stringResource(R.string.move_up)) },
-                onClick = {
-                    onDismiss()
-                    onMoveUp()
-                },
-            )
+    return when (item.kind) {
+        LibraryItemKind.Place -> {
+            stringResource(R.string.favorites_place_summary, item.description(context))
         }
-        if (FavoriteRowAction.MoveDown in actions) {
-            DropdownMenuItem(
-                text = { Text(stringResource(R.string.move_down)) },
-                onClick = {
-                    onDismiss()
-                    onMoveDown()
-                },
-            )
+
+        LibraryItemKind.Route -> {
+            val meters = remember(points) { favoriteDistanceMeters(points) }
+            val distance =
+                if (meters >= 1000.0) {
+                    val kilometers = String.format(LocalConfiguration.current.locales[0], "%.2f", meters / 1000.0)
+                    stringResource(R.string.display_kilometers, kilometers)
+                } else {
+                    stringResource(R.string.display_meters, context.displayNumber(meters, 0))
+                }
+            val count = LocalResources.current.getQuantityString(R.plurals.favorites_route_points, points.size, context.displayNumber(points.size, 0))
+            stringResource(R.string.route_details, stringResource(R.string.route), distance, count)
         }
-        DropdownMenuItem(
-            text = { Text(stringResource(R.string.delete)) },
-            onClick = {
-                onDismiss()
-                onDelete()
-            },
-        )
     }
 }
 
@@ -459,23 +496,21 @@ private fun ConfirmDeleteFavoriteDialog(
     onDismiss: () -> Unit,
 ) {
     val resources = LocalResources.current
-    val context = LocalContext.current
     AlertDialog(
         onDismissRequest = onDismiss,
         title = { Text(stringResource(R.string.delete_favorite)) },
         text = {
-            Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+            Column(modifier = Modifier.verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                 Text(
                     text = item.name,
                     style = MaterialTheme.typography.titleSmall,
                 )
                 Text(
-                    text =
-                        if (synced && item.kind == LibraryItemKind.Place) {
-                            resources.getString(R.string.this_removes_the_saved_point_here_and_from_cloud_sync)
-                        } else {
-                            if (item.kind == LibraryItemKind.Place) resources.getString(R.string.this_removes_the_saved_point_from_this_device) else resources.getString(R.string.this_removes_the_saved_route_from_this_device)
-                        },
+                    text = favoriteSummary(item, remember(item) { item.favoritePoints() }),
+                    style = MaterialTheme.typography.bodySmall,
+                )
+                Text(
+                    text = stringResource(favoriteDeletionMessage(item.kind, synced)),
                     style = MaterialTheme.typography.bodySmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                 )
@@ -510,13 +545,12 @@ private fun RenameFavoriteDialog(
     onDismiss: () -> Unit,
 ) {
     val resources = LocalResources.current
-    val context = LocalContext.current
     val trimmedNameIsEmpty = name.trim().isEmpty()
     AlertDialog(
         onDismissRequest = onDismiss,
         title = { Text(stringResource(R.string.rename_favorite)) },
         text = {
-            Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+            Column(modifier = Modifier.verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                 OutlinedTextField(
                     value = name,
                     onValueChange = onNameChange,
@@ -547,14 +581,13 @@ private fun EditPointDialog(
     onDismiss: () -> Unit,
 ) {
     val resources = LocalResources.current
-    val context = LocalContext.current
     val parsed = parseCoordInput(input)
     val showInvalid = input.isNotBlank() && parsed == null
     AlertDialog(
         onDismissRequest = onDismiss,
         title = { Text(stringResource(R.string.edit_coordinates)) },
         text = {
-            Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+            Column(modifier = Modifier.verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                 OutlinedTextField(
                     value = input,
                     onValueChange = onInputChange,
@@ -590,14 +623,13 @@ private fun EditRouteDialog(
     onDismiss: () -> Unit,
 ) {
     val resources = LocalResources.current
-    val context = LocalContext.current
     val speed = speedText.toDoubleOrNull()
-    val valid = speed != null && speed > 0
+    val valid = speed != null && speed.isFinite() && speed > 0
     AlertDialog(
         onDismissRequest = onDismiss,
         title = { Text(stringResource(R.string.edit_route)) },
         text = {
-            Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+            Column(modifier = Modifier.verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                 OutlinedTextField(
                     value = speedText,
                     onValueChange = { v -> onSpeedTextChange(v.filter { it.isDigit() || it == '.' }) },

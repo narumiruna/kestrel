@@ -1,0 +1,16 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="settings_map_startup">Peta dan startup</string>
+    <string name="settings_route_playback">Pemutaran rute</string>
+    <string name="settings_preferences_connections">Preferensi dan koneksi</string>
+    <string name="settings_seconds">%1$s dtk</string>
+    <string name="settings_short_trip">Jarak dekat · %1$s titik × %2$s m</string>
+    <string name="settings_neighborhood">Sekitar blok · %1$s titik × %2$s m</string>
+    <string name="settings_long_trip">Jarak jauh · %1$s titik × %2$s m</string>
+    <string name="settings_auto_mock">Mulai simulasi otomatis: %1$s</string>
+    <string name="settings_preview_only">Pratinjau saja: %1$s</string>
+    <string name="settings_reset_effect">Simpan untuk memulihkan nilai yang disarankan dan menghapus nilai yang terakhir digunakan.</string>
+    <string name="settings_links_android">geo: · Tautan Google Maps tidak ditetapkan ke Kestrel</string>
+    <string name="settings_links_hosts">geo: · %1$s</string>
+    <string name="settings_test_link_effect">Membuka tautan uji di Kestrel hanya menampilkan pratinjau titik, tanpa memulai simulasi lokasi.</string>
+</resources>

@@ -4,6 +4,8 @@ import dev.narumi.kestrel.core.location.LatLng
 import dev.narumi.kestrel.core.location.MovementEngine
 import dev.narumi.kestrel.core.location.RuntimeState
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
+import org.junit.Assert.assertTrue
 import org.junit.Test
 
 class MapWorkflowPresentationTest {
@@ -45,6 +47,48 @@ class MapWorkflowPresentationTest {
             MapWorkflowPhase.ReplacementPreview,
             mapWorkflowPhase(MapSetupStep.Ready, RuntimeState.Single(LatLng(1.0, 2.0)), 1),
         )
+    }
+
+    @Test
+    fun everyPointAndRoutePairRequiresTheExactReviewedStateWithNoRequestInFlight() {
+        val points = listOf(LatLng(1.0, 2.0), LatLng(2.0, 3.0))
+        val route = RuntimeState.Route(points, 10.0, MovementEngine.Mode.Once, paused = true, playbackId = "active")
+        val draft = MapDraft(points, 20.0, MovementEngine.Mode.PingPong)
+        val currentMocks = listOf(RuntimeState.Single(points.first()), route)
+        val drafts = listOf(draft.copy(waypoints = points.takeLast(1)), draft)
+        for (current in currentMocks) {
+            for (reviewed in drafts) {
+                assertTrue(reviewed.canStart(current, current, reviewed, operationPending = false))
+                assertFalse(reviewed.canStart(current, current, reviewed, operationPending = true))
+                assertFalse(reviewed.canStart(current, RuntimeState.Idle, reviewed, operationPending = false))
+                assertFalse(reviewed.canStart(current, current, reviewed.copy(waypoints = emptyList()), operationPending = false))
+            }
+        }
+        assertFalse(draft.canStart(route, route.copy(playbackId = "new"), draft, false))
+        assertFalse(draft.canStart(route, route.copy(paused = false), draft, false))
+        assertFalse(draft.canStart(route, route.copy(speedKmh = 20.0), draft, false))
+        assertFalse(draft.canStart(route, route, draft.copy(routeMode = MovementEngine.Mode.Once), false))
+        assertFalse(draft.canStart(route, route, draft.copy(speedKmh = 5.0), false))
+        assertFalse(draft.canStart(RuntimeState.Idle, route, draft, false))
+    }
+
+    @Test
+    fun delayedReplacementCannotClearANewerDraftOrMistakeOldPlaybackForSuccess() {
+        val points = listOf(LatLng(1.0, 2.0), LatLng(2.0, 3.0))
+        val draft = MapDraft(points, 20.0, MovementEngine.Mode.Loop)
+        val previous = RuntimeState.Route(points, 20.0, draft.routeMode, paused = true, playbackId = "original")
+        val pending = PendingLocationOperation("request", draft, previousPlaybackId = previous.playbackId)
+        assertTrue(pending.clearsDraft(draft))
+        assertFalse(pending.clearsDraft(draft.copy(waypoints = points.reversed())))
+        assertFalse(pending.clearsDraft(draft.copy(speedKmh = 15.0)))
+        assertFalse(pending.observedStart(previous))
+        assertFalse(pending.observedStart(previous.copy(paused = false)))
+        assertFalse(pending.observedStart(previous.copy(playbackId = "new", speedKmh = 5.0)))
+        assertTrue(pending.observedStart(previous.copy(playbackId = "new")))
+        val point = points.first()
+        val samePoint = PendingLocationOperation("point", draft.copy(waypoints = listOf(point)), previousPoint = point)
+        assertFalse(samePoint.observedStart(RuntimeState.Single(point)))
+        assertFalse(PendingLocationOperation("stop").clearsDraft(draft))
     }
 
     @Test

@@ -1,0 +1,22 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="map_parity_search">Nhập tọa độ hoặc chọn mục yêu thích</string>
+    <string name="map_parity_pick_title">Chọn một điểm trên bản đồ</string>
+    <string name="map_parity_pick_hint">Nhấn một lần để xem trước địa điểm. Nhấn lần nữa để tạo lộ trình.</string>
+    <string name="map_parity_choose">Chọn mục để xem trước</string>
+    <string name="map_parity_point">Điểm trên bản đồ</string>
+    <string name="map_parity_custom_route">Lộ trình tùy chỉnh</string>
+    <string name="map_parity_point_preview">Xem trước địa điểm</string>
+    <string name="map_parity_route_preview">Xem trước lộ trình</string>
+    <string name="map_parity_mocking">Đang mô phỏng</string>
+    <string name="map_parity_playing">Đang phát</string>
+    <string name="map_parity_paused">Đã tạm dừng</string>
+    <string name="map_parity_expand">Mở rộng bản đồ</string>
+    <string name="map_parity_details">Hiện chi tiết</string>
+    <string name="map_parity_compare">So sánh và thay thế</string>
+    <string name="map_parity_duration">%1$s · khoảng %2$s phút</string>
+    <string name="map_parity_preview_settings">Cài đặt xem trước</string>
+    <string name="map_parity_preview_note">Thay đổi chỉ áp dụng cho bản xem trước này, không ảnh hưởng đến mục yêu thích.</string>
+    <string name="map_parity_done">Xong</string>
+    <string name="map_route_progress">%1$s · Tiến độ %2$s</string>
+</resources>

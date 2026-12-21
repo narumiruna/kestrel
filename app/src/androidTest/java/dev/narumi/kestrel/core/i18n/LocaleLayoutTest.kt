@@ -11,6 +11,7 @@ import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.junit4.createAndroidComposeRule
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performScrollTo
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.Lifecycle
 import androidx.test.platform.app.InstrumentationRegistry
@@ -79,12 +80,12 @@ class LocaleLayoutTest {
     ) {
         // Start on Map: Settings and Favorites also use their navigation label as a screen header.
         navigate(R.string.nav_map)
-        rule.onNodeWithText(text(R.string.choose_target)).assertIsDisplayed()
-        val generateButton = rule.onNode(hasText(text(R.string.generate_random_route)) and hasClickAction()).assertIsDisplayed()
+        rule.onNodeWithText(text(R.string.map_parity_search)).assertIsDisplayed()
+        val chooseButton = rule.onNode(hasText(text(R.string.map_parity_choose)) and hasClickAction()).assertIsDisplayed()
         val navigationTop = rule.onNode(navigationLabel(R.string.nav_map)).getUnclippedBoundsInRoot().top
         assertTrue(
             "The complete primary action must stay above bottom navigation: ${choice.tag}",
-            generateButton.getUnclippedBoundsInRoot().bottom <= navigationTop + 0.5.dp,
+            chooseButton.getUnclippedBoundsInRoot().bottom <= navigationTop + 0.5.dp,
         )
         rule
             .onNode(
@@ -94,14 +95,18 @@ class LocaleLayoutTest {
         screenshot(directory, choice.tag, "map", fontScale)
 
         navigate(R.string.nav_favorites)
-        rule.onNodeWithText(text(R.string.your_places_your_next_route)).assertIsDisplayed()
+        rule
+            .onNode(
+                hasText(text(R.string.your_places_your_next_route)) or hasContentDescription(text(R.string.search_favorites)),
+            ).assertIsDisplayed()
         screenshot(directory, choice.tag, "favorites", fontScale)
 
         navigate(R.string.nav_settings)
-        rule.onNodeWithText(text(R.string.options_make_kestrel_work_your_way)).assertIsDisplayed()
-        rule.onNodeWithText(text(R.string.options_language)).assertIsDisplayed()
-        rule.onNodeWithText(choice.label).assertIsDisplayed()
+        rule.onNodeWithText(text(R.string.settings_map_startup)).assertIsDisplayed()
         screenshot(directory, choice.tag, "settings", fontScale)
+        rule.onNodeWithText(text(R.string.options_language)).performScrollTo().assertIsDisplayed()
+        rule.onNodeWithText(choice.nativeName).assertIsDisplayed()
+        rule.onNodeWithText(text(R.string.settings_map_startup)).performScrollTo()
     }
 
     private fun navigate(resourceId: Int) {

@@ -1,0 +1,16 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="settings_map_startup">지도 및 시작</string>
+    <string name="settings_route_playback">경로 재생</string>
+    <string name="settings_preferences_connections">환경설정 및 연결</string>
+    <string name="settings_seconds">%1$s초</string>
+    <string name="settings_short_trip">단거리 · 지점 %1$s개 × %2$s m</string>
+    <string name="settings_neighborhood">동네 · 지점 %1$s개 × %2$s m</string>
+    <string name="settings_long_trip">장거리 · 지점 %1$s개 × %2$s m</string>
+    <string name="settings_auto_mock">모의 위치 자동 시작: %1$s</string>
+    <string name="settings_preview_only">미리보기만: %1$s</string>
+    <string name="settings_reset_effect">저장하면 권장 기본값으로 돌아가고 마지막으로 사용한 값이 삭제됩니다.</string>
+    <string name="settings_links_android">geo: · Google 지도 링크가 Kestrel에 할당되지 않음</string>
+    <string name="settings_links_hosts">geo: · %1$s</string>
+    <string name="settings_test_link_effect">Kestrel에서 테스트 링크를 열면 지점 미리보기만 표시되며 모의 위치가 시작되지 않습니다.</string>
+</resources>

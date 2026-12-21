@@ -1,0 +1,5 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="favorites_close_search">關閉搜尋</string>
+    <string name="favorites_delete_cloud_route">這會從此裝置移除路線。雲端的副本不會被刪除。</string>
+</resources>

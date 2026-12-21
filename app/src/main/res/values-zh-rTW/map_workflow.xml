@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="map_current">目前</string>
+    <string name="map_after_replacement">取代後</string>
+    <string name="map_comparison_changed">模擬或預覽已變更，請再次核對兩個目標。</string>
+    <string name="map_review_changes">檢視變更</string>
+    <string name="map_close">關閉</string>
+    <string name="map_route_extent">%1$s · %2$s → %3$s</string>
+    <string name="map_cancel_keeps_paused">確認前或取消後，原路線都會保持暫停。</string>
+</resources>

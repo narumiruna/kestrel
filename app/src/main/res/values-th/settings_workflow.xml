@@ -1,0 +1,16 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="settings_map_startup">แผนที่และการเริ่มต้น</string>
+    <string name="settings_route_playback">การเล่นเส้นทาง</string>
+    <string name="settings_preferences_connections">ค่ากำหนดและการเชื่อมต่อ</string>
+    <string name="settings_seconds">%1$s วินาที</string>
+    <string name="settings_short_trip">ระยะสั้น · %1$s จุด × %2$s ม.</string>
+    <string name="settings_neighborhood">ละแวกใกล้เคียง · %1$s จุด × %2$s ม.</string>
+    <string name="settings_long_trip">ระยะไกล · %1$s จุด × %2$s ม.</string>
+    <string name="settings_auto_mock">เริ่มจำลองตำแหน่งอัตโนมัติ: %1$s</string>
+    <string name="settings_preview_only">ดูตัวอย่างเท่านั้น: %1$s</string>
+    <string name="settings_reset_effect">บันทึกเพื่อคืนค่าเริ่มต้นที่แนะนำและล้างค่าที่ใช้ล่าสุด</string>
+    <string name="settings_links_android">geo: · ไม่ได้กำหนดให้ Kestrel เปิดลิงก์ Google Maps</string>
+    <string name="settings_links_hosts">geo: · %1$s</string>
+    <string name="settings_test_link_effect">เมื่อเปิดลิงก์ทดสอบใน Kestrel จะแสดงตัวอย่างจุดเท่านั้น โดยไม่เริ่มจำลองตำแหน่ง</string>
+</resources>

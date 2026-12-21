@@ -1,0 +1,5 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="favorites_close_search">ปิดการค้นหา</string>
+    <string name="favorites_delete_cloud_route">ระบบจะนำเส้นทางนี้ออกจากอุปกรณ์นี้ แต่จะไม่ลบสำเนาในระบบคลาวด์</string>
+</resources>

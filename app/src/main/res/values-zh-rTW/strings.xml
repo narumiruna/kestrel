@@ -73,7 +73,7 @@
     <string name="undo_last_waypoint">復原上一個航點</string>
     <string name="cancel_preview">取消預覽</string>
     <string name="replacing">取代中…</string>
-    <string name="replace_current_mock">取代目前的模擬定位</string>
+    <string name="replace_current_mock">確認取代</string>
     <string name="save_for_later">儲存供稍後使用</string>
     <string name="save_this_point_or_tap_the_map_to_extend_it_into_a_route">儲存此點，或輕觸地圖將其延伸為路線。</string>
     <string name="more_preview_actions">更多預覽操作</string>
@@ -125,8 +125,8 @@
     <string name="name">名稱</string>
     <string name="saving">儲存中…</string>
     <string name="save">儲存</string>
-    <string name="replace_current_mock_2">取代目前的模擬定位？</string>
-    <string name="the_current_mock_keeps_running_unless_you_confirm">除非確認，否則目前的模擬定位會繼續執行。</string>
+    <string name="replace_current_mock_2">取代目前的模擬？</string>
+    <string name="the_current_mock_keeps_running_unless_you_confirm">按下確認前，原本的模擬會繼續執行。</string>
     <string name="choose_action">選擇操作</string>
     <string name="your_places_your_next_route">您的地點，下一段路線。</string>
     <string name="no_favorites_yet">尚無收藏</string>

@@ -109,10 +109,6 @@
     --text-secondary: var(--sand-11);
     --text-muted: var(--sand-10);
 
-    --accent: var(--orange-9);
-    --accent-hover: var(--orange-10);
-    --accent-soft: var(--orange-3);
-
     --success: var(--grass-11);
     --warning: var(--amber-11);
     --danger: var(--red-11);
@@ -126,7 +122,6 @@
 
     --color-primary: var(--accent);
     --color-primary-dark: var(--accent-hover);
-    --color-primary-text: #ffffff;
 
     --color-secondary: var(--accent-soft);
 
@@ -262,7 +257,6 @@
     --kestrel-rust: var(--orange-9);
     --kestrel-rust-dark: var(--orange-10);
     --kestrel-rust-soft: var(--orange-3);
-    --color-primary-text: var(--sand-1);
   }
 }
 

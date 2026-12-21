@@ -1,0 +1,5 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="map_target_preview_only">只會預覽，不會取代目前的模擬。</string>
+    <string name="map_replacement_back">返回</string>
+</resources>

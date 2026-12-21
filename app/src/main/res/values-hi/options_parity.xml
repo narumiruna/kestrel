@@ -1,0 +1,22 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="options_system_settings">सिस्टम सेटिंग</string>
+    <string name="options_route_brief">%1$s पॉइंट · %2$s मी॰</string>
+    <string name="options_route_fallback">पिछली बार इस्तेमाल किए गए मान न होने पर ही ये डिफ़ॉल्ट मान लागू होते हैं।</string>
+    <string name="options_trip_short">छोटा</string>
+    <string name="options_trip_local">आस-पड़ोस</string>
+    <string name="options_trip_long">लंबा</string>
+    <string name="options_route_points">वेपॉइंट की संख्या</string>
+    <string name="options_route_spacing">दूरी (मीटर)</string>
+    <string name="options_route_limits">%1$s–%2$s वेपॉइंट, हर खंड %3$s–%4$s मीटर।</string>
+    <string name="options_route_length">अनुमानित कुल दूरी</string>
+    <string name="options_route_breakdown">%1$s · %2$s खंड × %3$s मीटर</string>
+    <string name="options_route_reset">सुझाए गए मान भरें · %1$s पॉइंट, %2$s मीटर</string>
+    <string name="options_recovery_intro">प्लेबैक की प्रगति सेव होती है ताकि रुकावट के बाद पिछली सेव की गई जगह से जारी रख सकें। अगली बार रास्ता शुरू या बहाल करने पर यह सेटिंग लागू होगी।</string>
+    <string name="options_recovery_precise">ज़्यादा सटीक</string>
+    <string name="options_recovery_balance">संतुलित</string>
+    <string name="options_recovery_less">कम बार सेव करें</string>
+    <string name="options_recovery_replay">अधिकतम %1$s दोबारा चलेगा</string>
+    <string name="options_recovery_interval">अपना अंतराल (%1$s–%2$s सेकंड)</string>
+    <string name="options_recovery_saved">हर %1$s में सेव करें। अंतराल जितना छोटा होगा, रुकावट के बाद उतना ही कम हिस्सा दोबारा चलेगा।</string>
+</resources>

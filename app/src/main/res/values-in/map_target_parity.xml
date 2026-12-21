@@ -1,0 +1,5 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="map_target_preview_only">Hanya pratinjau. Lokasi tiruan saat ini tidak akan diganti.</string>
+    <string name="map_replacement_back">Kembali</string>
+</resources>

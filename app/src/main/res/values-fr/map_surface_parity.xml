@@ -1,0 +1,22 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="map_parity_search">Saisir des coordonnées ou choisir un favori</string>
+    <string name="map_parity_pick_title">Choisissez un point sur la carte</string>
+    <string name="map_parity_pick_hint">Touchez une fois pour prévisualiser un lieu, puis une deuxième fois pour créer un itinéraire.</string>
+    <string name="map_parity_choose">Choisir la cible de l’aperçu</string>
+    <string name="map_parity_point">Point sur la carte</string>
+    <string name="map_parity_custom_route">Itinéraire personnalisé</string>
+    <string name="map_parity_point_preview">Aperçu du lieu</string>
+    <string name="map_parity_route_preview">Aperçu de l’itinéraire</string>
+    <string name="map_parity_mocking">Simulation en cours</string>
+    <string name="map_parity_playing">Lecture en cours</string>
+    <string name="map_parity_paused">En pause</string>
+    <string name="map_parity_expand">Agrandir la carte</string>
+    <string name="map_parity_details">Afficher les détails</string>
+    <string name="map_parity_compare">Comparer et remplacer</string>
+    <string name="map_parity_duration">%1$s · environ %2$s min</string>
+    <string name="map_parity_preview_settings">Réglages de l’aperçu</string>
+    <string name="map_parity_preview_note">Les modifications ne concernent que cet aperçu. Le favori reste inchangé.</string>
+    <string name="map_parity_done">Terminé</string>
+    <string name="map_route_progress">%1$s · Progression %2$s</string>
+</resources>

@@ -15,6 +15,17 @@ class ThemeContrastTest {
     @Test
     fun darkThemeTextMeetsNormalTextContrast() = assertTextContrast(DarkColorScheme)
 
+    @Test
+    fun controlContoursAndSelectedIconsRemainDistinct() {
+        listOf(LightColorScheme, DarkColorScheme).forEach { scheme ->
+            with(scheme) {
+                assertContrast("Control outline", outline, surfaceContainerHighest, 3.0)
+                assertContrast("Selected navigation icon", onSecondaryContainer, secondaryContainer, 3.0)
+                assertContrast("Selected control", primary, primaryContainer, 3.0)
+            }
+        }
+    }
+
     private fun assertTextContrast(scheme: ColorScheme) {
         with(scheme) {
             listOf(
@@ -49,11 +60,12 @@ class ThemeContrastTest {
         name: String,
         foreground: Color,
         background: Color,
+        minimum: Double = 4.5,
     ) {
         val first = foreground.relativeLuminance()
         val second = background.relativeLuminance()
         val ratio = (max(first, second) + 0.05) / (min(first, second) + 0.05)
-        assertTrue("$name contrast is $ratio; expected at least 4.5:1", ratio >= 4.5)
+        assertTrue("$name contrast is $ratio; expected at least $minimum:1", ratio >= minimum)
     }
 
     private fun Color.relativeLuminance(): Double = 0.2126 * red.linearized() + 0.7152 * green.linearized() + 0.0722 * blue.linearized()

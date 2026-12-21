@@ -1,0 +1,16 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="settings_map_startup">Mapa i uruchamianie</string>
+    <string name="settings_route_playback">Odtwarzanie trasy</string>
+    <string name="settings_preferences_connections">Preferencje i połączenia</string>
+    <string name="settings_seconds">%1$s s</string>
+    <string name="settings_short_trip">Krótka trasa · %1$s pkt × %2$s m</string>
+    <string name="settings_neighborhood">Okolica · %1$s pkt × %2$s m</string>
+    <string name="settings_long_trip">Długa trasa · %1$s pkt × %2$s m</string>
+    <string name="settings_auto_mock">Automatyczna symulacja: %1$s</string>
+    <string name="settings_preview_only">Tylko podgląd: %1$s</string>
+    <string name="settings_reset_effect">Zapisz, aby przywrócić zalecane wartości domyślne i usunąć ostatnio używane wartości.</string>
+    <string name="settings_links_android">geo: · Linki do Map Google nie są przypisane do Kestrel</string>
+    <string name="settings_links_hosts">geo: · %1$s</string>
+    <string name="settings_test_link_effect">Otwarcie linku testowego w Kestrel wyświetli tylko podgląd punktu. Symulacja się nie rozpocznie.</string>
+</resources>

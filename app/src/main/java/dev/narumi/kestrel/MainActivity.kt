@@ -9,7 +9,9 @@ import androidx.appcompat.app.AppCompatActivity
 import androidx.appcompat.view.ContextThemeWrapper
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.padding
+import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
@@ -41,29 +43,22 @@ import androidx.lifecycle.lifecycleScope
 import dev.narumi.kestrel.core.cloud.CloudSyncRepository
 import dev.narumi.kestrel.core.cloud.isOidcCallbackUri
 import dev.narumi.kestrel.core.i18n.AppLanguage
-import dev.narumi.kestrel.core.i18n.UiMessage
-import dev.narumi.kestrel.core.i18n.displayNumber
-import dev.narumi.kestrel.core.i18n.distance
-import dev.narumi.kestrel.core.i18n.labelResource
-import dev.narumi.kestrel.core.i18n.routeDetails
-import dev.narumi.kestrel.core.i18n.speed
-import dev.narumi.kestrel.core.i18n.waypointCount
 import dev.narumi.kestrel.core.library.LibraryItemWithContent
+import dev.narumi.kestrel.core.library.LibraryRepository
 import dev.narumi.kestrel.core.location.LatLng
 import dev.narumi.kestrel.core.location.LocationService
-import dev.narumi.kestrel.core.location.RuntimeState
 import dev.narumi.kestrel.core.location.parseCoordInput
 import dev.narumi.kestrel.feature.favorites.FavoritesScreen
 import dev.narumi.kestrel.feature.map.MapScreen
+import dev.narumi.kestrel.feature.map.PendingLocationOperation
+import dev.narumi.kestrel.feature.map.PlaybackOperations
+import dev.narumi.kestrel.feature.map.rememberPlaybackOperations
 import dev.narumi.kestrel.feature.options.OptionsScreen
 import dev.narumi.kestrel.ui.components.KestrelIcon
 import dev.narumi.kestrel.ui.components.KestrelIcons
 import dev.narumi.kestrel.ui.components.PlaybackStatusBar
 import dev.narumi.kestrel.ui.theme.KestrelTheme
-import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
-
-private const val OPERATION_TIMEOUT_MILLIS = 10_000L
 
 class MainActivity : AppCompatActivity() {
     private var pendingMapLinkPoint by mutableStateOf<LatLng?>(null)
@@ -177,36 +172,11 @@ fun KestrelApp(
     onOidcCallbackConsumed: (String) -> Unit = {},
 ) {
     var currentDestination by rememberSaveable { mutableStateOf(AppDestinations.HOME) }
-    val destinationState = rememberSaveableStateHolder()
     var pendingFavoriteApply by rememberSaveable { mutableStateOf<LibraryItemWithContent?>(null) }
-    var pendingShellOperationId by rememberSaveable { mutableStateOf<String?>(null) }
-    var shellOperationError by rememberSaveable { mutableStateOf<UiMessage?>(null) }
+    val playback = rememberPlaybackOperations()
     val context = LocalContext.current
     KestrelForegroundEffects(skipCloudSyncOnForeground)
     val runtimeState by LocationService.runtimeState.collectAsStateWithLifecycle()
-    val latestOperationResult by
-        LocationService.operationResults.collectAsStateWithLifecycle(initialValue = null)
-
-    BackHandler(enabled = currentDestination != AppDestinations.HOME) {
-        currentDestination = AppDestinations.HOME
-    }
-
-    LaunchedEffect(latestOperationResult, pendingShellOperationId) {
-        val requestId = pendingShellOperationId ?: return@LaunchedEffect
-        val result = latestOperationResult ?: return@LaunchedEffect
-        if (result.requestId != requestId) return@LaunchedEffect
-        shellOperationError = result.message.takeUnless { result.succeeded }
-        pendingShellOperationId = null
-    }
-
-    LaunchedEffect(pendingShellOperationId) {
-        val requestId = pendingShellOperationId ?: return@LaunchedEffect
-        delay(OPERATION_TIMEOUT_MILLIS)
-        if (pendingShellOperationId == requestId) {
-            shellOperationError = UiMessage(R.string.kestrel_did_not_confirm_the_playback_change_check_map_and_try_again)
-            pendingShellOperationId = null
-        }
-    }
 
     LaunchedEffect(pendingMapLinkPoint) {
         if (pendingMapLinkPoint != null) {
@@ -220,7 +190,73 @@ fun KestrelApp(
         }
     }
 
+    val renderedRuntime = runtimeState
+    LaunchedEffect(renderedRuntime) { playback.clearSourceIfIdle(renderedRuntime) }
+
+    fun dispatch(operation: () -> String) {
+        if (!playback.busy && renderedRuntime == LocationService.runtimeState.value) {
+            playback.start(PendingLocationOperation(operation()))
+        }
+    }
+
+    AppShell(
+        currentDestination = currentDestination,
+        onNavigate = { currentDestination = it },
+        player = {
+            val activeId = playback.favoriteId(renderedRuntime)
+            val name =
+                if (activeId == null) {
+                    null
+                } else {
+                    val repository = remember(context) { LibraryRepository.getInstance(context) }
+                    val items by repository.items.collectAsStateWithLifecycle(initialValue = null)
+                    items?.firstOrNull { it.item.id == activeId }?.name
+                }
+            PlaybackStatusBar(
+                runtime = renderedRuntime,
+                favoriteName = name,
+                busy = playback.busy,
+                error = playback.playerError?.resolve(context),
+                onViewMap = { currentDestination = AppDestinations.HOME },
+                onPause = { dispatch { LocationService.pause(context) } },
+                onResume = { dispatch { LocationService.resume(context) } },
+                onStop = { dispatch { LocationService.stop(context) } },
+            )
+        },
+    ) { modifier ->
+        AppDestinationContent(
+            currentDestination = currentDestination,
+            playback = playback,
+            pendingFavoriteApply = pendingFavoriteApply,
+            pendingMapLinkPoint = pendingMapLinkPoint,
+            pendingOidcCallback = pendingOidcCallback,
+            onFavoriteApplyConsumed = { pendingFavoriteApply = null },
+            onMapLinkPointConsumed = onMapLinkPointConsumed,
+            onOidcCallbackConsumed = onOidcCallbackConsumed,
+            onApplyFavorite = { favorite ->
+                pendingFavoriteApply = favorite
+                currentDestination = AppDestinations.HOME
+            },
+            onShowMap = { currentDestination = AppDestinations.HOME },
+            onShowFavorites = { currentDestination = AppDestinations.FAVORITES },
+            modifier = modifier,
+        )
+    }
+}
+
+@Composable
+internal fun AppShell(
+    currentDestination: AppDestinations,
+    onNavigate: (AppDestinations) -> Unit,
+    player: @Composable () -> Unit,
+    content: @Composable (Modifier) -> Unit,
+) {
+    val destinationState = rememberSaveableStateHolder()
+    BackHandler(enabled = currentDestination != AppDestinations.HOME) {
+        onNavigate(AppDestinations.HOME)
+    }
     NavigationSuiteScaffold(
+        modifier = Modifier.imePadding(),
         containerColor = MaterialTheme.colorScheme.background,
         navigationSuiteColors =
             NavigationSuiteDefaults.colors(
@@ -230,16 +266,24 @@ fun KestrelApp(
             ),
         navigationSuiteItems = {
             AppDestinations.entries.forEach { destination ->
+                val selected = destination == currentDestination
                 item(
                     icon = {
                         KestrelIcon(
-                            imageVector = if (destination == currentDestination) destination.icon else destination.unselectedIcon,
+                            imageVector = destination.icon,
                             contentDescription = null,
+                            tint = if (selected) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurfaceVariant,
                         )
                     },
-                    label = { Text(stringResource(destination.label), style = MaterialTheme.typography.labelMedium) },
-                    selected = destination == currentDestination,
-                    onClick = { currentDestination = destination },
+                    label = {
+                        Text(
+                            stringResource(destination.label),
+                            color = if (selected) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurfaceVariant,
+                            style = MaterialTheme.typography.labelMedium,
+                        )
+                    },
+                    selected = selected,
+                    onClick = { onNavigate(destination) },
                 )
             }
         },
@@ -254,45 +298,13 @@ fun KestrelApp(
                         .fillMaxSize()
                         .padding(innerPadding),
             ) {
-                if (currentDestination != AppDestinations.HOME && runtimeState != RuntimeState.Idle) {
-                    PlaybackStatusBar(
-                        runtime = runtimeState,
-                        busy = pendingShellOperationId != null,
-                        error = shellOperationError?.resolve(context),
-                        onViewMap = { currentDestination = AppDestinations.HOME },
-                        onPause = {
-                            shellOperationError = null
-                            pendingShellOperationId = LocationService.pause(context)
-                        },
-                        onResume = {
-                            shellOperationError = null
-                            pendingShellOperationId = LocationService.resume(context)
-                        },
-                        onStop = {
-                            shellOperationError = null
-                            pendingShellOperationId = LocationService.stop(context)
-                        },
-                        modifier = Modifier.padding(horizontal = 16.dp, vertical = 8.dp),
-                    )
-                }
                 destinationState.SaveableStateProvider(currentDestination.name) {
-                    AppDestinationContent(
-                        currentDestination = currentDestination,
-                        pendingFavoriteApply = pendingFavoriteApply,
-                        pendingMapLinkPoint = pendingMapLinkPoint,
-                        pendingOidcCallback = pendingOidcCallback,
-                        onFavoriteApplyConsumed = { pendingFavoriteApply = null },
-                        onMapLinkPointConsumed = onMapLinkPointConsumed,
-                        onOidcCallbackConsumed = onOidcCallbackConsumed,
-                        onApplyFavorite = { favorite ->
-                            pendingFavoriteApply = favorite
-                            currentDestination = AppDestinations.HOME
-                        },
-                        onShowMap = { currentDestination = AppDestinations.HOME },
-                        onShowFavorites = { currentDestination = AppDestinations.FAVORITES },
-                        modifier = Modifier.weight(1f),
-                    )
+                    content(Modifier.weight(1f))
                 }
+                if (currentDestination != AppDestinations.HOME) {
+                    player()
+                }
+                HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
             }
         }
     }
@@ -321,6 +333,7 @@ private fun KestrelForegroundEffects(skipCloudSyncOnForeground: Boolean) {
 @Composable
 private fun AppDestinationContent(
     currentDestination: AppDestinations,
+    playback: PlaybackOperations,
     pendingFavoriteApply: LibraryItemWithContent?,
     pendingMapLinkPoint: LatLng?,
     pendingOidcCallback: String?,
@@ -341,6 +354,7 @@ private fun AppDestinationContent(
                 pendingMapLinkPoint = pendingMapLinkPoint,
                 onMapLinkPointConsumed = onMapLinkPointConsumed,
                 onViewAllFavorites = onShowFavorites,
+                playback = playback,
             )
         }
 
@@ -348,6 +362,7 @@ private fun AppDestinationContent(
             FavoritesScreen(
                 modifier = modifier,
                 onApplyToMap = onApplyFavorite,
+                activeItemId = playback.favoriteId(LocationService.runtimeState.collectAsStateWithLifecycle().value),
                 onChooseOnMap = onShowMap,
             )
         }
@@ -365,9 +380,8 @@ private fun AppDestinationContent(
 enum class AppDestinations(
     val label: Int,
     val icon: ImageVector,
-    val unselectedIcon: ImageVector,
 ) {
-    HOME(R.string.nav_map, KestrelIcons.MapFilled, KestrelIcons.MapOutlined),
-    FAVORITES(R.string.nav_favorites, KestrelIcons.FavoriteFilled, KestrelIcons.FavoriteOutlined),
-    SETTINGS(R.string.nav_settings, KestrelIcons.SettingsFilled, KestrelIcons.SettingsOutlined),
+    HOME(R.string.nav_map, KestrelIcons.MapOutlined),
+    FAVORITES(R.string.nav_favorites, KestrelIcons.FavoriteOutlined),
+    SETTINGS(R.string.nav_settings, KestrelIcons.SettingsOutlined),
 }

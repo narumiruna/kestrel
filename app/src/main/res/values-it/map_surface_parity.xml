@@ -1,0 +1,22 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="map_parity_search">Inserisci coordinate o scegli un preferito</string>
+    <string name="map_parity_pick_title">Scegli un punto sulla mappa</string>
+    <string name="map_parity_pick_hint">Tocca una volta per vedere un luogo in anteprima. Tocca di nuovo per creare un percorso.</string>
+    <string name="map_parity_choose">Scegli cosa vedere in anteprima</string>
+    <string name="map_parity_point">Punto sulla mappa</string>
+    <string name="map_parity_custom_route">Percorso personalizzato</string>
+    <string name="map_parity_point_preview">Anteprima luogo</string>
+    <string name="map_parity_route_preview">Anteprima percorso</string>
+    <string name="map_parity_mocking">Simulazione attiva</string>
+    <string name="map_parity_playing">In riproduzione</string>
+    <string name="map_parity_paused">In pausa</string>
+    <string name="map_parity_expand">Ingrandisci mappa</string>
+    <string name="map_parity_details">Mostra dettagli</string>
+    <string name="map_parity_compare">Confronta e sostituisci</string>
+    <string name="map_parity_duration">%1$s · circa %2$s min</string>
+    <string name="map_parity_preview_settings">Impostazioni anteprima</string>
+    <string name="map_parity_preview_note">Le modifiche si applicano solo a questa anteprima. Il preferito rimane invariato.</string>
+    <string name="map_parity_done">Fine</string>
+    <string name="map_route_progress">%1$s · Avanzamento %2$s</string>
+</resources>

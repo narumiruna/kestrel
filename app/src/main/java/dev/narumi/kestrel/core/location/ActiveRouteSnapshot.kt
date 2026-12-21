@@ -4,6 +4,11 @@ import dev.narumi.kestrel.R
 import dev.narumi.kestrel.core.data.RouteState
 import java.util.UUID
 
+internal data class RouteProgress(
+    val playbackId: String,
+    val fraction: Float,
+)
+
 internal class ActiveRouteSnapshot private constructor(
     val engine: MovementEngine,
     val playbackId: String,
@@ -25,6 +30,11 @@ internal class ActiveRouteSnapshot private constructor(
         engine.updateSettings(nextSpeedKmh / 3.6, nextMode)
         return ActiveRouteSnapshot(engine, playbackId, latitudes, longitudes, nextSpeedKmh, nextMode)
     }
+
+    fun toProgress(): RouteProgress? = engine.progressFraction()?.let { RouteProgress(playbackId, it) }
+
+    // A late sample must neither revive stopped playback nor overwrite its replacement.
+    fun progressAfterPush(current: RouteProgress?): RouteProgress? = if (current?.playbackId == playbackId) toProgress() else current
 
     fun toRuntimeState(paused: Boolean): RuntimeState.Route =
         RuntimeState.Route(

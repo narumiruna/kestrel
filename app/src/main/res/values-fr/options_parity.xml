@@ -1,0 +1,22 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="options_system_settings">Paramètres système</string>
+    <string name="options_route_brief">%1$s points · %2$s m</string>
+    <string name="options_route_fallback">Ces valeurs par défaut ne sont utilisées que si aucune valeur précédente n’est disponible.</string>
+    <string name="options_trip_short">Court</string>
+    <string name="options_trip_local">Quartier</string>
+    <string name="options_trip_long">Long trajet</string>
+    <string name="options_route_points">Nombre de points</string>
+    <string name="options_route_spacing">Espacement (m)</string>
+    <string name="options_route_limits">%1$s à %2$s points, %3$s à %4$s m par segment.</string>
+    <string name="options_route_length">Longueur estimée</string>
+    <string name="options_route_breakdown">%1$s · Segments : %2$s × %3$s m</string>
+    <string name="options_route_reset">Valeurs conseillées · %1$s points, %2$s m</string>
+    <string name="options_recovery_intro">La progression est enregistrée pour reprendre à la dernière position sauvegardée en cas d’interruption. S’applique au prochain démarrage ou à la prochaine restauration d’un itinéraire.</string>
+    <string name="options_recovery_precise">Plus de précision</string>
+    <string name="options_recovery_balance">Équilibré</string>
+    <string name="options_recovery_less">Moins d’écritures</string>
+    <string name="options_recovery_replay">Relecture de %1$s au maximum</string>
+    <string name="options_recovery_interval">Intervalle personnalisé (%1$s–%2$s s)</string>
+    <string name="options_recovery_saved">Enregistrement toutes les %1$s. Plus l’intervalle est court, moins il y a de contenu à relire après une interruption.</string>
+</resources>

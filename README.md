@@ -38,23 +38,22 @@ Otherwise Google Play Services may override your mocked position using nearby Wi
 ### 4. Mock your first location
 
 1. Open Kestrel and grant the location permissions it asks for on the **Map** tab.
-2. Tap anywhere on the map, or tap **Choose target** to enter coordinates or paste a Maps link.
-3. Check the teal preview marker — nothing has changed yet.
+2. Tap anywhere on the map, or tap **Choose a preview target → Coordinates** to enter coordinates or paste a supported Maps link.
+3. Check the blue preview marker — nothing has changed yet.
 4. Tap **Mock this point**.
 
-Your device now reports that location. A notification stays in the shade while the mock is running; use it to pause or stop.
+Your device now reports that location. Use the notification to stop the mock. For a route, you can also pause and resume playback.
 
 ---
 
 ## 🗺️ Using Kestrel
 
-Kestrel always separates **previewing** from **changing your real location**.
-A preview never touches the system location, and cancelling anything is always safe.
+A **preview** does not change the location Android reports. Switching tabs does not stop an active mock.
 
-- **Routes** — tap several map locations to build a path, or choose **Generate random route**. Review the waypoints, speed, and mode, then tap **Play route**. Pause, Resume, and Stop are available on the map and in the notification.
-- **Replacing an active mock** — starting a new mock shows a Current/New comparison first, so you always confirm before switching.
-- **Favorites** — save any point or route, filter by All / Points / Routes, and preview a favorite on the map without starting it.
-- **Settings** — choose what happens when the app opens, how often route progress is saved, and whether cloud sync and web remote control are enabled.
+- **Routes** — tap several map locations to build a path, or tap the shuffle button to generate a random route. Tap the speed and mode summary to check the waypoint count or adjust your preview. Tap the round **Play route** button next to it to start. Control playback on the map, in the notification, or from the mini player below Favorites and Settings.
+- **Replacing an active mock** — compare **Current** and **After replacement** on two maps. Confirm to switch, or go back to the preview.
+- **Favorites** — filter by All / Places / Routes, then tap a row to preview it. Use the magnifying glass to search and the three-dot menu to manage an item.
+- **Settings** — tap a row to see what the setting does. A startup Favorite starts a saved point automatically but only previews a route. Cloud sync and Web remote control have separate statuses.
 
 Full walkthrough: **[Kestrel Android guide](docs/android-app-guide.md)**.
 

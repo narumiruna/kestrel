@@ -8,23 +8,34 @@ import dev.narumi.kestrel.core.library.LibraryItemKind
 
 internal enum class OptionsSection(
     @param:StringRes val title: Int,
-    val defaultExpanded: Boolean = false,
 ) {
     Startup(R.string.options_startup_title),
     MapLinks(R.string.options_map_links_title),
     RandomRoute(R.string.options_random_route_title),
     Playback(R.string.options_playback_title),
+    Language(R.string.options_language),
     Cloud(R.string.options_cloud_title),
     RemoteControl(R.string.options_remote_title),
+}
+
+internal enum class RandomRoutePreset(
+    @param:StringRes val title: Int,
+    val points: Int,
+    val spacingMeters: Int,
+) {
+    Short(R.string.options_trip_short, 10, 20),
+    Neighborhood(R.string.options_trip_local, 20, 50),
+    LongTrip(R.string.options_trip_long, 100, 500),
 }
 
 internal fun startupSummary(
     mode: StartupPreference.Mode,
     favoriteName: String?,
+    kind: LibraryItemKind? = null,
 ): OptionsMessage =
     when (mode) {
         StartupPreference.Mode.Last -> {
-            optionsMessage(R.string.options_last_map_position)
+            optionsMessage(R.string.options_last_map_view)
         }
 
         StartupPreference.Mode.Current -> {
@@ -32,7 +43,13 @@ internal fun startupSummary(
         }
 
         StartupPreference.Mode.Favorite -> {
-            favoriteName?.let { optionsMessage(R.string.options_favorite_named, it) }
+            val label =
+                when (kind) {
+                    LibraryItemKind.Place -> R.string.settings_auto_mock
+                    LibraryItemKind.Route -> R.string.settings_preview_only
+                    null -> R.string.options_favorite_named
+                }
+            favoriteName?.let { optionsMessage(label, it) }
                 ?: optionsMessage(R.string.options_choose_favorite)
         }
     }
@@ -74,10 +91,14 @@ internal fun cloudSummary(
     sessionLoaded: Boolean,
     username: String?,
     error: String?,
+    conflicts: Boolean = false,
+    synced: Boolean = false,
 ): OptionsMessage =
     when {
         error != null -> optionsMessage(R.string.options_action_needed, error)
         !sessionLoaded -> optionsMessage(R.string.options_checking_sign_in)
+        username != null && conflicts -> optionsMessage(R.string.options_sync_conflicts)
+        username != null && synced -> optionsMessage(R.string.options_sync_complete)
         username != null -> optionsMessage(R.string.options_signed_in_as, username)
         else -> optionsMessage(R.string.options_signed_out)
     }

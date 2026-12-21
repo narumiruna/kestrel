@@ -7,10 +7,6 @@ import androidx.compose.material3.ListItem
 import androidx.compose.material3.RadioButton
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.saveable.rememberSaveable
-import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalContext
@@ -20,17 +16,34 @@ import dev.narumi.kestrel.R
 import dev.narumi.kestrel.core.i18n.AppLanguage
 
 @Composable
-internal fun LanguageSettingsCard() {
+internal fun LanguageSettingsCard(
+    expanded: Boolean,
+    onExpandedChange: (Boolean) -> Unit,
+) {
     val context = LocalContext.current
     LocalConfiguration.current
-    val selected = AppLanguage.selected(context)
-    var expanded by rememberSaveable { mutableStateOf(false) }
-    OptionsDisclosureCard(
-        title = stringResource(R.string.options_language),
-        subtitle = stringResource(R.string.options_language_help),
-        summary = AppLanguage.choices.first { it.tag == selected }.label,
+    LanguageSettingsCard(
         expanded = expanded,
-        onExpandedChange = { expanded = it },
+        onExpandedChange = onExpandedChange,
+        selected = AppLanguage.selected(context),
+        onSelect = { AppLanguage.select(context, it) },
+    )
+}
+
+@Composable
+internal fun LanguageSettingsCard(
+    expanded: Boolean,
+    onExpandedChange: (Boolean) -> Unit,
+    selected: String,
+    onSelect: (String) -> Unit,
+) {
+    OptionsDisclosureCard(
+        title = stringResource(OptionsSection.Language.title),
+        icon = OptionsIcons.Globe,
+        subtitle = stringResource(R.string.options_language_help),
+        summary = AppLanguage.choices.first { it.tag == selected }.nativeName,
+        expanded = expanded,
+        onExpandedChange = onExpandedChange,
     ) {
         AppLanguage.choices.forEachIndexed { index, choice ->
             if (index > 0) HorizontalDivider()
@@ -42,8 +55,8 @@ internal fun LanguageSettingsCard() {
                         selected = selected == choice.tag,
                         role = Role.RadioButton,
                         onClick = {
-                            expanded = false
-                            AppLanguage.select(context, choice.tag)
+                            onExpandedChange(false)
+                            onSelect(choice.tag)
                         },
                     ),
             )

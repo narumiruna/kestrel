@@ -4,6 +4,7 @@ import dev.narumi.kestrel.core.location.LatLng
 import dev.narumi.kestrel.core.location.MovementEngine
 import dev.narumi.kestrel.core.location.RuntimeState
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertNull
 import org.junit.Test
 
 class MapRenderReconciliationTest {
@@ -67,6 +68,17 @@ class MapRenderReconciliationTest {
         assertEquals(routeWaypoints, render.waypoints)
         assertEquals(25.0, render.speedKmh, 0.0)
         assertEquals(MovementEngine.Mode.Loop, render.routeMode)
+    }
+
+    @Test
+    fun liveChangesStayBoundToTheRenderedPlaybackEvenWhenGeometryIsIdentical() {
+        val route = RuntimeState.Route(draftWaypoints, draftSpeed, draftMode, paused = true, playbackId = "original")
+        assertEquals("original", currentPlaybackId(route, route))
+        assertEquals("original", currentPlaybackId(route, route.copy(paused = false)))
+        assertNull(currentPlaybackId(route, route.copy(playbackId = "replacement")))
+        assertNull(currentPlaybackId(route, RuntimeState.Single(draftWaypoints.last())))
+        assertNull(currentPlaybackId(route, RuntimeState.Idle))
+        assertNull(currentPlaybackId(null, route))
     }
 
     @Test

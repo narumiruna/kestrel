@@ -1,5 +1,7 @@
 package dev.narumi.kestrel.feature.favorites
 
+import dev.narumi.kestrel.R
+import dev.narumi.kestrel.core.i18n.UiMessage
 import dev.narumi.kestrel.core.library.LibraryItemKind
 import org.junit.Assert.assertEquals
 import org.junit.Test
@@ -18,44 +20,56 @@ class FavoriteActionPresentationTest {
     @Test
     fun overflowHasItemSpecificAccessibleName() {
         assertEquals(
-            dev.narumi.kestrel.core.i18n
-                .UiMessage(dev.narumi.kestrel.R.string.more_actions_for, listOf("Taipei 101")),
+            UiMessage(R.string.more_actions_for, listOf("Taipei 101")),
             favoriteMoreActionsLabel("Taipei 101"),
         )
     }
 
     @Test
-    fun directActionsKeepApplyAndOneKindSpecificEdit() {
+    fun bothKindsOnlyPreviewDirectly() {
         assertEquals(
-            listOf(FavoriteRowAction.Apply, FavoriteRowAction.EditCoordinates),
+            listOf(FavoriteRowAction.Apply),
             favoriteRowActions(LibraryItemKind.Place, false, false, false).direct,
         )
         assertEquals(
-            listOf(FavoriteRowAction.Apply, FavoriteRowAction.EditRoute),
+            listOf(FavoriteRowAction.Apply),
             favoriteRowActions(LibraryItemKind.Route, false, false, false).direct,
         )
     }
 
     @Test
-    fun overflowNeverDuplicatesEdit() {
+    fun overflowHasOneKindSpecificEditAndForbidsMovesOutsideManualOrder() {
         assertEquals(
-            listOf(FavoriteRowAction.Rename, FavoriteRowAction.Delete),
-            favoriteRowActions(LibraryItemKind.Place, false, false, false).overflow,
+            listOf(FavoriteRowAction.EditCoordinates, FavoriteRowAction.Rename, FavoriteRowAction.Delete),
+            favoriteRowActions(LibraryItemKind.Place, false, true, true).overflow,
         )
+        assertEquals(
+            listOf(FavoriteRowAction.EditRoute, FavoriteRowAction.Rename, FavoriteRowAction.Delete),
+            favoriteRowActions(LibraryItemKind.Route, false, true, true).overflow,
+        )
+    }
+
+    @Test
+    fun deletionExplainsThatOnlySyncedPointsAreDeletedFromTheCloud() {
+        assertEquals(R.string.this_removes_the_saved_point_from_this_device, favoriteDeletionMessage(LibraryItemKind.Place, false))
+        assertEquals(R.string.this_removes_the_saved_point_here_and_from_cloud_sync, favoriteDeletionMessage(LibraryItemKind.Place, true))
+        assertEquals(R.string.this_removes_the_saved_route_from_this_device, favoriteDeletionMessage(LibraryItemKind.Route, false))
+        assertEquals(R.string.favorites_delete_cloud_route, favoriteDeletionMessage(LibraryItemKind.Route, true))
     }
 
     @Test
     fun manualSortAddsPositionAwareReorderActions() {
         assertEquals(
-            listOf(FavoriteRowAction.Rename, FavoriteRowAction.MoveDown, FavoriteRowAction.Delete),
+            listOf(FavoriteRowAction.EditRoute, FavoriteRowAction.Rename, FavoriteRowAction.MoveDown, FavoriteRowAction.Delete),
             favoriteRowActions(LibraryItemKind.Route, true, false, true).overflow,
         )
         assertEquals(
-            listOf(FavoriteRowAction.Rename, FavoriteRowAction.MoveUp, FavoriteRowAction.Delete),
+            listOf(FavoriteRowAction.EditRoute, FavoriteRowAction.Rename, FavoriteRowAction.MoveUp, FavoriteRowAction.Delete),
             favoriteRowActions(LibraryItemKind.Route, true, true, false).overflow,
         )
         assertEquals(
             listOf(
+                FavoriteRowAction.EditRoute,
                 FavoriteRowAction.Rename,
                 FavoriteRowAction.MoveUp,
                 FavoriteRowAction.MoveDown,

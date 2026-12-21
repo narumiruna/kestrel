@@ -1,0 +1,22 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="map_parity_search">Enter coordinates or pick a favorite</string>
+    <string name="map_parity_pick_title">Pick a point on the map</string>
+    <string name="map_parity_pick_hint">Tap once to preview a point. Tap again to create a route.</string>
+    <string name="map_parity_choose">Choose a preview target</string>
+    <string name="map_parity_point">Map point</string>
+    <string name="map_parity_custom_route">Custom route</string>
+    <string name="map_parity_point_preview">Point preview</string>
+    <string name="map_parity_route_preview">Route preview</string>
+    <string name="map_parity_mocking">Mocking</string>
+    <string name="map_parity_playing">Playing</string>
+    <string name="map_parity_paused">Paused</string>
+    <string name="map_parity_expand">Expand map</string>
+    <string name="map_parity_details">Show details</string>
+    <string name="map_parity_compare">Compare and replace</string>
+    <string name="map_parity_duration">%1$s · about %2$s min</string>
+    <string name="map_parity_preview_settings">Preview settings</string>
+    <string name="map_parity_preview_note">Changes apply only to this preview. Your favorite stays unchanged.</string>
+    <string name="map_parity_done">Done</string>
+    <string name="map_route_progress">%1$s · Progress %2$s</string>
+</resources>

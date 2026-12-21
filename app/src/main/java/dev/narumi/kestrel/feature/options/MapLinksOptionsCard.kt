@@ -2,6 +2,8 @@ package dev.narumi.kestrel.feature.options
 
 import android.content.Context
 import android.content.Intent
+import android.content.pm.verify.domain.DomainVerificationManager
+import android.content.pm.verify.domain.DomainVerificationUserState
 import android.net.Uri
 import android.os.Build
 import android.provider.Settings
@@ -10,23 +12,41 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
+import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.compose.LifecycleEventEffect
 import dev.narumi.kestrel.R
 import dev.narumi.kestrel.ui.components.KestrelActionRow
-import dev.narumi.kestrel.ui.components.KestrelIcons
 
 @Composable
 internal fun MapLinksOptionsCard(
     expanded: Boolean,
     onExpandedChange: (Boolean) -> Unit,
+    context: Context = LocalContext.current,
+    readWebHosts: () -> List<String>? = { context.mapLinkHosts() },
+    onOpenSettings: () -> Unit = { context.openMapLinkSettings() },
+    onTestLink: () -> Unit = { context.testGeoMapLink() },
 ) {
-    val context = LocalContext.current
+    var webHosts by remember { mutableStateOf<List<String>?>(null) }
+    LifecycleEventEffect(Lifecycle.Event.ON_RESUME) { webHosts = readWebHosts() }
+    val summary =
+        webHosts?.let { hosts ->
+            if (hosts.isEmpty()) {
+                stringResource(R.string.settings_links_android)
+            } else {
+                stringResource(R.string.settings_links_hosts, hosts.joinToString())
+            }
+        } ?: stringResource(R.string.options_map_links_summary)
     OptionsDisclosureCard(
         title = stringResource(OptionsSection.MapLinks.title),
-        icon = KestrelIcons.Link,
+        icon = OptionsIcons.Link,
         subtitle = stringResource(R.string.options_map_links_help),
-        summary = stringResource(R.string.options_map_links_summary),
+        summary = if (webHosts.isNullOrEmpty()) stringResource(R.string.options_system_settings) else summary,
         expanded = expanded,
         onExpandedChange = onExpandedChange,
     ) {
@@ -40,15 +60,31 @@ internal fun MapLinksOptionsCard(
             style = MaterialTheme.typography.bodySmall,
             color = MaterialTheme.colorScheme.onSurfaceVariant,
         )
+        Text(summary, style = MaterialTheme.typography.labelLarge)
+        Text(stringResource(R.string.settings_test_link_effect), style = MaterialTheme.typography.bodyMedium)
         KestrelActionRow {
-            Button(onClick = { context.openMapLinkSettings() }) {
+            Button(onClick = onOpenSettings) {
                 Text(stringResource(R.string.options_map_links_settings))
             }
-            OutlinedButton(onClick = { context.testGeoMapLink() }) {
+            OutlinedButton(onClick = onTestLink) {
                 Text(stringResource(R.string.options_map_links_test))
             }
         }
     }
+}
+
+private fun Context.mapLinkHosts(): List<String>? {
+    if (Build.VERSION.SDK_INT < Build.VERSION_CODES.S) return null
+    val state =
+        runCatching {
+            getSystemService(DomainVerificationManager::class.java)?.getDomainVerificationUserState(packageName)
+        }.getOrNull() ?: return null
+    if (!state.isLinkHandlingAllowed) return emptyList()
+    return state.hostToStateMap
+        .filter { (host, status) ->
+            host in setOf("google.com", "www.google.com") && status != DomainVerificationUserState.DOMAIN_STATE_NONE
+        }.keys
+        .sorted()
 }
 
 private fun Context.openMapLinkSettings() {

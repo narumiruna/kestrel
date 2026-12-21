@@ -1,0 +1,22 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="options_system_settings">System settings</string>
+    <string name="options_route_brief">%1$s points · %2$s m</string>
+    <string name="options_route_fallback">These defaults apply only if there are no last-used values.</string>
+    <string name="options_trip_short">Short</string>
+    <string name="options_trip_local">Local</string>
+    <string name="options_trip_long">Long</string>
+    <string name="options_route_points">Waypoints</string>
+    <string name="options_route_spacing">Spacing (m)</string>
+    <string name="options_route_limits">%1$s–%2$s waypoints, %3$s–%4$s m per segment.</string>
+    <string name="options_route_length">Estimated length</string>
+    <string name="options_route_breakdown">%1$s · Segments: %2$s × %3$s m</string>
+    <string name="options_route_reset">Use recommended · %1$s points, %2$s m</string>
+    <string name="options_recovery_intro">Save playback progress to resume from the last save after an interruption. Applies the next time a route starts or resumes from a save.</string>
+    <string name="options_recovery_precise">More accurate</string>
+    <string name="options_recovery_balance">Balanced</string>
+    <string name="options_recovery_less">Fewer writes</string>
+    <string name="options_recovery_replay">Replay up to %1$s</string>
+    <string name="options_recovery_interval">Custom interval (%1$s–%2$s s)</string>
+    <string name="options_recovery_saved">Save every %1$s. Shorter intervals mean less replay after an interruption.</string>
+</resources>

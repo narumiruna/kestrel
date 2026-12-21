@@ -2,6 +2,7 @@ package dev.narumi.kestrel.core.location
 
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
+import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
 
@@ -9,6 +10,28 @@ class MovementEngineTest {
     private val a = LatLng(0.0, 0.0)
     private val b = LatLng(0.0, 0.001)
     private val segmentMeters = haversineMeters(a, b)
+
+    @Test
+    fun fractionUsesTheFullTravelDistanceRatherThanWaypointCount() {
+        val end = LatLng(0.0, 0.004)
+        val engine = MovementEngine(listOf(a, b, b, end), speedMps = segmentMeters)
+        assertEquals(0f, requireNotNull(engine.progressFraction()), 0f)
+        engine.advance(1.0)
+        assertEquals(0.25f, requireNotNull(engine.progressFraction()), 1e-6f)
+        assertEquals(segmentMeters, engine.progressMeters(), 1e-6)
+    }
+
+    @Test
+    fun zeroLengthAndInvalidPositionHaveNoFraction() {
+        MovementEngine.Mode.entries.forEach { mode ->
+            val engine = MovementEngine(listOf(a, a), speedMps = 1.0, mode = mode)
+            assertNull(engine.progressFraction())
+            engine.advance(1.0)
+            assertNull(engine.progressFraction())
+        }
+        val invalid = MovementEngine(listOf(a, b), speedMps = 1.0, initialProgressMeters = Double.NaN)
+        assertNull(invalid.progressFraction())
+    }
 
     @Test
     fun onceModeClampsToEndAndFinishes() {
@@ -22,6 +45,7 @@ class MovementEngineTest {
         val sample = engine.advance(deltaSeconds = 1.5)
 
         assertTrue(engine.isFinished())
+        assertEquals(1f, requireNotNull(engine.progressFraction()), 0f)
         assertEquals(segmentMeters, engine.progressMeters(), 1e-6)
         assertEquals(b.lat, sample.point.lat, 1e-9)
         assertEquals(b.lng, sample.point.lng, 1e-9)
@@ -41,6 +65,7 @@ class MovementEngineTest {
 
         assertFalse(engine.isFinished())
         assertEquals(0.0, engine.progressMeters(), 1e-6)
+        assertEquals(0f, requireNotNull(engine.progressFraction()), 0f)
         assertEquals(a.lat, sample.point.lat, 1e-9)
         assertEquals(a.lng, sample.point.lng, 1e-9)
     }
@@ -95,6 +120,7 @@ class MovementEngineTest {
         assertFalse(engine.isFinished())
         assertTrue(engine.progressMeters() < segmentMeters)
         assertEquals(segmentMeters * 0.9, engine.progressMeters(), 1e-6)
+        assertEquals(0.9f, requireNotNull(engine.progressFraction()), 1e-6f)
         assertTrue(afterBounce.speedMps > 0.0)
     }
 
@@ -173,6 +199,7 @@ class MovementEngineTest {
                 initialProgressMeters = segmentMeters * 10,
             )
         assertEquals(segmentMeters, tooLarge.progressMeters(), 1e-6)
+        assertEquals(1f, requireNotNull(tooLarge.progressFraction()), 0f)
 
         val negative =
             MovementEngine(
@@ -182,5 +209,6 @@ class MovementEngineTest {
                 initialProgressMeters = -123.4,
             )
         assertEquals(0.0, negative.progressMeters(), 1e-6)
+        assertEquals(0f, requireNotNull(negative.progressFraction()), 0f)
     }
 }

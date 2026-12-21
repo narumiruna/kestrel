@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="favorites_filter_places">장소</string>
+    <string name="favorites_place_summary">장소 · %1$s</string>
+    <string name="favorites_search_done">완료</string>
+    <plurals name="favorites_route_points">
+        <item quantity="other">지점 %1$s개</item>
+    </plurals>
+</resources>

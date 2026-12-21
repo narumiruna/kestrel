@@ -1,0 +1,5 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="favorites_close_search">Close search</string>
+    <string name="favorites_delete_cloud_route">This removes the route from this device. The cloud copy is not deleted.</string>
+</resources>

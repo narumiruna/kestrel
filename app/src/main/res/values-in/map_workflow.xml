@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="map_current">Saat ini</string>
+    <string name="map_after_replacement">Setelah diganti</string>
+    <string name="map_comparison_changed">Simulasi atau pratinjau berubah. Periksa kembali kedua tujuan.</string>
+    <string name="map_review_changes">Tinjau perubahan</string>
+    <string name="map_close">Tutup</string>
+    <string name="map_route_extent">%1$s · %2$s → %3$s</string>
+    <string name="map_cancel_keeps_paused">Jika dibatalkan, rute saat ini tetap dijeda.</string>
+</resources>

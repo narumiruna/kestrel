@@ -1,0 +1,16 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="settings_map_startup">Kaart en opstarten</string>
+    <string name="settings_route_playback">Route afspelen</string>
+    <string name="settings_preferences_connections">Voorkeuren en verbindingen</string>
+    <string name="settings_seconds">%1$s s</string>
+    <string name="settings_short_trip">Korte rit · %1$s punten × %2$s m</string>
+    <string name="settings_neighborhood">Buurt · %1$s punten × %2$s m</string>
+    <string name="settings_long_trip">Lange rit · %1$s punten × %2$s m</string>
+    <string name="settings_auto_mock">Simulatie automatisch starten: %1$s</string>
+    <string name="settings_preview_only">Alleen voorbeeld: %1$s</string>
+    <string name="settings_reset_effect">Sla op om de aanbevolen standaardwaarden te herstellen en de laatst gebruikte waarden te wissen.</string>
+    <string name="settings_links_android">geo: · Google Maps-links niet toegewezen aan Kestrel</string>
+    <string name="settings_links_hosts">geo: · %1$s</string>
+    <string name="settings_test_link_effect">Als je de testlink in Kestrel opent, zie je alleen een voorbeeld van het punt. De simulatie start niet.</string>
+</resources>

@@ -1,0 +1,22 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="map_parity_search">Wpisz współrzędne lub wybierz z ulubionych</string>
+    <string name="map_parity_pick_title">Wybierz punkt na mapie</string>
+    <string name="map_parity_pick_hint">Dotknij raz, aby zobaczyć podgląd miejsca. Dotknij ponownie, aby wyznaczyć trasę.</string>
+    <string name="map_parity_choose">Wybierz cel podglądu</string>
+    <string name="map_parity_point">Punkt na mapie</string>
+    <string name="map_parity_custom_route">Własna trasa</string>
+    <string name="map_parity_point_preview">Podgląd miejsca</string>
+    <string name="map_parity_route_preview">Podgląd trasy</string>
+    <string name="map_parity_mocking">Trwa symulacja</string>
+    <string name="map_parity_playing">Odtwarzanie</string>
+    <string name="map_parity_paused">Wstrzymano</string>
+    <string name="map_parity_expand">Powiększ mapę</string>
+    <string name="map_parity_details">Pokaż szczegóły</string>
+    <string name="map_parity_compare">Porównaj i zastąp</string>
+    <string name="map_parity_duration">%1$s · ok. %2$s min</string>
+    <string name="map_parity_preview_settings">Ustawienia podglądu</string>
+    <string name="map_parity_preview_note">Zmiany dotyczą tylko tego podglądu. Ulubione pozostaną bez zmian.</string>
+    <string name="map_parity_done">Gotowe</string>
+    <string name="map_route_progress">%1$s · Postęp %2$s</string>
+</resources>

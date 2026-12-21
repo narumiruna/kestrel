@@ -1,0 +1,16 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="settings_map_startup">Harita ve başlangıç</string>
+    <string name="settings_route_playback">Rota oynatma</string>
+    <string name="settings_preferences_connections">Tercihler ve bağlantılar</string>
+    <string name="settings_seconds">%1$s sn</string>
+    <string name="settings_short_trip">Kısa mesafe · %1$s nokta × %2$s m</string>
+    <string name="settings_neighborhood">Mahalle · %1$s nokta × %2$s m</string>
+    <string name="settings_long_trip">Uzun mesafe · %1$s nokta × %2$s m</string>
+    <string name="settings_auto_mock">Otomatik konum simülasyonu: %1$s</string>
+    <string name="settings_preview_only">Yalnızca önizleme: %1$s</string>
+    <string name="settings_reset_effect">Önerilen varsayılan değerlere dönmek ve son kullanılan değerleri silmek için kaydedin.</string>
+    <string name="settings_links_android">geo: · Google Haritalar bağlantıları Kestrel’e atanmamış</string>
+    <string name="settings_links_hosts">geo: · %1$s</string>
+    <string name="settings_test_link_effect">Test bağlantısını Kestrel’de açarsanız yalnızca nokta önizlemesi gösterilir. Konum simülasyonu başlamaz.</string>
+</resources>

@@ -41,6 +41,7 @@ import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asSharedFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.isActive
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.runBlocking
@@ -343,6 +344,7 @@ class LocationService : Service() {
                         ensureMockStarted()
                         startSingleKeepAlive(point)
                         currentMode = MockState.Mode.Single
+                        routeProgressState.value = null
                         _runtimeState.value = RuntimeState.Single(point)
                         stateInitialized = true
                     }
@@ -425,7 +427,9 @@ class LocationService : Service() {
                 release = { if (routeWakeLock.isHeld) routeWakeLock.release() },
             )
         routeExecution = execution
-        activeRoute = ActiveRouteSnapshot.create(engine, waypoints, speedKmh, mode)
+        val route = ActiveRouteSnapshot.create(engine, waypoints, speedKmh, mode)
+        activeRoute = route
+        routeProgressState.value = route.toProgress()
         routeJob =
             scope.launch {
                 try {
@@ -469,6 +473,7 @@ class LocationService : Service() {
         routeExecution = null
         paused = false
         activeRoute = null
+        routeProgressState.value = null
     }
 
     // Called under providerWriteLock so a live settings update cannot race route completion.
@@ -476,6 +481,7 @@ class LocationService : Service() {
         routeExecution?.stop()
         routeExecution = null
         activeRoute = null
+        routeProgressState.value = null
         currentMode = MockState.Mode.Single
         _runtimeState.value = RuntimeState.Single(last)
         startSingleKeepAlive(last)
@@ -539,15 +545,18 @@ class LocationService : Service() {
         engine: MovementEngine,
     ) {
         synchronized(providerWriteLock) {
-            if (activeRoute?.engine !== engine || !providerStarted) return
+            val route = activeRoute ?: return
+            if (route.engine !== engine || !providerStarted) return
             runCatching {
                 mockProvider.setLocation(
                     point = sample.point,
                     speed = sample.speedMps.toFloat(),
                     bearing = sample.bearingDeg.toFloat(),
                 )
-            }.onSuccess { _currentMock.value = sample.point }
-                .onFailure { Log.w(TAG, "setLocation failed", it) }
+            }.onSuccess {
+                _currentMock.value = sample.point
+                routeProgressState.update(route::progressAfterPush)
+            }.onFailure { Log.w(TAG, "setLocation failed", it) }
         }
     }
 
@@ -747,6 +756,11 @@ class LocationService : Service() {
          * Updated only on real transitions, never per-tick.
          */
         val runtimeState: StateFlow<RuntimeState> = _runtimeState.asStateFlow()
+
+        private val routeProgressState = MutableStateFlow<RouteProgress?>(null)
+
+        /** Match playbackId to the active runtime before showing progress. Zero-length routes have no fraction. */
+        internal val routeProgress: StateFlow<RouteProgress?> = routeProgressState.asStateFlow()
 
         fun start(context: Context) {
             sendIntent(context, ACTION_START, foreground = true)

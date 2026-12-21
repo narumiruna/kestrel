@@ -1,0 +1,16 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="settings_map_startup">Map and startup</string>
+    <string name="settings_route_playback">Route playback</string>
+    <string name="settings_preferences_connections">Preferences and connections</string>
+    <string name="settings_seconds">%1$s s</string>
+    <string name="settings_short_trip">Short trip · %1$s points × %2$s m</string>
+    <string name="settings_neighborhood">Neighborhood · %1$s points × %2$s m</string>
+    <string name="settings_long_trip">Long trip · %1$s points × %2$s m</string>
+    <string name="settings_auto_mock">Start mocking: %1$s</string>
+    <string name="settings_preview_only">Preview only: %1$s</string>
+    <string name="settings_reset_effect">Save to restore the recommended defaults and clear the last-used values.</string>
+    <string name="settings_links_android">geo: · Google Maps links not assigned to Kestrel</string>
+    <string name="settings_links_hosts">geo: · %1$s</string>
+    <string name="settings_test_link_effect">If you open the test link in Kestrel, it only previews the point. It does not start a mock.</string>
+</resources>

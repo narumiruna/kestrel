@@ -3,6 +3,7 @@ package dev.narumi.kestrel.core.i18n
 import androidx.compose.ui.test.assertTextContains
 import androidx.compose.ui.test.junit4.createAndroidComposeRule
 import androidx.compose.ui.test.onAllNodesWithText
+import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performTextInput
@@ -29,18 +30,19 @@ class LocaleLifecycleTest {
         val initialRuntime = LocationService.runtimeState.value
         try {
             select("en")
-            rule.onNodeWithText(text(R.string.choose_target)).performClick()
-            rule.onNodeWithText(text(R.string.coordinates_or_maps_url)).performTextInput("25.5, 121.25")
+            rule.onNodeWithText(text(R.string.map_parity_search)).performClick()
+            rule.onNodeWithText(text(R.string.coordinates)).performClick()
+            rule.onNodeWithContentDescription(text(R.string.coordinates_or_maps_url)).performTextInput("25.5, 121.25")
 
             select("de")
-            rule.onNodeWithText(text(R.string.coordinates_or_maps_url)).assertTextContains("25.5, 121.25")
+            rule.onNodeWithContentDescription(text(R.string.coordinates_or_maps_url)).assertTextContains("25.5, 121.25")
             rule.onNodeWithText(text(R.string.preview_on_map)).performClick()
-            rule.onNodeWithText(text(R.string.point_preview)).assertExists()
+            rule.onNodeWithText(text(R.string.map_parity_point_preview)).assertExists()
 
             rule.onNodeWithText(text(R.string.nav_settings)).performClick()
             select("ja")
             rule.onNodeWithText(text(R.string.nav_map)).performClick()
-            rule.onNodeWithText(text(R.string.point_preview)).assertExists()
+            rule.onNodeWithText(text(R.string.map_parity_point_preview)).assertExists()
             assertEquals(initialRuntime, LocationService.runtimeState.value)
             assertEquals(RuntimeState.Idle, initialRuntime)
         } finally {

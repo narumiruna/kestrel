@@ -1,0 +1,22 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="map_parity_search">Voer coördinaten in of kies een favoriet</string>
+    <string name="map_parity_pick_title">Kies een punt op de kaart</string>
+    <string name="map_parity_pick_hint">Tik één keer om een plek te bekijken. Tik nogmaals om een route te maken.</string>
+    <string name="map_parity_choose">Kies wat je wilt bekijken</string>
+    <string name="map_parity_point">Punt op de kaart</string>
+    <string name="map_parity_custom_route">Eigen route</string>
+    <string name="map_parity_point_preview">Voorbeeld van plek</string>
+    <string name="map_parity_route_preview">Routevoorbeeld</string>
+    <string name="map_parity_mocking">Simulatie actief</string>
+    <string name="map_parity_playing">Wordt afgespeeld</string>
+    <string name="map_parity_paused">Gepauzeerd</string>
+    <string name="map_parity_expand">Kaart vergroten</string>
+    <string name="map_parity_details">Details tonen</string>
+    <string name="map_parity_compare">Vergelijken en vervangen</string>
+    <string name="map_parity_duration">%1$s · ongeveer %2$s min</string>
+    <string name="map_parity_preview_settings">Voorbeeldinstellingen</string>
+    <string name="map_parity_preview_note">Wijzigingen gelden alleen voor dit voorbeeld. Je favoriet blijft ongewijzigd.</string>
+    <string name="map_parity_done">Klaar</string>
+    <string name="map_route_progress">%1$s · Voortgang %2$s</string>
+</resources>

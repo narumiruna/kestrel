@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="map_current">ปัจจุบัน</string>
+    <string name="map_after_replacement">หลังแทนที่</string>
+    <string name="map_comparison_changed">ตำแหน่งจำลองหรือภาพตัวอย่างเปลี่ยนไป โปรดตรวจสอบเป้าหมายทั้งสองอีกครั้ง</string>
+    <string name="map_review_changes">ตรวจสอบการเปลี่ยนแปลง</string>
+    <string name="map_close">ปิด</string>
+    <string name="map_route_extent">%1$s · %2$s → %3$s</string>
+    <string name="map_cancel_keeps_paused">หากยกเลิก เส้นทางปัจจุบันจะยังคงหยุดชั่วคราว</string>
+</resources>

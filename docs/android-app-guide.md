@@ -5,44 +5,61 @@ Kestrel uses Android's official mock-location APIs. Before starting a mock, enab
 ## Preview and start a point
 
 1. Open **Map**.
-2. Tap the map, hold a map location and choose a point action, or choose **Choose target** to enter coordinates, paste a supported Maps URL, or select a Favorite.
-3. Check the teal Preview marker and coordinates.
+2. Tap the map or tap **Choose a preview target**. You can also tap the search bar at the top of the map. The sheet opens on **Favorites**. Search by name or use the three-dot menu to filter by type. Tap a row to preview it. For a coordinate pair or supported Maps URL, switch to **Coordinates** and choose **Preview on map**. You can switch sources without losing the input while the sheet is open.
+3. Check the blue preview marker and coordinates before you start.
 4. Choose **Mock this point**.
 
-A preview does not change the system location. If another mock is active, it continues until you review the Current/New comparison and confirm **Replace current mock**. Cancelling the preview or confirmation leaves the active mock unchanged.
+A preview does not change the system location. If another mock is active, choose **Compare and replace** to compare **Current** and **After replacement**. Check the coordinates or the route name, distance, speed, and mode. For unnamed routes or matching names, check the endpoints. If either target changes, review the updated comparison before confirming. The text remains available even if map tiles cannot load.
 
-With no mock running, expand the Map panel and choose **Save point** to keep a point preview in Favorites without starting it. You can also hold any map location and choose **Save favorite**.
+- **Back** or the close button closes the comparison and keeps the preview.
+- **Cancel preview** discards the draft. Neither action stops or resumes the current mock.
+- Confirm **Replace current mock** to switch. Check the status or error message before you retry.
+
+After you rotate the map, tap the compass beside the search bar to point the map north again.
+
+With no mock running, tap the heart (**Save point**) beside a new point to keep a point preview in Favorites without starting it. You can also hold any map location and choose **Save favorite**.
 
 ## Preview and play a route
 
-- Tap multiple map locations to build a route, or choose **Generate random route**.
+- Tap multiple map locations to build a route, or tap the shuffle button (**Generate random route**).
 - Random-route presets provide a starting point; custom point count and spacing remain available. **Preview route** draws the route but does not start playback.
-- Review the path, waypoint count, speed, and Once/Loop/Ping-pong mode, then choose **Play route**.
-- **Save route** keeps a route preview in Favorites without starting it when no mock is running.
-- **Undo last waypoint** stays directly available. For an idle draft, open **More preview actions** (the three-dot menu) for **Clear preview** or **Replace with random route**. For a replacement preview, use **Cancel preview**. These actions do not affect active playback.
-- While a route is active, Pause, Resume, and Stop remain available on Map, in the Android notification, and in the compact playback status shown above Favorites and Settings.
+- Check the route name, distance, and estimated travel time in the preview. These details share a line when space allows. Tap the speed and mode summary to open **Preview settings**. Check the waypoint count or change the draft speed and Once/Loop/Ping-pong mode. The changes do not edit a saved Favorite or change current playback. Close the sheet and tap the round **Play route** button next to the summary.
+- During playback, the percentage shows your position along the route. It decreases on the return leg in Ping-pong mode. Tap the speed and mode summary to change the active route without restarting it. The selected values reflect the service response. A paused route stays paused. The speed choices include 5, 10, 15, and 20 km/h and the current speed.
+- When you preview a replacement route, use the speed and mode summary under **Current** to change the playing or paused route. Use the summary under **Route preview** to change only the draft.
+- The heart (**Save route**) keeps a new route preview in Favorites without starting it when no mock is running.
+- **Undo last waypoint** stays directly available. On a phone, tap **×** to clear an idle preview or the shuffle button to replace it with a random route. On a wide screen, use **More preview actions** in the side panel. For a replacement preview, use **Cancel preview**. These actions do not affect active playback.
+- While a route is active, Pause, Resume, and Stop remain available on Map, in the Android notification, and in the mini player below the content in Favorites and Settings. Tap the status or name to return to Map. For a single point, the player lets you return to Map or stop the mock.
 
 If Kestrel cannot apply a point or route, it keeps the previous valid mock when Android permits and shows a corrective message. Recheck app permissions and **Developer Options → Select mock location app** before retrying.
 
 ## Favorites
 
-**Favorites** shows saved points and routes in one scrolling list.
+**Favorites** shows saved points and routes in one scrolling list. Check each thumbnail and summary to distinguish items with the same name. When the base map is unavailable, use the marker or route outline and the text.
 
-- **Search Favorites** finds point and route names without matching case; combine it with **All / Points / Routes** filters.
-- The result count shows how many saved items match. **Clear search** removes only the text; **Clear search and filters** restores the full list when nothing matches.
-- **Sort: …** shows the current order. Open it to choose **Manual / Recent / Alphabetical**.
+MapLibre can request [OpenStreetMap](https://www.openstreetmap.org/copyright) tiles for visible Favorites (including those in the target sheet) and for both targets in a replacement comparison. Tile requests can reveal the map area to the tile provider, even when cloud sync is off.
+
+- Choose **All / Places / Routes** first. Tap the magnifying glass (**Search Favorites**) to search names without matching case. Closing search clears the query, not the type filter.
+- The number beside **Favorites** shows how many saved items match. **Clear search** removes only the text; **Clear search and filters** restores the full list when nothing matches.
+- The sort button shows the current order (**Name** for alphabetical order). Open it to choose **Manual / Recent / Alphabetical**.
 - The header and controls scroll with the list so items remain reachable on short screens and with large text.
-
-- **Preview on map** opens the item without starting or replacing a mock.
+- Tap anywhere on a row except its three-dot menu to preview the item on Map without starting or replacing a mock. Open the menu to edit, rename, move, or delete without previewing.
 - Point and route edits are saved only after **Save** succeeds. **Cancel** makes no stored change.
-- Rename and manual reordering remain available.
-- Delete requires confirmation. For a cloud-synced point, deletion is included in cloud sync. Deleting the Favorite selected for app opening returns that setting to the last map view.
+- Choose **Manual** to move an item relative to the previous or next visible result. Clear search and filters to see the full order.
+- Delete requires confirmation. Deleting a synced point also removes it through cloud sync. Deleting a saved route removes the local route, not its cloud copy. Deleting the Favorite selected for app opening returns that setting to the last map view.
 
 Favorite names do not have to be unique; Kestrel identifies saved items independently of their display names.
 
 ## Settings
 
-The **Settings** destination keeps six settings in one flat list. Each row always shows its current value and uses **Change**, **Save changes**, and **Cancel** consistently.
+Each row shows the current value or status. Tap it to open a sheet with the effect and available actions.
+
+| Group | Settings |
+| --- | --- |
+| Map and startup | When app opens, Map links |
+| Route playback | Random routes, Route recovery |
+| Preferences and connections | Language, Cloud sync, Web remote control |
+
+For startup, random routes, and recovery, choose **Save changes** to apply your draft. Closing the sheet without saving discards edits. Language selection and actions such as sign-in have their own immediate effects.
 
 ### When app opens
 
@@ -60,20 +77,28 @@ Kestrel supports `geo:` coordinate links and Google Maps links containing coordi
 
 ### Random routes
 
-Defaults are used when no last-used generator values exist. **Use recommended** only changes the draft; choose **Save changes** to apply it.
+Choose **Short** (10 points, 20 m apart), **Local** (20 points, 50 m apart), or **Long** (100 points, 500 m apart). Adjust the draft from 2 to 1,000 points and 1 to 10,000 m. There is one fewer segment than points: **Local** estimates 19 × 50 m = 950 m.
+
+The generator uses its last-used values first. Saving new defaults does not override them. To clear last-used values and restore the defaults, choose **Use recommended**, then **Save changes**.
 
 ### Route recovery
 
 Route recovery controls how often active progress is saved:
 
-- **More accurate** — may rewind by up to 1 second.
-- **Balanced** — may rewind by up to 5 seconds.
-- **Fewer writes** — may rewind by up to 15 seconds.
-- Custom values from 1–60 seconds remain available.
+- **1 s** saves most often and limits replay to about one second.
+- **5 s** is the default.
+- **15 s** writes less often but can replay more of a route.
+- To use a different interval, enter a whole number from 1 to 60 in **Custom interval** and choose **Save changes**.
 
 The choice applies to the next route start or restore. A route restored after process death resumes unpaused.
 
+### Language
+
+Select a language to apply it on this device. The app reloads the interface. No account is required.
+
 ### Cloud sync
+
+Cloud sync and Web remote control have separate status rows. A successful sync does not allow remote commands.
 
 Sign in with username, password, and then an authenticator or recovery code. When the selected server enables OIDC, **Continue with _provider name_** opens the system browser for authentication and returns to Kestrel through its verified Android App Link. Kestrel keeps the callback ticket and client nonce in app-private storage until exchange succeeds or the server definitively rejects it, so an ambiguous network failure can resume when Settings reloads. Local Favorites remain available while signed out or offline. Sync errors retain the previous local data and provide a retry/reconnect action.
 
@@ -104,6 +129,6 @@ Disabling remote control applies immediately after the server confirms the opt-o
 
 ## Navigation and accessibility
 
-- Back closes the current dialog, sheet, or expanded settings editor before returning from Favorites or Settings to Map.
+- Back closes the current dialog, sheet, or search field before returning from Favorites or Settings to Map.
 - Map gestures have labeled coordinate, Favorite, generator, undo, and clear alternatives.
 - Controls support touch, D-pad/hardware keyboard activation, TalkBack state announcements, large text, dark mode, compact phones, landscape, and wider layouts.

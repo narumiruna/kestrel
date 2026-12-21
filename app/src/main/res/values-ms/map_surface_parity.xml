@@ -1,0 +1,22 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="map_parity_search">Masukkan koordinat atau pilih kegemaran</string>
+    <string name="map_parity_pick_title">Pilih titik pada peta</string>
+    <string name="map_parity_pick_hint">Ketik sekali untuk pratonton tempat. Ketik sekali lagi untuk membuat laluan.</string>
+    <string name="map_parity_choose">Pilih sasaran pratonton</string>
+    <string name="map_parity_point">Titik pada peta</string>
+    <string name="map_parity_custom_route">Laluan tersuai</string>
+    <string name="map_parity_point_preview">Pratonton tempat</string>
+    <string name="map_parity_route_preview">Pratonton laluan</string>
+    <string name="map_parity_mocking">Simulasi aktif</string>
+    <string name="map_parity_playing">Sedang dimainkan</string>
+    <string name="map_parity_paused">Dijeda</string>
+    <string name="map_parity_expand">Besarkan peta</string>
+    <string name="map_parity_details">Tunjukkan butiran</string>
+    <string name="map_parity_compare">Bandingkan dan gantikan</string>
+    <string name="map_parity_duration">%1$s · kira-kira %2$s min</string>
+    <string name="map_parity_preview_settings">Tetapan pratonton</string>
+    <string name="map_parity_preview_note">Perubahan hanya digunakan pada pratonton ini. Kegemaran anda tidak akan diubah.</string>
+    <string name="map_parity_done">Selesai</string>
+    <string name="map_route_progress">%1$s · Kemajuan %2$s</string>
+</resources>

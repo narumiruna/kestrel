@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="map_current">Semasa</string>
+    <string name="map_after_replacement">Selepas diganti</string>
+    <string name="map_comparison_changed">Simulasi atau pratonton telah berubah. Semak semula kedua-dua destinasi.</string>
+    <string name="map_review_changes">Semak perubahan</string>
+    <string name="map_close">Tutup</string>
+    <string name="map_route_extent">%1$s · %2$s → %3$s</string>
+    <string name="map_cancel_keeps_paused">Jika anda membatalkan, laluan semasa kekal dijeda.</string>
+</resources>

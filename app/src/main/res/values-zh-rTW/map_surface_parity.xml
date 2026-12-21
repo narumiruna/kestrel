@@ -1,0 +1,22 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="map_parity_search">輸入座標或選擇收藏</string>
+    <string name="map_parity_pick_title">在地圖上選點</string>
+    <string name="map_parity_pick_hint">第一次點選會預覽地點，再點一次可建立路線。</string>
+    <string name="map_parity_choose">選擇預覽目標</string>
+    <string name="map_parity_point">地圖選點</string>
+    <string name="map_parity_custom_route">自訂路線</string>
+    <string name="map_parity_point_preview">地點預覽</string>
+    <string name="map_parity_route_preview">路線預覽</string>
+    <string name="map_parity_mocking">模擬中</string>
+    <string name="map_parity_playing">播放中</string>
+    <string name="map_parity_paused">已暫停</string>
+    <string name="map_parity_expand">放大地圖</string>
+    <string name="map_parity_details">顯示詳細資料</string>
+    <string name="map_parity_compare">比較並取代</string>
+    <string name="map_parity_duration">%1$s · 約 %2$s 分鐘</string>
+    <string name="map_parity_preview_settings">預覽設定</string>
+    <string name="map_parity_preview_note">只調整這次預覽，不會改寫收藏。</string>
+    <string name="map_parity_done">完成</string>
+    <string name="map_route_progress">%1$s · 進度 %2$s</string>
+</resources>

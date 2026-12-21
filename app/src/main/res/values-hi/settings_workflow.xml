@@ -1,0 +1,16 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="settings_map_startup">मैप और ऐप की शुरुआत</string>
+    <string name="settings_route_playback">रूट प्लेबैक</string>
+    <string name="settings_preferences_connections">प्राथमिकताएँ और कनेक्शन</string>
+    <string name="settings_seconds">%1$s से॰</string>
+    <string name="settings_short_trip">छोटी यात्रा · %1$s पॉइंट × %2$s मी॰</string>
+    <string name="settings_neighborhood">आस-पड़ोस · %1$s पॉइंट × %2$s मी॰</string>
+    <string name="settings_long_trip">लंबी यात्रा · %1$s पॉइंट × %2$s मी॰</string>
+    <string name="settings_auto_mock">मॉक लोकेशन अपने आप शुरू करें: %1$s</string>
+    <string name="settings_preview_only">सिर्फ़ प्रीव्यू: %1$s</string>
+    <string name="settings_reset_effect">सेव करने पर सुझाए गए डिफ़ॉल्ट मान वापस आ जाएँगे और पिछली बार इस्तेमाल किए गए मान हट जाएँगे।</string>
+    <string name="settings_links_android">geo: · Google Maps के लिंक Kestrel को असाइन नहीं हैं</string>
+    <string name="settings_links_hosts">geo: · %1$s</string>
+    <string name="settings_test_link_effect">Kestrel में टेस्ट लिंक खोलने पर सिर्फ़ पॉइंट का प्रीव्यू दिखता है। मॉक लोकेशन शुरू नहीं होती।</string>
+</resources>

@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="favorites_filter_places">สถานที่</string>
+    <string name="favorites_place_summary">สถานที่ · %1$s</string>
+    <string name="favorites_search_done">เสร็จสิ้น</string>
+    <plurals name="favorites_route_points">
+        <item quantity="other">%1$s จุด</item>
+    </plurals>
+</resources>

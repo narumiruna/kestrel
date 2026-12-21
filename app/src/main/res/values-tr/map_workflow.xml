@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="map_current">Şu anda</string>
+    <string name="map_after_replacement">Değiştirdikten sonra</string>
+    <string name="map_comparison_changed">Simülasyon veya önizleme değişti. Her iki hedefi de yeniden kontrol edin.</string>
+    <string name="map_review_changes">Değişiklikleri incele</string>
+    <string name="map_close">Kapat</string>
+    <string name="map_route_extent">%1$s · %2$s → %3$s</string>
+    <string name="map_cancel_keeps_paused">İptal ederseniz mevcut rota duraklatılmış olarak kalır.</string>
+</resources>

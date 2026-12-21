@@ -1,0 +1,22 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="map_parity_search">ป้อนพิกัดหรือเลือกจากรายการโปรด</string>
+    <string name="map_parity_pick_title">เลือกจุดบนแผนที่</string>
+    <string name="map_parity_pick_hint">แตะครั้งแรกเพื่อดูตัวอย่างสถานที่ แล้วแตะอีกครั้งเพื่อสร้างเส้นทาง</string>
+    <string name="map_parity_choose">เลือกเป้าหมายเพื่อดูตัวอย่าง</string>
+    <string name="map_parity_point">จุดบนแผนที่</string>
+    <string name="map_parity_custom_route">เส้นทางที่กำหนดเอง</string>
+    <string name="map_parity_point_preview">ตัวอย่างสถานที่</string>
+    <string name="map_parity_route_preview">ตัวอย่างเส้นทาง</string>
+    <string name="map_parity_mocking">กำลังจำลอง</string>
+    <string name="map_parity_playing">กำลังเล่น</string>
+    <string name="map_parity_paused">หยุดชั่วคราว</string>
+    <string name="map_parity_expand">ขยายแผนที่</string>
+    <string name="map_parity_details">แสดงรายละเอียด</string>
+    <string name="map_parity_compare">เปรียบเทียบและแทนที่</string>
+    <string name="map_parity_duration">%1$s · ประมาณ %2$s นาที</string>
+    <string name="map_parity_preview_settings">การตั้งค่าตัวอย่าง</string>
+    <string name="map_parity_preview_note">การเปลี่ยนแปลงมีผลกับตัวอย่างนี้เท่านั้น ไม่กระทบรายการโปรด</string>
+    <string name="map_parity_done">เสร็จสิ้น</string>
+    <string name="map_route_progress">%1$s · ความคืบหน้า %2$s</string>
+</resources>

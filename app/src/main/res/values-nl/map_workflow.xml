@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="map_current">Huidig</string>
+    <string name="map_after_replacement">Na vervanging</string>
+    <string name="map_comparison_changed">De simulatie of het voorbeeld is gewijzigd. Controleer beide doelen opnieuw.</string>
+    <string name="map_review_changes">Wijzigingen bekijken</string>
+    <string name="map_close">Sluiten</string>
+    <string name="map_route_extent">%1$s · %2$s → %3$s</string>
+    <string name="map_cancel_keeps_paused">Als je annuleert, blijft de huidige route gepauzeerd.</string>
+</resources>

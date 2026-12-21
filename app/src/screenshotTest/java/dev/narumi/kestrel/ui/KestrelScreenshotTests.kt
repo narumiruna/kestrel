@@ -13,9 +13,11 @@ import androidx.compose.material3.Surface
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import com.android.tools.screenshot.PreviewTest
+import dev.narumi.kestrel.R
 import dev.narumi.kestrel.core.cloud.AndroidQrLoginDetails
 import dev.narumi.kestrel.core.cloud.AndroidQrLoginMethod
 import dev.narumi.kestrel.core.data.FavoritesSortMode
@@ -23,19 +25,23 @@ import dev.narumi.kestrel.core.library.LibraryItem
 import dev.narumi.kestrel.core.library.LibraryItemKind
 import dev.narumi.kestrel.core.library.LibraryItemWithContent
 import dev.narumi.kestrel.core.library.Place
+import dev.narumi.kestrel.core.location.LatLng
 import dev.narumi.kestrel.core.location.MovementEngine
+import dev.narumi.kestrel.core.location.RuntimeState
 import dev.narumi.kestrel.feature.favorites.FavoriteRow
 import dev.narumi.kestrel.feature.favorites.FavoritesContent
 import dev.narumi.kestrel.feature.favorites.FavoritesFilter
 import dev.narumi.kestrel.feature.map.DraftPreviewActionsCard
+import dev.narumi.kestrel.feature.map.MapDraft
 import dev.narumi.kestrel.feature.map.MapSetupStep
 import dev.narumi.kestrel.feature.map.MapSheet
 import dev.narumi.kestrel.feature.map.ReplacementPreviewCard
-import dev.narumi.kestrel.feature.map.RunState
 import dev.narumi.kestrel.feature.map.SetupPromptCard
 import dev.narumi.kestrel.feature.options.AndroidQrLoginContent
 import dev.narumi.kestrel.feature.options.AndroidQrLoginUiState
 import dev.narumi.kestrel.feature.options.OptionsDisclosureCard
+import dev.narumi.kestrel.feature.options.OptionsSheetContent
+import dev.narumi.kestrel.feature.options.RecoveryEditor
 import dev.narumi.kestrel.ui.components.KestrelEmptyState
 import dev.narumi.kestrel.ui.components.PlaybackStatusBar
 import dev.narumi.kestrel.ui.theme.KestrelTheme
@@ -60,16 +66,9 @@ fun SetupPromptScreenshot() {
 fun MapSheetScreenshot() {
     ScreenshotTheme {
         MapSheet(
-            runState = RunState.Idle,
-            waypointCount = 2,
-            draftWaypointCount = 2,
-            mockNow = null,
+            runtime = RuntimeState.Idle,
+            draft = MapDraft(emptyList(), 20.0, MovementEngine.Mode.Once),
             ready = true,
-            speedKmh = 20.0,
-            routeMode = MovementEngine.Mode.Once,
-            draftSpeedKmh = 20.0,
-            draftRouteMode = MovementEngine.Mode.Once,
-            currentSummary = "No mock is active",
             operationPending = false,
             feedbackMessage = null,
             feedbackIsError = false,
@@ -99,16 +98,9 @@ fun MapSheetScreenshot() {
 fun MapPlayingScreenshot() {
     ScreenshotTheme {
         MapSheet(
-            runState = RunState.RoutePlaying,
-            waypointCount = 7,
-            draftWaypointCount = 0,
-            mockNow = null,
+            runtime = RuntimeState.Route(List(7) { LatLng(25.0, 121.0 + it * 0.01) }, 12.0, MovementEngine.Mode.Loop, false, "live"),
+            draft = MapDraft(emptyList(), 20.0, MovementEngine.Mode.Once),
             ready = true,
-            speedKmh = 12.0,
-            routeMode = MovementEngine.Mode.Loop,
-            draftSpeedKmh = 12.0,
-            draftRouteMode = MovementEngine.Mode.Loop,
-            currentSummary = "Route · 7 waypoints · 12 km/h · Loop",
             operationPending = false,
             feedbackMessage = null,
             feedbackIsError = false,
@@ -150,16 +142,9 @@ fun MapPanelExpandedScreenshot() {
         Box(modifier = Modifier.fillMaxSize()) {
             Column(modifier = Modifier.width(420.dp).align(Alignment.TopEnd)) {
                 MapSheet(
-                    runState = RunState.RoutePaused,
-                    waypointCount = 7,
-                    draftWaypointCount = 3,
-                    mockNow = null,
+                    runtime = RuntimeState.Route(List(7) { LatLng(25.0, 121.0 + it * 0.01) }, 12.0, MovementEngine.Mode.Loop, true, "live"),
+                    draft = MapDraft(List(3) { LatLng(25.0, 121.0 + it * 0.01) }, 20.0, MovementEngine.Mode.Once),
                     ready = true,
-                    speedKmh = 12.0,
-                    routeMode = MovementEngine.Mode.Loop,
-                    draftSpeedKmh = 20.0,
-                    draftRouteMode = MovementEngine.Mode.Once,
-                    currentSummary = "Route · 7 waypoints · 12 km/h · Loop",
                     operationPending = false,
                     feedbackMessage = "The current route stays paused while you review this draft.",
                     feedbackIsError = false,
@@ -187,16 +172,9 @@ fun MapPanelLandscapeScreenshot() {
         Box(modifier = Modifier.fillMaxSize()) {
             Column(modifier = Modifier.width(320.dp).align(Alignment.TopEnd)) {
                 MapSheet(
-                    runState = RunState.Idle,
-                    waypointCount = 2,
-                    draftWaypointCount = 2,
-                    mockNow = null,
+                    runtime = RuntimeState.Idle,
+                    draft = MapDraft(List(2) { LatLng(25.0, 121.0 + it * 0.01) }, 20.0, MovementEngine.Mode.Once),
                     ready = true,
-                    speedKmh = 20.0,
-                    routeMode = MovementEngine.Mode.Once,
-                    draftSpeedKmh = 20.0,
-                    draftRouteMode = MovementEngine.Mode.Once,
-                    currentSummary = "No mock is active",
                     operationPending = false,
                     feedbackMessage = null,
                     feedbackIsError = false,
@@ -223,14 +201,8 @@ fun PlaybackBarScreenshot() {
     ScreenshotTheme {
         PlaybackStatusBar(
             runtime =
-                dev.narumi.kestrel.core.location.RuntimeState.Route(
-                    waypoints =
-                        listOf(
-                            dev.narumi.kestrel.core.location
-                                .LatLng(0.0, 0.0),
-                            dev.narumi.kestrel.core.location
-                                .LatLng(1.0, 1.0),
-                        ),
+                RuntimeState.Route(
+                    waypoints = listOf(LatLng(0.0, 0.0), LatLng(1.0, 1.0)),
                     speedKmh = 12.0,
                     mode = MovementEngine.Mode.Loop,
                     paused = false,
@@ -356,17 +328,20 @@ fun AndroidQrConfirmationScreenshot() {
 @Composable
 fun OptionsExpandedScreenshot() {
     ScreenshotTheme {
-        OptionsDisclosureCard(
-            title = "Route recovery",
-            subtitle = "Choose how much progress may rewind after Android stops the service.",
-            summary = "Balanced · can rewind up to 5 s",
-            expanded = true,
-            onExpandedChange = {},
+        OptionsSheetContent(
+            title = stringResource(R.string.options_playback_title),
+            subtitle = stringResource(R.string.options_playback_help),
+            dismissible = true,
+            onDismiss = {},
         ) {
-            Column {
-                androidx.compose.material3.Text("More accurate · Balanced · Fewer writes")
-                androidx.compose.material3.Text("Changes apply to the next route start or restore.")
-            }
+            RecoveryEditor(
+                seconds = 5,
+                saving = false,
+                error = null,
+                onSecondsChange = {},
+                onCancel = {},
+                onSave = {},
+            )
         }
     }
 }
@@ -419,7 +394,7 @@ fun SavePointPreviewScreenshot() {
 }
 
 @Composable
-private fun ScreenshotTheme(content: @Composable () -> Unit) {
+internal fun ScreenshotTheme(content: @Composable () -> Unit) {
     KestrelTheme {
         Surface(color = MaterialTheme.colorScheme.background, content = content)
     }

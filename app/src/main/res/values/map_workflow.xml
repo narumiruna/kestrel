@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="map_current">Current</string>
+    <string name="map_after_replacement">After replacement</string>
+    <string name="map_comparison_changed">The mock or preview changed. Check both targets again.</string>
+    <string name="map_review_changes">Review changes</string>
+    <string name="map_close">Close</string>
+    <string name="map_route_extent">%1$s · %2$s → %3$s</string>
+    <string name="map_cancel_keeps_paused">If you cancel, the current route stays paused.</string>
+</resources>

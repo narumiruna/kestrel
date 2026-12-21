@@ -150,6 +150,15 @@ class LiveRouteSettingsTest {
     }
 
     @Test
+    fun changingANonPresetSpeedWhilePausedKeepsTheReverseLegUntilResume() {
+        val original = route(MovementEngine.Mode.PingPong, forward = false)
+        val before = original.toRouteState()
+        val changed = original.withSettings(original.playbackId, speedKmh = 12.0, mode = null)
+        assertEquals(before.copy(speedKmh = 12.0), changed.toRouteState())
+        assertEquals(original.toRuntimeState(paused = true).copy(speedKmh = 12.0), changed.toRuntimeState(paused = true))
+    }
+
+    @Test
     fun updatedSnapshotRestoresSpeedModeProgressAndDirectionTogether() {
         val initial = route(MovementEngine.Mode.PingPong, forward = false)
         val updated = initial.withSettings(initial.playbackId, speedKmh = 36.0, mode = null)

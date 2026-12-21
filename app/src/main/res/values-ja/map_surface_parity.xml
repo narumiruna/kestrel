@@ -1,0 +1,22 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="map_parity_search">座標を入力またはお気に入りから選択</string>
+    <string name="map_parity_pick_title">地図上で地点を選択</string>
+    <string name="map_parity_pick_hint">1 回タップすると地点をプレビューできます。もう一度タップするとルートを作成できます。</string>
+    <string name="map_parity_choose">プレビューする対象を選択</string>
+    <string name="map_parity_point">地図上の地点</string>
+    <string name="map_parity_custom_route">カスタムルート</string>
+    <string name="map_parity_point_preview">地点のプレビュー</string>
+    <string name="map_parity_route_preview">ルートのプレビュー</string>
+    <string name="map_parity_mocking">シミュレーション中</string>
+    <string name="map_parity_playing">再生中</string>
+    <string name="map_parity_paused">一時停止中</string>
+    <string name="map_parity_expand">地図を広げる</string>
+    <string name="map_parity_details">詳細を表示</string>
+    <string name="map_parity_compare">比較して置き換え</string>
+    <string name="map_parity_duration">%1$s · 約 %2$s 分</string>
+    <string name="map_parity_preview_settings">プレビュー設定</string>
+    <string name="map_parity_preview_note">変更は今回のプレビューにのみ適用され、お気に入りには反映されません。</string>
+    <string name="map_parity_done">完了</string>
+    <string name="map_route_progress">%1$s · 進捗 %2$s</string>
+</resources>

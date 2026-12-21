@@ -1,0 +1,22 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="options_system_settings">Systeeminstellingen</string>
+    <string name="options_route_brief">%1$s punten · %2$s m</string>
+    <string name="options_route_fallback">Deze standaardwaarden gelden alleen als er geen eerder gebruikte waarden zijn.</string>
+    <string name="options_trip_short">Kort</string>
+    <string name="options_trip_local">Buurt</string>
+    <string name="options_trip_long">Lang</string>
+    <string name="options_route_points">Routepunten</string>
+    <string name="options_route_spacing">Afstand (m)</string>
+    <string name="options_route_limits">%1$s–%2$s routepunten, %3$s–%4$s m per traject.</string>
+    <string name="options_route_length">Geschatte lengte</string>
+    <string name="options_route_breakdown">%1$s · Trajecten: %2$s × %3$s m</string>
+    <string name="options_route_reset">Aanbevolen waarden · %1$s punten, %2$s m</string>
+    <string name="options_recovery_intro">De voortgang wordt opgeslagen om na een onderbreking vanaf de laatst opgeslagen positie verder te gaan. Geldt de volgende keer dat je een route start of herstelt.</string>
+    <string name="options_recovery_precise">Nauwkeuriger</string>
+    <string name="options_recovery_balance">Evenwichtig</string>
+    <string name="options_recovery_less">Minder schrijfacties</string>
+    <string name="options_recovery_replay">Tot %1$s opnieuw afspelen</string>
+    <string name="options_recovery_interval">Eigen interval (%1$s–%2$s s)</string>
+    <string name="options_recovery_saved">Elke %1$s opslaan. Hoe korter het interval, hoe minder er na een onderbreking opnieuw wordt afgespeeld.</string>
+</resources>
