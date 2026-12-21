@@ -1,0 +1,10 @@
+{
+  "packages": {
+    "kestrel": {
+      "path": ".",
+      "version_file": "gradle.properties",
+      "version_outputs": ["backend/package.json", "web/package.json"],
+      "tag_prefix": "v"
+    }
+  }
+}
