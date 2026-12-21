@@ -128,12 +128,12 @@ async function run() {
   assert.deepEqual(Object.keys(first).sort(), ['checkAuth', 'getAuth']);
   const registry = await piRegistry();
   const providers = registry.models.getProviders();
-  // Catalog snapshot for the pinned Pi 1.6.0 packages.
+  // Catalog snapshot for the pinned Pi 1.10.0 packages.
   assert.equal(providers.length, 43);
   const counts = { chat: 0, image: 0, classifier: 0 };
   for (const model of registry.models.getAllModels())
     counts[registry.getModelType(model)]++;
-  assert.deepEqual(counts, { chat: 1698, image: 74, classifier: 81 });
+  assert.deepEqual(counts, { chat: 1689, image: 88, classifier: 104 });
   const productionCatalog = new AiCatalogService(
     { get: () => 'https://fixture.kestrel.test' },
     { available: () => true },
