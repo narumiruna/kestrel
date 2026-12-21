@@ -1,4 +1,4 @@
-# Kestrel change notes
+# Kestrel changenotes
 
 Android, Backend and Web release as one package: `kestrel`. Include one note per independent release change in the same PR. Documentation, tests and refactors with no effect on the release need no note.
 
