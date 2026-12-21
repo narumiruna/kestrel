@@ -6,6 +6,7 @@
   "private": true,
   "license": "UNLICENSED",
   "scripts": {
+    "postinstall": "npm run prisma:generate",
     "build": "rm -rf dist tsconfig.build.tsbuildinfo && tsc -p tsconfig.build.json",
     "format": "prettier --write \"src/**/*.ts\" \"test/**/*.ts\"",
     "lint": "eslint \"{src,apps,libs,test}/**/*.ts\"",
@@ -25,7 +26,7 @@
     "test": "jest",
     "test:watch": "jest --watch",
     "test:cov": "jest --coverage",
-    "test:debug": "node --inspect-brk -r tsconfig-paths/register -r ts-node/register node_modules/.bin/jest --runInBand",
+    "test:debug": "node --inspect-brk -r tsconfig-paths/register -r ts-node/register \"$(command -v jest)\" --runInBand",
     "test:e2e": "jest --config ./test/jest-e2e.json",
     "test:ai:integration": "node test/ai-library.fixture.cjs && node test/route-assistant-agent.fixture.cjs && node test/route-assistant-provider.fixture.cjs",
     "typecheck": "tsc --noEmit -p tsconfig.build.json"
@@ -68,10 +69,6 @@
     "tsconfig-paths": "^4.2.0",
     "typescript": "npm:@typescript/typescript6@^6.0.2",
     "typescript-eslint": "^8.72.2"
-  },
-  "overrides": {
-    "glob": "^14.0.9",
-    "minimatch@10 || 11": "^11.0.20"
   },
   "jest": {
     "moduleFileExtensions": [

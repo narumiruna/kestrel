@@ -4,10 +4,9 @@ Next.js web console for the Kestrel cloud backend.
 
 ## Local development
 
-Start the Hono API first, then run:
+Run `npm ci` at the repository root. Start the Hono API, then run this command from `web/`:
 
 ```bash
-npm install
 npm run dev
 ```
 
@@ -59,9 +58,9 @@ just public-docs
 just public-docs-check
 ```
 
-Include the generated Markdown files with the source change. Production Docker
-builds use only `web/` as their build context, so the generated files must remain
-in Git. The `--check` command fails for missing or stale copies and writes no files.
+Include the generated Markdown files with the source change. The Web image
+copies `web/` and the root npm files, not `docs/`, so the generated files must
+remain in Git. The `--check` command fails for missing or stale copies and writes no files.
 
 ## Focused browser regression
 
@@ -76,7 +75,7 @@ node scripts/web-review-browser.fixture.mjs
 ```bash
 cd web
 npm run build
-KESTREL_API_BASE_URL=http://127.0.0.1:4330 ./node_modules/.bin/next start --hostname 127.0.0.1 --port 4331
+KESTREL_API_BASE_URL=http://127.0.0.1:4330 ../node_modules/.bin/next start --hostname 127.0.0.1 --port 4331
 ```
 
 Start an isolated headless Chrome profile with remote debugging on port `9335`. Use `--disable-background-networking` and `--no-first-run`; use `--use-gl=angle --use-angle=swiftshader --enable-unsafe-swiftshader` when hardware WebGL is unavailable. Then run:

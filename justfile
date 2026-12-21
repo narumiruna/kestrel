@@ -156,35 +156,36 @@ lint-baseline:
 [group('Setup')]
 update:
     npx --yes npm-check-updates@23.1.1 --packageFile backend/package.json --target semver --peer --upgrade
-    npm install --prefix backend
     npx --yes npm-check-updates@23.1.1 --packageFile web/package.json --target semver --peer --upgrade
-    npm install --prefix web
-    cd web && ./node_modules/.bin/biome migrate --write
+    npm install
+    cd web && ../node_modules/.bin/biome migrate --write
     {{ gradle }} versionCatalogUpdate
 
-# install exact Web dependencies from the lockfile
+# install locked dependencies for both npm workspaces
 [group('Setup')]
-[working-directory('web')]
-web-install:
+node-install:
     npm ci
+
+alias web-install := node-install
+alias backend-install := node-install
 
 # format Web code with the repository Biome binary
 [group('Web')]
 [working-directory('web')]
 web-format: _require-web-deps
-    ./node_modules/.bin/biome check --write .
+    ../node_modules/.bin/biome check --write .
 
 # check Web formatting, lint, imports, generated brand assets, and public docs
 [group('Web')]
 [working-directory('web')]
 web-check: _require-web-deps icons-check public-docs-check
-    ./node_modules/.bin/biome ci .
+    ../node_modules/.bin/biome ci .
 
 # run Web lint only
 [group('Web')]
 [working-directory('web')]
 web-lint: _require-web-deps
-    ./node_modules/.bin/biome lint .
+    npm run lint
 
 # generate Next.js route types and run TypeScript
 [group('Web')]
@@ -211,12 +212,6 @@ web-verify:
     just web-test
     just web-typecheck
     just web-build
-
-# install exact Backend dependencies from the lockfile
-[group('Setup')]
-[working-directory('backend')]
-backend-install:
-    npm ci
 
 # generate the Backend Prisma client
 [group('Backend')]
@@ -373,8 +368,8 @@ _require-adb: _require-android-sdk
 
 [private]
 _require-web-deps:
-    @test -x web/node_modules/.bin/biome && test -x web/node_modules/.bin/next || { printf '%s\n' 'Web dependencies are missing. Run: just web-install' >&2; exit 1; }
+    @test -x node_modules/.bin/biome && test -x node_modules/.bin/next || { printf '%s\n' 'Web dependencies are missing. Run: just node-install' >&2; exit 1; }
 
 [private]
 _require-backend-deps:
-    @test -x backend/node_modules/.bin/eslint && test -x backend/node_modules/.bin/jest && test -x backend/node_modules/.bin/tsc && test -x backend/node_modules/.bin/prisma || { printf '%s\n' 'Backend dependencies are missing. Run: just backend-install' >&2; exit 1; }
+    @test -x node_modules/.bin/eslint && test -x node_modules/.bin/jest && test -x node_modules/.bin/tsc && test -x node_modules/.bin/prisma || { printf '%s\n' 'Backend dependencies are missing. Run: just node-install' >&2; exit 1; }

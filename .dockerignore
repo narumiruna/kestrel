@@ -1,0 +1,13 @@
+**
+!package.json
+!package-lock.json
+!backend/
+!web/
+**/.env*
+**/node_modules
+**/dist
+**/.next
+**/coverage
+**/*.tsbuildinfo
+**/npm-debug.log
+**/Dockerfile

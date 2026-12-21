@@ -1,5 +1,8 @@
 import { readFile } from 'node:fs/promises';
+import { createRequire } from 'node:module';
 import { join } from 'node:path';
+
+const resolve = createRequire(join(process.cwd(), 'package.json')).resolve;
 
 const assets = ['maplibre-gl-worker.mjs', 'maplibre-gl-shared.mjs'] as const;
 
@@ -18,7 +21,7 @@ export async function GET(_request: Request, { params }: { params: Promise<{ ass
     return new Response('Not found', { status: 404 });
   }
 
-  const content = await readFile(join(process.cwd(), 'node_modules', 'maplibre-gl', 'dist', asset));
+  const content = await readFile(resolve(`maplibre-gl/dist/${asset}`));
   return new Response(content, {
     headers: {
       'Cache-Control': 'public, max-age=0, must-revalidate',

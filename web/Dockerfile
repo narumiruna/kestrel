@@ -3,11 +3,14 @@ FROM node:22-bookworm-slim
 WORKDIR /app
 
 COPY package.json package-lock.json ./
-RUN npm ci
+COPY web/package.json ./web/
+RUN npm ci --workspace web
 
-COPY . .
+WORKDIR /app/web
+
+COPY web/ .
 RUN npm run build
 
 EXPOSE 3301
 
-CMD ["npx", "next", "start", "--hostname", "0.0.0.0", "--port", "3301"]
+CMD ["npm", "run", "start", "--", "--hostname", "0.0.0.0"]

@@ -1,0 +1,18 @@
+{
+  "name": "kestrel",
+  "private": true,
+  "workspaces": [
+    "backend",
+    "web"
+  ],
+  "scripts": {
+    "build": "npm run build --workspaces",
+    "lint": "npm run lint --workspaces",
+    "test": "npm test --workspaces",
+    "typecheck": "npm run typecheck --workspaces"
+  },
+  "overrides": {
+    "glob": "^14.0.9",
+    "minimatch@10 || 11": "^11.0.20"
+  }
+}

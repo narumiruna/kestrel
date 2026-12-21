@@ -7,9 +7,8 @@ on:
     paths:
       - 'gradle.properties'
       - 'backend/package.json'
-      - 'backend/package-lock.json'
       - 'web/package.json'
-      - 'web/package-lock.json'
+      - 'package-lock.json'
   workflow_dispatch:
 
 permissions:

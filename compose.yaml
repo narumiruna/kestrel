@@ -18,7 +18,8 @@ services:
 
   backend:
     build:
-      context: ./backend
+      context: .
+      dockerfile: backend/Dockerfile
     restart: unless-stopped
     depends_on:
       postgres:
@@ -56,11 +57,12 @@ services:
       timeout: 5s
       retries: 5
       start_period: 20s
-    command: sh -c "npx prisma migrate deploy && npm run start:prod"
+    command: sh -c "npm run prisma:migrate:deploy && npm run start:prod"
 
   web:
     build:
-      context: ./web
+      context: .
+      dockerfile: web/Dockerfile
     restart: unless-stopped
     depends_on:
       backend:

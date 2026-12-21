@@ -23,7 +23,7 @@ repos:
         files: \.(kt|kts|xml|md|toml|yaml)$|^justfile$
       - id: biome
         name: biome ci (web)
-        entry: bash -c 'cd web && npm exec -- biome ci .'
+        entry: bash -c 'cd web && ../node_modules/.bin/biome ci .'
         language: system
         pass_filenames: false
         files: ^web/.*\.(ts|tsx|js|jsx|json|jsonc|css)$
