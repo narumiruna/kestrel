@@ -1,0 +1,22 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="options_system_settings">系統設定</string>
+    <string name="options_route_brief">%1$s 點 · %2$s m</string>
+    <string name="options_route_fallback">尚無上次使用的數值時，才使用這組預設值。</string>
+    <string name="options_trip_short">短程</string>
+    <string name="options_trip_local">街區</string>
+    <string name="options_trip_long">長程</string>
+    <string name="options_route_points">航點數</string>
+    <string name="options_route_spacing">間距（公尺）</string>
+    <string name="options_route_limits">%1$s–%2$s 個航點，每段 %3$s–%4$s 公尺。</string>
+    <string name="options_route_length">預估總長</string>
+    <string name="options_route_breakdown">%1$s，%2$s 段 × %3$s 公尺</string>
+    <string name="options_route_reset">帶入建議值 · %1$s 點、%2$s 公尺</string>
+    <string name="options_recovery_intro">記下播放進度，意外中斷時從最近儲存的位置接續。下次啟動或復原路線時生效。</string>
+    <string name="options_recovery_precise">更準確</string>
+    <string name="options_recovery_balance">平衡</string>
+    <string name="options_recovery_less">減少寫入</string>
+    <string name="options_recovery_replay">最多重播 %1$s</string>
+    <string name="options_recovery_interval">自訂間隔（%1$s–%2$s 秒）</string>
+    <string name="options_recovery_saved">每 %1$s 儲存一次。間隔越短，中斷後重播的部分越少。</string>
+</resources>

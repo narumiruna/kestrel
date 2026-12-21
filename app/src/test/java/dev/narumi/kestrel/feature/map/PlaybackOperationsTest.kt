@@ -39,6 +39,25 @@ class PlaybackOperationsTest {
     }
 
     @Test
+    fun favoriteTracksTheAcknowledgedPlaybackNotItsNameOrGeometry() {
+        val ops = PlaybackOperations()
+        val active = RuntimeState.Route(draft.waypoints, draft.speedKmh, draft.routeMode, false, "new")
+        ops.start(request.copy(submittedDraft = draft.copy(favoriteId = "first")))
+        assertNull(ops.favoriteId(active))
+        ops.finish(success, active)
+        assertNull(ops.message)
+        val restored = restore(ops)
+        assertEquals("first", restored.favoriteId(active.copy(paused = true, speedKmh = 10.0)))
+        assertNull(restored.favoriteId(active.copy(playbackId = "other")))
+        assertFalse(restored.consumeDraft(draft.copy(favoriteId = "other")))
+        restored.start(request.copy(submittedDraft = draft.copy(favoriteId = "failed")))
+        restored.finish(success.copy(succeeded = false), active)
+        assertEquals("first", restored.favoriteId(active))
+        restored.clearSourceIfIdle(RuntimeState.Idle)
+        assertNull(restored.favoriteId(active))
+    }
+
+    @Test
     fun returningToAnEditedDraftConsumesTheOldResultWithoutClearingEitherLater() {
         val operations = PlaybackOperations()
         operations.start(request)

@@ -1,0 +1,5 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="map_target_preview_only">Nur Vorschau. Die aktuelle Simulation wird nicht ersetzt.</string>
+    <string name="map_replacement_back">Zurück</string>
+</resources>

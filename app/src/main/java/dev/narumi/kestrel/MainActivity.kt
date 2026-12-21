@@ -11,6 +11,7 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.padding
+import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
@@ -43,6 +44,7 @@ import dev.narumi.kestrel.core.cloud.CloudSyncRepository
 import dev.narumi.kestrel.core.cloud.isOidcCallbackUri
 import dev.narumi.kestrel.core.i18n.AppLanguage
 import dev.narumi.kestrel.core.library.LibraryItemWithContent
+import dev.narumi.kestrel.core.library.LibraryRepository
 import dev.narumi.kestrel.core.location.LatLng
 import dev.narumi.kestrel.core.location.LocationService
 import dev.narumi.kestrel.core.location.parseCoordInput
@@ -189,6 +191,7 @@ fun KestrelApp(
     }
 
     val renderedRuntime = runtimeState
+    LaunchedEffect(renderedRuntime) { playback.clearSourceIfIdle(renderedRuntime) }
 
     fun dispatch(operation: () -> String) {
         if (!playback.busy && renderedRuntime == LocationService.runtimeState.value) {
@@ -200,15 +203,24 @@ fun KestrelApp(
         currentDestination = currentDestination,
         onNavigate = { currentDestination = it },
         player = {
+            val activeId = playback.favoriteId(renderedRuntime)
+            val name =
+                if (activeId == null) {
+                    null
+                } else {
+                    val repository = remember(context) { LibraryRepository.getInstance(context) }
+                    val items by repository.items.collectAsStateWithLifecycle(initialValue = null)
+                    items?.firstOrNull { it.item.id == activeId }?.name
+                }
             PlaybackStatusBar(
                 runtime = renderedRuntime,
+                favoriteName = name,
                 busy = playback.busy,
                 error = playback.playerError?.resolve(context),
                 onViewMap = { currentDestination = AppDestinations.HOME },
                 onPause = { dispatch { LocationService.pause(context) } },
                 onResume = { dispatch { LocationService.resume(context) } },
                 onStop = { dispatch { LocationService.stop(context) } },
-                modifier = Modifier.padding(horizontal = 12.dp, vertical = 4.dp),
             )
         },
     ) { modifier ->
@@ -254,15 +266,23 @@ internal fun AppShell(
             ),
         navigationSuiteItems = {
             AppDestinations.entries.forEach { destination ->
+                val selected = destination == currentDestination
                 item(
                     icon = {
                         KestrelIcon(
-                            imageVector = if (destination == currentDestination) destination.icon else destination.unselectedIcon,
+                            imageVector = destination.icon,
                             contentDescription = null,
+                            tint = if (selected) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurfaceVariant,
                         )
                     },
-                    label = { Text(stringResource(destination.label), style = MaterialTheme.typography.labelMedium) },
-                    selected = destination == currentDestination,
+                    label = {
+                        Text(
+                            stringResource(destination.label),
+                            color = if (selected) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurfaceVariant,
+                            style = MaterialTheme.typography.labelMedium,
+                        )
+                    },
+                    selected = selected,
                     onClick = { onNavigate(destination) },
                 )
             }
@@ -284,6 +304,7 @@ internal fun AppShell(
                 if (currentDestination != AppDestinations.HOME) {
                     player()
                 }
+                HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
             }
         }
     }
@@ -341,6 +362,7 @@ private fun AppDestinationContent(
             FavoritesScreen(
                 modifier = modifier,
                 onApplyToMap = onApplyFavorite,
+                activeItemId = playback.favoriteId(LocationService.runtimeState.collectAsStateWithLifecycle().value),
                 onChooseOnMap = onShowMap,
             )
         }
@@ -358,9 +380,8 @@ private fun AppDestinationContent(
 enum class AppDestinations(
     val label: Int,
     val icon: ImageVector,
-    val unselectedIcon: ImageVector,
 ) {
-    HOME(R.string.nav_map, KestrelIcons.MapFilled, KestrelIcons.MapOutlined),
-    FAVORITES(R.string.nav_favorites, KestrelIcons.FavoriteFilled, KestrelIcons.FavoriteOutlined),
-    SETTINGS(R.string.nav_settings, KestrelIcons.SettingsFilled, KestrelIcons.SettingsOutlined),
+    HOME(R.string.nav_map, KestrelIcons.MapOutlined),
+    FAVORITES(R.string.nav_favorites, KestrelIcons.FavoriteOutlined),
+    SETTINGS(R.string.nav_settings, KestrelIcons.SettingsOutlined),
 }

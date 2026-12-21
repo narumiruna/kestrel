@@ -1,0 +1,22 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="options_system_settings">Tetapan sistem</string>
+    <string name="options_route_brief">%1$s titik · %2$s m</string>
+    <string name="options_route_fallback">Nilai lalai ini hanya digunakan jika tiada nilai terdahulu.</string>
+    <string name="options_trip_short">Pendek</string>
+    <string name="options_trip_local">Kejiranan</string>
+    <string name="options_trip_long">Panjang</string>
+    <string name="options_route_points">Bilangan titik</string>
+    <string name="options_route_spacing">Jarak (m)</string>
+    <string name="options_route_limits">%1$s–%2$s titik, %3$s–%4$s m setiap segmen.</string>
+    <string name="options_route_length">Anggaran jarak keseluruhan</string>
+    <string name="options_route_breakdown">%1$s · %2$s segmen × %3$s m</string>
+    <string name="options_route_reset">Gunakan cadangan · %1$s titik, %2$s m</string>
+    <string name="options_recovery_intro">Kemajuan main balik disimpan supaya main balik boleh disambung dari kedudukan terakhir yang disimpan jika terganggu. Berkuat kuasa apabila laluan dimulakan atau dipulihkan seterusnya.</string>
+    <string name="options_recovery_precise">Lebih tepat</string>
+    <string name="options_recovery_balance">Seimbang</string>
+    <string name="options_recovery_less">Kurangkan penulisan</string>
+    <string name="options_recovery_replay">Main semula sehingga %1$s</string>
+    <string name="options_recovery_interval">Sela tersuai (%1$s–%2$s saat)</string>
+    <string name="options_recovery_saved">Simpan setiap %1$s. Lebih pendek sela, lebih sedikit bahagian yang diulang selepas gangguan.</string>
+</resources>

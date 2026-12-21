@@ -22,7 +22,6 @@ import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.compose.LifecycleEventEffect
 import dev.narumi.kestrel.R
 import dev.narumi.kestrel.ui.components.KestrelActionRow
-import dev.narumi.kestrel.ui.components.KestrelIcons
 
 @Composable
 internal fun MapLinksOptionsCard(
@@ -45,9 +44,9 @@ internal fun MapLinksOptionsCard(
         } ?: stringResource(R.string.options_map_links_summary)
     OptionsDisclosureCard(
         title = stringResource(OptionsSection.MapLinks.title),
-        icon = KestrelIcons.Link,
+        icon = OptionsIcons.Link,
         subtitle = stringResource(R.string.options_map_links_help),
-        summary = summary,
+        summary = if (webHosts.isNullOrEmpty()) stringResource(R.string.options_system_settings) else summary,
         expanded = expanded,
         onExpandedChange = onExpandedChange,
     ) {

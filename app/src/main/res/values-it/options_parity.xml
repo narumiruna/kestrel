@@ -1,0 +1,22 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="options_system_settings">Impostazioni di sistema</string>
+    <string name="options_route_brief">%1$s punti · %2$s m</string>
+    <string name="options_route_fallback">Questi valori predefiniti si usano solo se non ci sono valori precedenti.</string>
+    <string name="options_trip_short">Breve</string>
+    <string name="options_trip_local">Quartiere</string>
+    <string name="options_trip_long">Lungo</string>
+    <string name="options_route_points">Punti del percorso</string>
+    <string name="options_route_spacing">Distanza (m)</string>
+    <string name="options_route_limits">Da %1$s a %2$s punti, da %3$s a %4$s m per tratto.</string>
+    <string name="options_route_length">Lunghezza stimata</string>
+    <string name="options_route_breakdown">%1$s · Tratti: %2$s × %3$s m</string>
+    <string name="options_route_reset">Usa i valori consigliati · %1$s punti, %2$s m</string>
+    <string name="options_recovery_intro">L’avanzamento viene salvato per riprendere dall’ultima posizione salvata dopo un’interruzione. Vale dal prossimo avvio o ripristino di un percorso.</string>
+    <string name="options_recovery_precise">Più precisione</string>
+    <string name="options_recovery_balance">Equilibrato</string>
+    <string name="options_recovery_less">Meno scritture</string>
+    <string name="options_recovery_replay">Ripeti fino a %1$s</string>
+    <string name="options_recovery_interval">Intervallo personalizzato (%1$s–%2$s s)</string>
+    <string name="options_recovery_saved">Salvataggio ogni %1$s. Più breve è l’intervallo, minore sarà la parte ripetuta dopo un’interruzione.</string>
+</resources>

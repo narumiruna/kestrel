@@ -9,6 +9,7 @@ import androidx.compose.ui.test.assertIsNotEnabled
 import androidx.compose.ui.test.assertIsNotSelected
 import androidx.compose.ui.test.assertIsSelected
 import androidx.compose.ui.test.junit4.v2.createComposeRule
+import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollTo
@@ -49,16 +50,21 @@ class LiveRouteSettingsInteractionTest {
             }
         }
         composeRule.onNodeWithText(appString(R.string.playback_loop)).assertDoesNotExist()
-        composeRule.onNodeWithText(appString(R.string.playback_settings)).assertHeightIsAtLeast(48.dp).performClick()
-        composeRule.onNodeWithText(appString(R.string.display_speed, appTestContext.displayNumber(20.0))).performScrollTo().performClick()
+        composeRule.onNodeWithContentDescription(appString(R.string.playback_settings)).assertHeightIsAtLeast(48.dp).performClick()
+        composeRule.onNodeWithText(appString(R.string.speed_km_h)).assertExists()
+        composeRule
+            .onNodeWithText(appTestContext.displayNumber(20.0))
+            .performScrollTo()
+            .assertHeightIsAtLeast(48.dp)
+            .performClick()
         composeRule.onNodeWithText(appString(R.string.playback_loop)).performScrollTo().performClick()
         composeRule.runOnIdle {
             assertEquals(listOf(20.0), speeds)
             assertEquals(listOf(MovementEngine.Mode.Loop), modes)
         }
-        composeRule.onNodeWithText(appString(R.string.display_speed, appTestContext.displayNumber(12.0))).assertIsSelected()
+        composeRule.onNodeWithText(appTestContext.displayNumber(12.0)).assertIsSelected()
         composeRule.onNodeWithText(appString(R.string.playback_once)).assertIsSelected()
-        composeRule.onNodeWithText(appString(R.string.display_speed, appTestContext.displayNumber(20.0))).assertIsNotSelected()
+        composeRule.onNodeWithText(appTestContext.displayNumber(20.0)).assertIsNotSelected()
         composeRule.onNodeWithText(appString(R.string.playback_loop)).assertIsNotSelected()
     }
 
@@ -78,18 +84,18 @@ class LiveRouteSettingsInteractionTest {
                 }
             }
         }
-        composeRule.onNodeWithText(appString(R.string.playback_settings)).performClick()
+        composeRule.onNodeWithContentDescription(appString(R.string.playback_settings)).performClick()
         composeRule.runOnIdle { enabled = false }
         composeRule.onNodeWithText(appString(R.string.applying_playback_change)).assertExists()
         listOf(5.0, 10.0, 15.0, 20.0).forEach { speed ->
-            composeRule.onNodeWithText(appString(R.string.display_speed, appTestContext.displayNumber(speed))).assertIsNotEnabled()
+            composeRule.onNodeWithText(appTestContext.displayNumber(speed)).assertIsNotEnabled()
         }
         listOf(R.string.playback_once, R.string.playback_loop, R.string.playback_ping_pong).forEach { mode ->
             composeRule.onNodeWithText(appString(mode)).assertIsNotEnabled()
         }
         composeRule.onNodeWithText(appString(R.string.playback_ping_pong)).assertIsSelected()
         Espresso.pressBack()
-        composeRule.onNodeWithText(appString(R.string.playback_settings)).assertIsNotEnabled()
+        composeRule.onNodeWithContentDescription(appString(R.string.playback_settings)).assertIsNotEnabled()
     }
 
     @Test
@@ -112,7 +118,7 @@ class LiveRouteSettingsInteractionTest {
                 )
             }
         }
-        composeRule.onNodeWithText(appString(R.string.playback_settings)).performClick()
+        composeRule.onNodeWithContentDescription(appString(R.string.playback_settings)).performClick()
         composeRule.onNodeWithText(appString(R.string.playback_loop)).performScrollTo().performClick()
         composeRule.onNodeWithText(message).assertExists()
         composeRule.onNodeWithText(appString(R.string.playback_once)).assertIsSelected()
@@ -139,8 +145,8 @@ class LiveRouteSettingsInteractionTest {
                 )
             }
         }
-        composeRule.onNodeWithText(appString(R.string.preview_route_settings)).performClick()
-        composeRule.onNodeWithText(appString(R.string.speed_and_playback_mode_apply_when_the_route_starts)).assertExists()
+        composeRule.onNodeWithContentDescription(appString(R.string.map_parity_preview_settings)).performClick()
+        composeRule.onNodeWithText(appString(R.string.map_parity_preview_note)).assertExists()
         composeRule
             .onNodeWithText(appString(R.string.playback_loop))
             .performScrollTo()
@@ -149,5 +155,9 @@ class LiveRouteSettingsInteractionTest {
         Espresso.pressBack()
         composeRule.onNodeWithText(appString(R.string.playback_once)).assertDoesNotExist()
         composeRule.runOnIdle { assertEquals(MovementEngine.Mode.Loop, draftMode) }
+        composeRule.onNodeWithContentDescription(appString(R.string.map_parity_preview_settings)).performClick()
+        composeRule.onNodeWithText(appString(R.string.playback_loop)).assertIsSelected()
+        composeRule.onNodeWithText(appString(R.string.map_parity_done)).assertHeightIsAtLeast(48.dp).performClick()
+        composeRule.onNodeWithText(appString(R.string.map_parity_preview_note)).assertDoesNotExist()
     }
 }

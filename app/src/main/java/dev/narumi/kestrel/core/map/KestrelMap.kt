@@ -1,5 +1,6 @@
 package dev.narumi.kestrel.core.map
 
+import android.graphics.drawable.Drawable
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
@@ -12,12 +13,15 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.toArgb
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalResources
 import androidx.compose.ui.viewinterop.AndroidView
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.LifecycleEventObserver
 import androidx.lifecycle.compose.LocalLifecycleOwner
+import dev.narumi.kestrel.R
 import dev.narumi.kestrel.core.data.CameraSnapshot
 import dev.narumi.kestrel.core.location.LatLng
+import dev.narumi.kestrel.ui.theme.MapTrace
 import org.maplibre.android.MapLibre
 import org.maplibre.android.WellKnownTileServer
 import org.maplibre.android.camera.CameraPosition
@@ -27,7 +31,9 @@ import org.maplibre.android.maps.MapView
 import org.maplibre.android.maps.Style
 import org.maplibre.android.style.layers.CircleLayer
 import org.maplibre.android.style.layers.LineLayer
+import org.maplibre.android.style.layers.Property
 import org.maplibre.android.style.layers.PropertyFactory
+import org.maplibre.android.style.layers.SymbolLayer
 import org.maplibre.android.style.sources.GeoJsonOptions
 import org.maplibre.android.style.sources.GeoJsonSource
 import org.maplibre.geojson.Feature
@@ -49,6 +55,8 @@ private const val SOURCE_WAYPOINTS = "kestrel-waypoints"
 private const val LAYER_WAYPOINTS = "kestrel-waypoints-layer"
 private const val SOURCE_PREVIEW_LINE = "kestrel-preview-line"
 private const val LAYER_PREVIEW_LINE = "kestrel-preview-line-layer"
+private const val LAYER_COMPARISON_LINE = "kestrel-comparison-line-layer"
+private const val ROUTE_DIRECTION = "kestrel-route-direction"
 private const val SOURCE_PREVIEW_WAYPOINTS = "kestrel-preview-waypoints"
 private const val LAYER_PREVIEW_WAYPOINTS = "kestrel-preview-waypoints-layer"
 private const val SOURCE_PREVIEW_POINT = "kestrel-preview-point"
@@ -59,8 +67,10 @@ private const val LAYER_ME = "kestrel-me-layer"
 
 private data class MapColors(
     val primary: Int,
-    val preview: Int,
-    val mock: Int,
+    val trace: Int,
+    val current: Int,
+    val pin: Drawable,
+    val direction: Drawable,
     val onPrimary: Int,
 )
 
@@ -93,13 +103,16 @@ fun KestrelMap(
     val currentCameraIdle by rememberUpdatedState(onCameraIdle)
     val currentCameraMoveEnded by rememberUpdatedState(onCameraMoveEnded)
     val colorScheme = MaterialTheme.colorScheme
+    val resources = LocalResources.current
     val colors =
-        remember(colorScheme) {
+        remember(colorScheme, resources) {
             MapColors(
                 primary = colorScheme.primary.toArgb(),
-                preview = colorScheme.tertiary.toArgb(),
-                mock = colorScheme.error.toArgb(),
-                onPrimary = colorScheme.onPrimary.toArgb(),
+                trace = MapTrace.toArgb(),
+                current = 0xFF116F62.toInt(),
+                pin = resources.getDrawable(R.drawable.map_preview_pin, context.theme),
+                direction = resources.getDrawable(R.drawable.map_route_direction, context.theme),
+                onPrimary = android.graphics.Color.WHITE,
             )
         }
     val mapView =
@@ -141,7 +154,9 @@ fun KestrelMap(
         },
     )
     UpdatePointSource(styleRef, SOURCE_MOCK, mockLocation)
-    UpdatePointSource(styleRef, SOURCE_PREVIEW_POINT, previewPoint)
+    UpdatePointSource(styleRef, SOURCE_PREVIEW_POINT, previewPoint ?: previewRoute.firstOrNull())
+    val comparing = (mockLocation != null || currentRoute.isNotEmpty()) && (previewPoint != null || previewRoute.isNotEmpty())
+    UpdateComparison(styleRef, comparing, colors)
     UpdatePointSource(styleRef, SOURCE_ME, myLocation)
     val cameraMap = mapRef
     UpdateCamera(cameraMap, cameraTarget, isMapActive = { mapRef === cameraMap }) { target, viewport ->
@@ -212,10 +227,11 @@ private fun initializeMap(
             .zoom(initialZoom)
             .build()
     map.setStyle(Style.Builder().fromJson(OSM_RASTER_STYLE_JSON)) { style ->
+        style.addImage(ROUTE_DIRECTION, colors.direction)
         addRouteLayers(style, colors)
         addPreviewLayers(style, colors)
-        addMockLayers(style, colors)
         addMyLocationLayers(style, colors)
+        addMockLayers(style, colors)
         onStyleReady(style)
     }
 }
@@ -224,21 +240,66 @@ private fun addRouteLayers(
     style: Style,
     colors: MapColors,
 ) {
-    style.addSource(GeoJsonSource(SOURCE_LINE, routeGeometryOptions()))
+    addPath(style, SOURCE_LINE, LAYER_LINE, colors)
+    addStops(style, SOURCE_WAYPOINTS, LAYER_WAYPOINTS, colors)
+}
+
+private fun addPath(
+    style: Style,
+    source: String,
+    layer: String,
+    colors: MapColors,
+) {
+    style.addSource(GeoJsonSource(source, routeGeometryOptions()))
     style.addLayer(
-        LineLayer(LAYER_LINE, SOURCE_LINE).withProperties(
-            PropertyFactory.lineColor(colors.primary),
-            PropertyFactory.lineWidth(4f),
-            PropertyFactory.lineOpacity(0.85f),
+        LineLayer("$layer-casing", source).withProperties(
+            PropertyFactory.lineColor(colors.onPrimary),
+            PropertyFactory.lineWidth(8.5f),
+            PropertyFactory.lineJoin(Property.LINE_JOIN_ROUND),
         ),
     )
-    style.addSource(GeoJsonSource(SOURCE_WAYPOINTS, routeGeometryOptions()))
+
+    fun trace(id: String) =
+        LineLayer(id, source).withProperties(
+            PropertyFactory.lineColor(colors.trace),
+            PropertyFactory.lineWidth(5f),
+            PropertyFactory.lineJoin(Property.LINE_JOIN_ROUND),
+        )
+    style.addLayer(trace(layer))
+    if (layer == LAYER_PREVIEW_LINE) {
+        style.addLayer(
+            trace(LAYER_COMPARISON_LINE).withProperties(
+                PropertyFactory.lineDasharray(arrayOf(2f, 1.2f)),
+                PropertyFactory.visibility(Property.NONE),
+            ),
+        )
+    }
     style.addLayer(
-        CircleLayer(LAYER_WAYPOINTS, SOURCE_WAYPOINTS).withProperties(
-            PropertyFactory.circleRadius(5f),
-            PropertyFactory.circleColor(colors.primary),
-            PropertyFactory.circleStrokeColor(colors.onPrimary),
-            PropertyFactory.circleStrokeWidth(1.5f),
+        SymbolLayer("$layer-direction", source).withProperties(
+            PropertyFactory.iconImage(ROUTE_DIRECTION),
+            PropertyFactory.symbolPlacement(Property.SYMBOL_PLACEMENT_LINE),
+            PropertyFactory.symbolSpacing(90f),
+            PropertyFactory.iconRotationAlignment(Property.ICON_ROTATION_ALIGNMENT_MAP),
+            PropertyFactory.iconKeepUpright(false),
+            PropertyFactory.iconAllowOverlap(true),
+            PropertyFactory.iconIgnorePlacement(true),
+        ),
+    )
+}
+
+private fun addStops(
+    style: Style,
+    source: String,
+    layer: String,
+    colors: MapColors,
+) {
+    style.addSource(GeoJsonSource(source, routeGeometryOptions()))
+    style.addLayer(
+        CircleLayer(layer, source).withProperties(
+            PropertyFactory.circleRadius(3.5f),
+            PropertyFactory.circleColor(colors.onPrimary),
+            PropertyFactory.circleStrokeColor(colors.trace),
+            PropertyFactory.circleStrokeWidth(2f),
         ),
     )
 }
@@ -247,33 +308,36 @@ private fun addPreviewLayers(
     style: Style,
     colors: MapColors,
 ) {
-    style.addSource(GeoJsonSource(SOURCE_PREVIEW_LINE, routeGeometryOptions()))
-    style.addLayer(
-        LineLayer(LAYER_PREVIEW_LINE, SOURCE_PREVIEW_LINE).withProperties(
-            PropertyFactory.lineColor(colors.preview),
-            PropertyFactory.lineWidth(5f),
-            PropertyFactory.lineOpacity(0.92f),
-            PropertyFactory.lineDasharray(arrayOf(1.5f, 1.5f)),
-        ),
-    )
-    style.addSource(GeoJsonSource(SOURCE_PREVIEW_WAYPOINTS, routeGeometryOptions()))
-    style.addLayer(
-        CircleLayer(LAYER_PREVIEW_WAYPOINTS, SOURCE_PREVIEW_WAYPOINTS).withProperties(
-            PropertyFactory.circleRadius(6f),
-            PropertyFactory.circleColor(colors.preview),
-            PropertyFactory.circleStrokeColor(colors.onPrimary),
-            PropertyFactory.circleStrokeWidth(2f),
-        ),
-    )
+    addPath(style, SOURCE_PREVIEW_LINE, LAYER_PREVIEW_LINE, colors)
+    addStops(style, SOURCE_PREVIEW_WAYPOINTS, LAYER_PREVIEW_WAYPOINTS, colors)
     style.addSource(GeoJsonSource(SOURCE_PREVIEW_POINT))
+    style.addImage(LAYER_PREVIEW_POINT, colors.pin)
     style.addLayer(
-        CircleLayer(LAYER_PREVIEW_POINT, SOURCE_PREVIEW_POINT).withProperties(
-            PropertyFactory.circleRadius(10f),
-            PropertyFactory.circleColor(colors.preview),
-            PropertyFactory.circleStrokeColor(colors.onPrimary),
-            PropertyFactory.circleStrokeWidth(3f),
+        SymbolLayer(LAYER_PREVIEW_POINT, SOURCE_PREVIEW_POINT).withProperties(
+            PropertyFactory.iconImage(LAYER_PREVIEW_POINT),
+            PropertyFactory.iconAnchor(Property.ICON_ANCHOR_BOTTOM),
+            PropertyFactory.iconAllowOverlap(true),
+            PropertyFactory.iconIgnorePlacement(true),
         ),
     )
+}
+
+@Composable
+private fun UpdateComparison(
+    style: Style?,
+    comparing: Boolean,
+    colors: MapColors,
+) {
+    LaunchedEffect(style, comparing, colors) {
+        if (style == null) return@LaunchedEffect
+        val live = if (comparing) colors.current else colors.trace
+        style.getLayer(LAYER_LINE)?.setProperties(PropertyFactory.lineColor(live))
+        style.getLayer(LAYER_WAYPOINTS)?.setProperties(PropertyFactory.circleStrokeColor(live))
+        style.getLayer(LAYER_MOCK)?.setProperties(PropertyFactory.circleColor(live))
+        style.getLayer(LAYER_MOCK_HALO)?.setProperties(PropertyFactory.circleColor(live))
+        style.getLayer(LAYER_PREVIEW_LINE)?.setProperties(PropertyFactory.visibility(if (comparing) Property.NONE else Property.VISIBLE))
+        style.getLayer(LAYER_COMPARISON_LINE)?.setProperties(PropertyFactory.visibility(if (comparing) Property.VISIBLE else Property.NONE))
+    }
 }
 
 private fun addMockLayers(
@@ -284,16 +348,22 @@ private fun addMockLayers(
     style.addLayer(
         CircleLayer(LAYER_MOCK_HALO, SOURCE_MOCK).withProperties(
             PropertyFactory.circleRadius(22f),
-            PropertyFactory.circleColor(colors.mock),
+            PropertyFactory.circleColor(colors.trace),
             PropertyFactory.circleOpacity(0.18f),
         ),
     )
     style.addLayer(
         CircleLayer(LAYER_MOCK, SOURCE_MOCK).withProperties(
-            PropertyFactory.circleRadius(9f),
-            PropertyFactory.circleColor(colors.mock),
+            PropertyFactory.circleRadius(10f),
+            PropertyFactory.circleColor(colors.trace),
             PropertyFactory.circleStrokeColor(colors.onPrimary),
-            PropertyFactory.circleStrokeWidth(2f),
+            PropertyFactory.circleStrokeWidth(3f),
+        ),
+    )
+    style.addLayer(
+        CircleLayer("$LAYER_MOCK-center", SOURCE_MOCK).withProperties(
+            PropertyFactory.circleRadius(3f),
+            PropertyFactory.circleColor(colors.onPrimary),
         ),
     )
 }

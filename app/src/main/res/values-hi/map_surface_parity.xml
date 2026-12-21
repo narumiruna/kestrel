@@ -1,0 +1,22 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="map_parity_search">निर्देशांक डालें या पसंदीदा चुनें</string>
+    <string name="map_parity_pick_title">मैप पर कोई पॉइंट चुनें</string>
+    <string name="map_parity_pick_hint">जगह की झलक देखने के लिए एक बार टैप करें। रास्ता बनाने के लिए फिर से टैप करें।</string>
+    <string name="map_parity_choose">झलक देखने के लिए लक्ष्य चुनें</string>
+    <string name="map_parity_point">मैप पर चुना पॉइंट</string>
+    <string name="map_parity_custom_route">कस्टम रास्ता</string>
+    <string name="map_parity_point_preview">जगह की झलक</string>
+    <string name="map_parity_route_preview">रास्ते की झलक</string>
+    <string name="map_parity_mocking">सिम्युलेशन जारी है</string>
+    <string name="map_parity_playing">चल रहा है</string>
+    <string name="map_parity_paused">रुका हुआ है</string>
+    <string name="map_parity_expand">मैप बड़ा करें</string>
+    <string name="map_parity_details">जानकारी दिखाएँ</string>
+    <string name="map_parity_compare">तुलना करके बदलें</string>
+    <string name="map_parity_duration">%1$s · करीब %2$s मिनट</string>
+    <string name="map_parity_preview_settings">झलक की सेटिंग</string>
+    <string name="map_parity_preview_note">बदलाव सिर्फ़ इस झलक पर लागू होंगे। पसंदीदा में कोई बदलाव नहीं होगा।</string>
+    <string name="map_parity_done">हो गया</string>
+    <string name="map_route_progress">%1$s · प्रगति %2$s</string>
+</resources>

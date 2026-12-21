@@ -10,6 +10,8 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.MoreHoriz
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.DropdownMenu
@@ -38,8 +40,10 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.stateDescription
+import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import dev.narumi.kestrel.R
 import dev.narumi.kestrel.core.data.FavoritesSortMode
@@ -47,9 +51,8 @@ import dev.narumi.kestrel.core.data.KestrelPrefs
 import dev.narumi.kestrel.core.data.StartupPreference
 import dev.narumi.kestrel.core.i18n.UiMessage
 import dev.narumi.kestrel.core.i18n.coordinates
-import dev.narumi.kestrel.core.i18n.distance
+import dev.narumi.kestrel.core.i18n.displayNumber
 import dev.narumi.kestrel.core.i18n.labelResource
-import dev.narumi.kestrel.core.i18n.waypointCount
 import dev.narumi.kestrel.core.library.LibraryItemKind
 import dev.narumi.kestrel.core.library.LibraryItemWithContent
 import dev.narumi.kestrel.core.library.LibraryRepository
@@ -59,7 +62,6 @@ import dev.narumi.kestrel.core.location.LatLng
 import dev.narumi.kestrel.core.location.MovementEngine
 import dev.narumi.kestrel.core.location.parseCoordInput
 import dev.narumi.kestrel.ui.components.KestrelIcon
-import dev.narumi.kestrel.ui.components.KestrelIcons
 import dev.narumi.kestrel.ui.components.MapThumbnail
 import dev.narumi.kestrel.ui.components.PersistedActionResult
 import dev.narumi.kestrel.ui.components.runPersistedAction
@@ -71,6 +73,7 @@ fun FavoritesScreen(
     modifier: Modifier = Modifier,
     onApplyToMap: (LibraryItemWithContent) -> Unit = {},
     onChooseOnMap: () -> Unit = {},
+    activeItemId: String? = null,
 ) {
     val context = LocalContext.current
     val prefs = remember { KestrelPrefs(context) }
@@ -79,6 +82,7 @@ fun FavoritesScreen(
         libraryRepository = remember { LibraryRepository.getInstance(context) },
         startup = startup,
         onApplyToMap = onApplyToMap,
+        activeItemId = activeItemId,
         onChooseOnMap = onChooseOnMap,
         modifier = modifier,
     )
@@ -171,6 +175,7 @@ internal fun FavoritesLibrary(
     onApplyToMap: (LibraryItemWithContent) -> Unit,
     onChooseOnMap: () -> Unit,
     modifier: Modifier = Modifier,
+    activeItemId: String? = null,
 ) {
     val context = LocalContext.current
     val operations = rememberFavoriteOperations()
@@ -199,6 +204,7 @@ internal fun FavoritesLibrary(
 
     FavoritesContent(
         modifier = modifier,
+        activeItemId = activeItemId,
         items = items,
         visibleItems = visibleItems,
         loading = loadedItems == null || savedSort == null || startup == null,
@@ -355,6 +361,7 @@ private fun FavoriteManagementDialog(
 internal fun FavoriteRow(
     item: LibraryItemWithContent,
     enabled: Boolean = true,
+    playing: Boolean = false,
     canReorder: Boolean,
     canMoveUp: Boolean,
     canMoveDown: Boolean,
@@ -369,7 +376,8 @@ internal fun FavoriteRow(
     var menuExpanded by remember(item.item.id, enabled) { mutableStateOf(false) }
     val actions = favoriteRowActions(item.kind, canReorder, canMoveUp, canMoveDown)
     val points = remember(item) { item.favoritePoints() }
-    val summary = favoriteSummary(item, points)
+    val details = favoriteSummary(item, points)
+    val summary = if (playing) stringResource(R.string.speed_and_mode, stringResource(R.string.map_current), details) else details
     Row(
         modifier =
             Modifier
@@ -379,34 +387,26 @@ internal fun FavoriteRow(
                     role = Role.Button,
                     onClickLabel = stringResource(actions.direct.single().label()),
                     onClick = onApply,
-                ).padding(vertical = 10.dp),
-        horizontalArrangement = Arrangement.spacedBy(10.dp),
+                ).padding(vertical = 15.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
         MapThumbnail(
             points = points,
-            modifier = Modifier.size(width = 88.dp, height = 68.dp).clip(MaterialTheme.shapes.medium),
+            modifier = Modifier.size(67.dp).clip(favoritesShape),
         )
-        Column(modifier = Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(4.dp)) {
-            Text(
-                text = item.name,
-                style = MaterialTheme.typography.titleMedium,
-                maxLines = 2,
-                overflow = TextOverflow.Ellipsis,
-            )
-            Text(
-                text = summary,
-                style = MaterialTheme.typography.bodySmall,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
-            )
-        }
+        FavoriteRowDetails(item.name, summary, modifier = Modifier.weight(1f).padding(start = 13.dp))
         Box {
             IconButton(
                 onClick = { menuExpanded = true },
                 enabled = enabled,
                 modifier = Modifier.size(48.dp).semantics { stateDescription = summary },
             ) {
-                KestrelIcon(KestrelIcons.More, contentDescription = favoriteMoreActionsLabel(item.name).resolve(context))
+                KestrelIcon(
+                    Icons.Filled.MoreHoriz,
+                    contentDescription = favoriteMoreActionsLabel(item.name).resolve(context),
+                    tint = MaterialTheme.colorScheme.favoritesMuted,
+                    size = 23.dp,
+                )
             }
             DropdownMenu(expanded = menuExpanded, onDismissRequest = { menuExpanded = false }) {
                 actions.overflow.forEach { action ->
@@ -432,6 +432,34 @@ internal fun FavoriteRow(
 }
 
 @Composable
+private fun FavoriteRowDetails(
+    name: String,
+    summary: String,
+    modifier: Modifier = Modifier,
+) {
+    Column(modifier = modifier, verticalArrangement = Arrangement.spacedBy(4.dp)) {
+        Text(
+            text = name,
+            style = MaterialTheme.typography.titleMedium,
+            fontSize = 17.sp,
+            lineHeight = 23.sp,
+            color = MaterialTheme.colorScheme.favoritesInk,
+            maxLines = 2,
+            overflow = TextOverflow.Ellipsis,
+        )
+        Text(
+            text = summary,
+            style = MaterialTheme.typography.bodyMedium,
+            fontSize = 14.sp,
+            lineHeight = 19.sp,
+            fontWeight = FontWeight.Medium,
+            letterSpacing = 0.08.sp,
+            color = MaterialTheme.colorScheme.favoritesMuted,
+        )
+    }
+}
+
+@Composable
 private fun favoriteSummary(
     item: LibraryItemWithContent,
     points: List<LatLng>,
@@ -439,12 +467,20 @@ private fun favoriteSummary(
     val context = LocalContext.current
     return when (item.kind) {
         LibraryItemKind.Place -> {
-            stringResource(R.string.point_summary, item.description(context))
+            stringResource(R.string.favorites_place_summary, item.description(context))
         }
 
         LibraryItemKind.Route -> {
-            val distance = remember(points) { favoriteDistanceMeters(points) }
-            stringResource(R.string.route_details, stringResource(R.string.route), context.waypointCount(points.size), context.distance(distance))
+            val meters = remember(points) { favoriteDistanceMeters(points) }
+            val distance =
+                if (meters >= 1000.0) {
+                    val kilometers = String.format(LocalConfiguration.current.locales[0], "%.2f", meters / 1000.0)
+                    stringResource(R.string.display_kilometers, kilometers)
+                } else {
+                    stringResource(R.string.display_meters, context.displayNumber(meters, 0))
+                }
+            val count = LocalResources.current.getQuantityString(R.plurals.favorites_route_points, points.size, context.displayNumber(points.size, 0))
+            stringResource(R.string.route_details, stringResource(R.string.route), distance, count)
         }
     }
 }

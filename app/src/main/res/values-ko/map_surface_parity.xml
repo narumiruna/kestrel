@@ -1,0 +1,22 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="map_parity_search">좌표 입력 또는 즐겨찾기 선택</string>
+    <string name="map_parity_pick_title">지도에서 지점 선택</string>
+    <string name="map_parity_pick_hint">한 번 탭하면 장소를 미리 볼 수 있고, 다시 탭하면 경로를 만들 수 있습니다.</string>
+    <string name="map_parity_choose">미리 볼 대상 선택</string>
+    <string name="map_parity_point">지도에서 선택한 지점</string>
+    <string name="map_parity_custom_route">사용자 지정 경로</string>
+    <string name="map_parity_point_preview">장소 미리보기</string>
+    <string name="map_parity_route_preview">경로 미리보기</string>
+    <string name="map_parity_mocking">시뮬레이션 중</string>
+    <string name="map_parity_playing">재생 중</string>
+    <string name="map_parity_paused">일시중지됨</string>
+    <string name="map_parity_expand">지도 확대</string>
+    <string name="map_parity_details">세부정보 표시</string>
+    <string name="map_parity_compare">비교 후 교체</string>
+    <string name="map_parity_duration">%1$s · 약 %2$s분</string>
+    <string name="map_parity_preview_settings">미리보기 설정</string>
+    <string name="map_parity_preview_note">이번 미리보기에만 적용되며 즐겨찾기는 변경되지 않습니다.</string>
+    <string name="map_parity_done">완료</string>
+    <string name="map_route_progress">%1$s · 진행률 %2$s</string>
+</resources>

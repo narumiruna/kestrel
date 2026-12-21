@@ -14,6 +14,7 @@ import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.material3.Button
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.HorizontalDivider
+import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Snackbar
 import androidx.compose.material3.SnackbarDuration
 import androidx.compose.material3.SnackbarHost
@@ -39,7 +40,6 @@ import dev.narumi.kestrel.core.data.FavoritesSortMode
 import dev.narumi.kestrel.core.library.LibraryItemWithContent
 import dev.narumi.kestrel.ui.components.KestrelEmptyState
 import dev.narumi.kestrel.ui.components.KestrelIcons
-import dev.narumi.kestrel.ui.components.KestrelScreenHeader
 import dev.narumi.kestrel.ui.components.MapThumbnailCredit
 
 @Suppress("LongParameterList", "LongMethod")
@@ -65,6 +65,7 @@ internal fun FavoritesContent(
     onMove: (LibraryItemWithContent, Int) -> Unit,
     onDelete: (LibraryItemWithContent) -> Unit,
     modifier: Modifier = Modifier,
+    activeItemId: String? = null,
 ) {
     val resources = LocalResources.current
     var searching by rememberSaveable { mutableStateOf(false) }
@@ -81,14 +82,15 @@ internal fun FavoritesContent(
         Column(modifier = Modifier.widthIn(max = 840.dp).fillMaxSize()) {
             LazyColumn(
                 modifier = Modifier.weight(1f).fillMaxWidth(),
-                contentPadding = PaddingValues(horizontal = 16.dp, vertical = 8.dp),
+                contentPadding = PaddingValues(start = 20.dp, end = 20.dp, bottom = 13.dp),
             ) {
                 item(key = "header") {
                     if (loading || items.isEmpty()) {
-                        KestrelScreenHeader(
-                            title = resources.getString(R.string.nav_favorites),
-                            subtitle = resources.getString(R.string.your_places_your_next_route),
-                            icon = KestrelIcons.FavoriteOutlined,
+                        FavoritesHeading(resultCount = 0, totalCount = if (loading) null else 0)
+                        Text(
+                            text = resources.getString(R.string.your_places_your_next_route),
+                            style = MaterialTheme.typography.bodyMedium,
+                            color = MaterialTheme.colorScheme.favoritesMuted,
                         )
                     } else {
                         FavoritesToolbar(
@@ -143,9 +145,9 @@ internal fun FavoritesContent(
                                     ?.item
                                     ?.id
                                     ?.let(indicesById::get)
-                            HorizontalDivider()
                             FavoriteRow(
                                 item = item,
+                                playing = item.item.id == activeItemId,
                                 enabled = !operationBusy,
                                 canReorder = sortMode == FavoritesSortMode.Mode.Manual,
                                 canMoveUp = previousIndex != null,
@@ -157,6 +159,7 @@ internal fun FavoritesContent(
                                 onMoveDown = { nextIndex?.let { onMove(item, it) } },
                                 onDelete = { onDelete(item) },
                             )
+                            HorizontalDivider(color = MaterialTheme.colorScheme.favoritesDivider)
                         }
                     }
                 }

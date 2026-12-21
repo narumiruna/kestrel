@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="favorites_filter_places">Miejsca</string>
+    <string name="favorites_place_summary">Miejsce · %1$s</string>
+    <string name="favorites_search_done">Gotowe</string>
+    <plurals name="favorites_route_points">
+        <item quantity="one">%1$s punkt</item>
+        <item quantity="few">%1$s punkty</item>
+        <item quantity="many">%1$s punktów</item>
+        <item quantity="other">%1$s punktu</item>
+    </plurals>
+</resources>

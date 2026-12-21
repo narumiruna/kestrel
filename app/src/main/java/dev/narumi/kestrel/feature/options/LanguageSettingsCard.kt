@@ -39,8 +39,9 @@ internal fun LanguageSettingsCard(
 ) {
     OptionsDisclosureCard(
         title = stringResource(OptionsSection.Language.title),
+        icon = OptionsIcons.Globe,
         subtitle = stringResource(R.string.options_language_help),
-        summary = AppLanguage.choices.first { it.tag == selected }.label,
+        summary = AppLanguage.choices.first { it.tag == selected }.nativeName,
         expanded = expanded,
         onExpandedChange = onExpandedChange,
     ) {

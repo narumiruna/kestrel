@@ -1,0 +1,22 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="options_system_settings">시스템 설정</string>
+    <string name="options_route_brief">지점 %1$s개 · %2$s m</string>
+    <string name="options_route_fallback">마지막으로 사용한 값이 없을 때만 이 기본값을 사용합니다.</string>
+    <string name="options_trip_short">단거리</string>
+    <string name="options_trip_local">동네</string>
+    <string name="options_trip_long">장거리</string>
+    <string name="options_route_points">경유지 수</string>
+    <string name="options_route_spacing">간격(m)</string>
+    <string name="options_route_limits">경유지 %1$s~%2$s개, 구간당 %3$s~%4$s m.</string>
+    <string name="options_route_length">예상 총거리</string>
+    <string name="options_route_breakdown">%1$s · %2$s개 구간 × %3$s m</string>
+    <string name="options_route_reset">권장값 입력 · 지점 %1$s개, %2$s m</string>
+    <string name="options_recovery_intro">재생 진행 상황을 저장해 중단 시 마지막으로 저장한 위치에서 이어서 재생합니다. 다음 경로 시작 또는 복원 시 적용됩니다.</string>
+    <string name="options_recovery_precise">정확도 우선</string>
+    <string name="options_recovery_balance">균형</string>
+    <string name="options_recovery_less">쓰기 횟수 줄이기</string>
+    <string name="options_recovery_replay">최대 %1$s 다시 재생</string>
+    <string name="options_recovery_interval">직접 입력(%1$s~%2$s초)</string>
+    <string name="options_recovery_saved">%1$s마다 저장합니다. 간격이 짧을수록 중단 후 다시 재생되는 부분이 짧아집니다.</string>
+</resources>

@@ -1,0 +1,22 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="options_system_settings">システム設定</string>
+    <string name="options_route_brief">%1$s 地点 · %2$s m</string>
+    <string name="options_route_fallback">前回の設定がない場合のみ、この初期値を使います。</string>
+    <string name="options_trip_short">短距離</string>
+    <string name="options_trip_local">近隣</string>
+    <string name="options_trip_long">長距離</string>
+    <string name="options_route_points">経由地点数</string>
+    <string name="options_route_spacing">間隔（m）</string>
+    <string name="options_route_limits">%1$s～%2$s 地点、各区間 %3$s～%4$s m。</string>
+    <string name="options_route_length">予想総距離</string>
+    <string name="options_route_breakdown">%1$s、%2$s 区間 × %3$s m</string>
+    <string name="options_route_reset">推奨値を入力 · %1$s 地点、%2$s m</string>
+    <string name="options_recovery_intro">再生位置を記録し、中断時は最後に保存した位置から再開します。次回のルート開始時または復元時に適用されます。</string>
+    <string name="options_recovery_precise">精度優先</string>
+    <string name="options_recovery_balance">バランス</string>
+    <string name="options_recovery_less">書き込みを削減</string>
+    <string name="options_recovery_replay">最大 %1$s 分を再生し直します</string>
+    <string name="options_recovery_interval">保存間隔を指定（%1$s～%2$s 秒）</string>
+    <string name="options_recovery_saved">%1$sごとに保存します。間隔が短いほど、中断後に再生し直す部分が短くなります。</string>
+</resources>

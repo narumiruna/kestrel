@@ -90,6 +90,12 @@ class MovementEngine(
 
     fun progressMeters(): Double = progress
 
+    internal fun progressFraction(): Float? {
+        val meters = progressMeters()
+        if (totalDistance <= 0.0 || !totalDistance.isFinite() || !meters.isFinite()) return null
+        return (meters / totalDistance).toFloat().coerceIn(0f, 1f)
+    }
+
     fun isForward(): Boolean = forward
 
     private fun sampleAt(meters: Double): MockSample {

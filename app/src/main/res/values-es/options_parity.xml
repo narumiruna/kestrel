@@ -1,0 +1,22 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="options_system_settings">Ajustes del sistema</string>
+    <string name="options_route_brief">%1$s puntos · %2$s m</string>
+    <string name="options_route_fallback">Estos valores solo se usan si no hay valores anteriores.</string>
+    <string name="options_trip_short">Corta</string>
+    <string name="options_trip_local">Barrio</string>
+    <string name="options_trip_long">Larga</string>
+    <string name="options_route_points">Puntos de ruta</string>
+    <string name="options_route_spacing">Distancia (m)</string>
+    <string name="options_route_limits">De %1$s a %2$s puntos, de %3$s a %4$s m por tramo.</string>
+    <string name="options_route_length">Longitud estimada</string>
+    <string name="options_route_breakdown">%1$s · Tramos: %2$s × %3$s m</string>
+    <string name="options_route_reset">Usar los valores recomendados · %1$s puntos, %2$s m</string>
+    <string name="options_recovery_intro">Se guarda el progreso para continuar desde la última posición guardada si se interrumpe la reproducción. Se aplica al iniciar o restaurar una ruta por primera vez tras el cambio.</string>
+    <string name="options_recovery_precise">Más precisión</string>
+    <string name="options_recovery_balance">Equilibrio</string>
+    <string name="options_recovery_less">Menos escrituras</string>
+    <string name="options_recovery_replay">Repetir hasta %1$s</string>
+    <string name="options_recovery_interval">Intervalo personalizado (%1$s–%2$s s)</string>
+    <string name="options_recovery_saved">Se guarda cada %1$s. Cuanto menor sea el intervalo, menos se repetirá tras una interrupción.</string>
+</resources>

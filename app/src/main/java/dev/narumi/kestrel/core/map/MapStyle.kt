@@ -12,8 +12,8 @@ internal const val OSM_RASTER_STYLE_JSON = """
     }
   },
   "layers": [
-    { "id": "background", "type": "background", "paint": { "background-color": "#e5e3df" } },
-    { "id": "osm", "type": "raster", "source": "osm" }
+    { "id": "background", "type": "background", "paint": { "background-color": "#ffffff" } },
+    { "id": "osm", "type": "raster", "source": "osm", "paint": { "raster-opacity": 0.82 } }
   ]
 }
 """

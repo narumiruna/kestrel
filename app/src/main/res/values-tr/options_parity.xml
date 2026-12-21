@@ -1,0 +1,22 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="options_system_settings">Sistem ayarları</string>
+    <string name="options_route_brief">%1$s nokta · %2$s m</string>
+    <string name="options_route_fallback">Bu varsayılan değerler yalnızca son kullanılan değerler yoksa uygulanır.</string>
+    <string name="options_trip_short">Kısa</string>
+    <string name="options_trip_local">Mahalle</string>
+    <string name="options_trip_long">Uzun</string>
+    <string name="options_route_points">Nokta sayısı</string>
+    <string name="options_route_spacing">Aralık (m)</string>
+    <string name="options_route_limits">%1$s–%2$s nokta, bölüm başına %3$s–%4$s m.</string>
+    <string name="options_route_length">Tahmini toplam uzunluk</string>
+    <string name="options_route_breakdown">%1$s · %2$s bölüm × %3$s m</string>
+    <string name="options_route_reset">Önerilen değerleri kullan · %1$s nokta, %2$s m</string>
+    <string name="options_recovery_intro">Oynatma ilerlemesi kaydedilir. Kesinti olursa son kayıtlı konumdan devam edilir. Bir sonraki rota başlatma veya geri yükleme işleminde geçerli olur.</string>
+    <string name="options_recovery_precise">Daha hassas</string>
+    <string name="options_recovery_balance">Dengeli</string>
+    <string name="options_recovery_less">Daha az yazma</string>
+    <string name="options_recovery_replay">En fazla %1$s tekrar oynatılır</string>
+    <string name="options_recovery_interval">Özel aralık (%1$s–%2$s sn)</string>
+    <string name="options_recovery_saved">%1$s arayla kaydedilir. Aralık kısaldıkça kesintiden sonra tekrar oynatılan bölüm kısalır.</string>
+</resources>

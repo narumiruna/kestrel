@@ -1,0 +1,22 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="options_system_settings">Mga setting ng system</string>
+    <string name="options_route_brief">%1$s puntos · %2$s m</string>
+    <string name="options_route_fallback">Ginagamit lang ang mga default na ito kung walang huling ginamit na mga halaga.</string>
+    <string name="options_trip_short">Maikli</string>
+    <string name="options_trip_local">Kapitbahayan</string>
+    <string name="options_trip_long">Mahaba</string>
+    <string name="options_route_points">Mga waypoint</string>
+    <string name="options_route_spacing">Agwat (m)</string>
+    <string name="options_route_limits">%1$s–%2$s waypoint, %3$s–%4$s m bawat bahagi.</string>
+    <string name="options_route_length">Tinatayang kabuuang haba</string>
+    <string name="options_route_breakdown">%1$s · %2$s bahagi × %3$s m</string>
+    <string name="options_route_reset">Gamitin ang mungkahi · %1$s puntos, %2$s m</string>
+    <string name="options_recovery_intro">Sine-save ang progreso para maipagpatuloy ang pag-play mula sa huling na-save na posisyon kapag naputol ito. Ilalapat sa susunod na pagsisimula o pag-restore ng ruta.</string>
+    <string name="options_recovery_precise">Mas tumpak</string>
+    <string name="options_recovery_balance">Balanse</string>
+    <string name="options_recovery_less">Mas kaunting pagsulat</string>
+    <string name="options_recovery_replay">Uulitin ang hanggang %1$s</string>
+    <string name="options_recovery_interval">Sariling agwat (%1$s–%2$s segundo)</string>
+    <string name="options_recovery_saved">Mag-save kada %1$s. Kapag mas maikli ang agwat, mas kaunti ang uulitin pagkatapos ng pagkaantala.</string>
+</resources>

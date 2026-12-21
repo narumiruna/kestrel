@@ -1,14 +1,18 @@
 package dev.narumi.kestrel.ui.components
 
+import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.material3.ColorScheme
 import androidx.compose.material3.FilledTonalIconButton
-import androidx.compose.material3.IconButton
 import androidx.compose.material3.IconButtonDefaults
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
@@ -16,6 +20,9 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.luminance
+import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalResources
 import androidx.compose.ui.res.stringResource
@@ -25,6 +32,7 @@ import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 import dev.narumi.kestrel.R
 import dev.narumi.kestrel.core.i18n.coordinates
 import dev.narumi.kestrel.core.i18n.routeDetails
@@ -71,6 +79,7 @@ fun PlaybackStatusBar(
     onResume: () -> Unit,
     onStop: () -> Unit,
     modifier: Modifier = Modifier,
+    favoriteName: String? = null,
 ) {
     val resources = LocalResources.current
     val presentation = playbackBarPresentation(runtime) ?: return
@@ -81,12 +90,17 @@ fun PlaybackStatusBar(
             is RuntimeState.Route -> context.routeDetails(runtime.waypoints.size, runtime.speedKmh, runtime.mode)
             RuntimeState.Idle -> return
         }
+    val compact = LocalConfiguration.current.screenHeightDp < 480
     Surface(
-        modifier = modifier.fillMaxWidth().semantics { liveRegion = LiveRegionMode.Polite },
+        modifier =
+            modifier
+                .fillMaxWidth()
+                .padding(horizontal = if (compact) 8.dp else 20.dp, vertical = if (compact) 0.dp else 8.dp)
+                .semantics { liveRegion = LiveRegionMode.Polite },
         shape = MaterialTheme.shapes.medium,
         color = MaterialTheme.colorScheme.surfaceContainerLow,
     ) {
-        Column(modifier = Modifier.padding(horizontal = 8.dp, vertical = 4.dp)) {
+        Column(modifier = Modifier.padding(horizontal = 8.dp, vertical = if (compact) 0.dp else 6.dp)) {
             Row(
                 verticalAlignment = Alignment.CenterVertically,
                 horizontalArrangement = Arrangement.spacedBy(4.dp),
@@ -100,30 +114,19 @@ fun PlaybackStatusBar(
                             .padding(horizontal = 8.dp),
                     verticalArrangement = Arrangement.Center,
                 ) {
+                    PlaybackLabel(presentation)
                     Text(
-                        resources.getString(presentation.title),
+                        text =
+                            when {
+                                busy -> stringResource(R.string.applying_playback_change)
+                                favoriteName != null -> favoriteName
+                                else -> details
+                            },
                         style = MaterialTheme.typography.titleSmall,
+                        fontSize = 16.sp,
                         maxLines = 1,
                         overflow = TextOverflow.Ellipsis,
                     )
-                    Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                        Text(
-                            stringResource(if (busy) R.string.applying_playback_change else R.string.view_map),
-                            style = MaterialTheme.typography.bodySmall,
-                            color = MaterialTheme.colorScheme.primary,
-                            maxLines = 1,
-                            overflow = TextOverflow.Ellipsis,
-                        )
-                        if (!busy) {
-                            Text(
-                                details,
-                                style = MaterialTheme.typography.bodySmall,
-                                color = MaterialTheme.colorScheme.onSurfaceVariant,
-                                maxLines = 1,
-                                overflow = TextOverflow.Ellipsis,
-                            )
-                        }
-                    }
                 }
                 PlaybackActions(presentation.primaryAction, busy, onPause, onResume, onStop)
             }
@@ -140,6 +143,34 @@ fun PlaybackStatusBar(
 }
 
 @Composable
+private fun PlaybackLabel(presentation: PlaybackBarPresentation) {
+    val accent = if (presentation.primaryAction == PlaybackBarAction.Resume) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.tertiary
+    Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+        Spacer(Modifier.size(8.dp).background(accent, CircleShape))
+        Text(
+            stringResource(
+                when (presentation.primaryAction) {
+                    PlaybackBarAction.Pause -> R.string.map_parity_playing
+                    PlaybackBarAction.Resume -> R.string.map_parity_paused
+                    null -> presentation.title
+                },
+            ),
+            color = accent,
+            style = MaterialTheme.typography.labelMedium,
+            fontSize = 13.sp,
+            maxLines = 1,
+            overflow = TextOverflow.Ellipsis,
+        )
+    }
+}
+
+internal val ColorScheme.stopBackground: Color
+    get() = if (surface.luminance() > 0.5f) Color(0xFFFFEDEC) else errorContainer
+
+internal val ColorScheme.stopForeground: Color
+    get() = if (surface.luminance() > 0.5f) Color(0xFFAC2B31) else onErrorContainer
+
+@Composable
 private fun PlaybackActions(
     primaryAction: PlaybackBarAction?,
     busy: Boolean,
@@ -150,14 +181,32 @@ private fun PlaybackActions(
     val resources = LocalResources.current
     if (primaryAction != null) {
         val paused = primaryAction == PlaybackBarAction.Resume
-        FilledTonalIconButton(onClick = if (paused) onResume else onPause, enabled = !busy) {
+        FilledTonalIconButton(
+            onClick = if (paused) onResume else onPause,
+            enabled = !busy,
+            modifier = Modifier.size(48.dp),
+            colors =
+                IconButtonDefaults.filledTonalIconButtonColors(
+                    containerColor = MaterialTheme.colorScheme.surface,
+                    contentColor = MaterialTheme.colorScheme.primary,
+                ),
+        ) {
             KestrelIcon(
                 imageVector = if (paused) KestrelIcons.Play else KestrelIcons.Pause,
                 contentDescription = if (paused) resources.getString(R.string.resume) else resources.getString(R.string.pause),
             )
         }
     }
-    IconButton(onClick = onStop, enabled = !busy, colors = IconButtonDefaults.iconButtonColors(contentColor = MaterialTheme.colorScheme.error)) {
+    FilledTonalIconButton(
+        onClick = onStop,
+        enabled = !busy,
+        modifier = Modifier.size(48.dp),
+        colors =
+            IconButtonDefaults.filledTonalIconButtonColors(
+                containerColor = MaterialTheme.colorScheme.stopBackground,
+                contentColor = MaterialTheme.colorScheme.stopForeground,
+            ),
+    ) {
         KestrelIcon(KestrelIcons.Stop, contentDescription = resources.getString(R.string.stop))
     }
 }

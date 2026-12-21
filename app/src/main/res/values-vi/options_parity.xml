@@ -1,0 +1,22 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="options_system_settings">Cài đặt hệ thống</string>
+    <string name="options_route_brief">%1$s điểm · %2$s m</string>
+    <string name="options_route_fallback">Chỉ dùng các giá trị mặc định này khi chưa có giá trị dùng lần trước.</string>
+    <string name="options_trip_short">Ngắn</string>
+    <string name="options_trip_local">Khu phố</string>
+    <string name="options_trip_long">Dài</string>
+    <string name="options_route_points">Số điểm</string>
+    <string name="options_route_spacing">Khoảng cách (m)</string>
+    <string name="options_route_limits">%1$s–%2$s điểm, mỗi đoạn dài %3$s–%4$s m.</string>
+    <string name="options_route_length">Tổng độ dài ước tính</string>
+    <string name="options_route_breakdown">%1$s · %2$s đoạn × %3$s m</string>
+    <string name="options_route_reset">Dùng giá trị đề xuất · %1$s điểm, %2$s m</string>
+    <string name="options_recovery_intro">Lưu tiến trình phát để tiếp tục từ vị trí lưu gần nhất nếu bị gián đoạn. Áp dụng vào lần bắt đầu hoặc khôi phục lộ trình tiếp theo.</string>
+    <string name="options_recovery_precise">Chính xác hơn</string>
+    <string name="options_recovery_balance">Cân bằng</string>
+    <string name="options_recovery_less">Giảm số lần ghi</string>
+    <string name="options_recovery_replay">Phát lại tối đa %1$s</string>
+    <string name="options_recovery_interval">Khoảng thời gian tùy chỉnh (%1$s–%2$s giây)</string>
+    <string name="options_recovery_saved">Lưu mỗi %1$s. Khoảng thời gian càng ngắn thì phần phát lại sau khi gián đoạn càng ít.</string>
+</resources>

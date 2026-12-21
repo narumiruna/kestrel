@@ -11,6 +11,7 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalInspectionMode
 import androidx.compose.ui.semantics.SemanticsActions
 import androidx.compose.ui.semantics.SemanticsProperties
@@ -30,9 +31,11 @@ import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performImeAction
+import androidx.compose.ui.test.performScrollTo
 import androidx.compose.ui.test.performScrollToNode
 import androidx.compose.ui.test.performTextInput
 import androidx.compose.ui.test.performTextReplacement
+import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.dp
 import dev.narumi.kestrel.R
 import dev.narumi.kestrel.core.data.FavoritesSortMode
@@ -40,9 +43,7 @@ import dev.narumi.kestrel.core.data.StartupPreference
 import dev.narumi.kestrel.core.i18n.appString
 import dev.narumi.kestrel.core.i18n.appTestContext
 import dev.narumi.kestrel.core.i18n.displayNumber
-import dev.narumi.kestrel.core.i18n.distance
 import dev.narumi.kestrel.core.i18n.setAppContent
-import dev.narumi.kestrel.core.i18n.waypointCount
 import dev.narumi.kestrel.core.library.LibraryItem
 import dev.narumi.kestrel.core.library.LibraryItemKind
 import dev.narumi.kestrel.core.library.LibraryItemWithContent
@@ -81,7 +82,8 @@ class FavoritesPreviewInteractionTest {
         composeRule.onNodeWithContentDescription(appString(R.string.clear_search)).performClick()
         composeRule.runOnIdle { assertEquals("", query) }
         composeRule.onNode(textField).assertIsDisplayed()
-        composeRule.onNodeWithContentDescription(appString(R.string.favorites_close_search)).performClick()
+        composeRule.onNodeWithText(appString(R.string.nav_favorites)).assertIsDisplayed()
+        composeRule.onNodeWithText(appString(R.string.favorites_search_done)).assertHeightIsAtLeast(48.dp).performClick()
         composeRule.onNode(textField).assertDoesNotExist()
         composeRule.onNodeWithText(appString(R.string.filter_routes)).performClick().assertIsSelected()
     }
@@ -106,12 +108,45 @@ class FavoritesPreviewInteractionTest {
                 )
             }
         }
-        composeRule.onNodeWithText(appString(R.string.sort_1_s, appString(R.string.sort_manual))).performClick()
-        composeRule.onNodeWithText(appString(R.string.sort_manual)).performClick()
+        val sort = composeRule.onNodeWithContentDescription(appString(R.string.sort_1_s, appString(R.string.sort_manual)))
+        sort.performClick()
+        val selected = SemanticsMatcher.expectValue(SemanticsProperties.StateDescription, appString(R.string.selected))
+        composeRule.onNode(hasText(appString(R.string.sort_manual)) and selected).performClick()
         composeRule.runOnIdle { assertEquals(emptyList<FavoritesSortMode.Mode>(), changes) }
-        composeRule.onNodeWithText(appString(R.string.sort_1_s, appString(R.string.sort_manual))).performClick()
+        sort.performClick()
         composeRule.onNodeWithText(appString(R.string.sort_recent)).performClick()
         composeRule.runOnIdle { assertEquals(listOf(FavoritesSortMode.Mode.Recent), changes) }
+    }
+
+    @Test
+    fun largeTypeOnAShortNarrowScreenKeepsFiltersSortAndSearchReachable() {
+        composeRule.setAppContent {
+            val density = LocalDensity.current
+            CompositionLocalProvider(LocalDensity provides Density(density.density, fontScale = 2f)) {
+                MaterialTheme {
+                    Box(Modifier.width(320.dp).height(240.dp)) {
+                        TestFavoritesContent()
+                    }
+                }
+            }
+        }
+        listOf(R.string.filter_all, R.string.favorites_filter_places, R.string.filter_routes).forEach { label ->
+            composeRule
+                .onNodeWithText(appString(label))
+                .performScrollTo()
+                .assertIsDisplayed()
+                .assertHeightIsAtLeast(48.dp)
+                .assertWidthIsAtLeast(48.dp)
+        }
+        composeRule.onNodeWithContentDescription(appString(R.string.sort_1_s, appString(R.string.sort_manual))).performScrollTo().performClick()
+        composeRule.onNodeWithText(appString(R.string.sort_recent)).performClick()
+        composeRule.onNodeWithContentDescription(appString(R.string.search_favorites)).performScrollTo().performClick()
+        composeRule.onNode(textField).assertIsFocused().performTextInput("Taipei")
+        composeRule.onNode(textField).performImeAction()
+        composeRule.onNodeWithContentDescription(appString(R.string.favorites_close_search)).performScrollTo().performClick()
+        composeRule.onNode(textField).assertDoesNotExist()
+        composeRule.onNode(hasScrollAction()).performScrollToNode(hasText("Taipei 101"))
+        composeRule.onNodeWithText("Taipei 101").assertIsDisplayed()
     }
 
     @Test
@@ -164,9 +199,9 @@ class FavoritesPreviewInteractionTest {
     fun routesThenRecentThenSearchShowsCountAndClosingSearchClearsOnlyTheQuery() {
         val library = showLibrary()
         composeRule.onNodeWithText(appString(R.string.filter_routes)).performClick().assertIsSelected()
-        composeRule.onNodeWithText(appString(R.string.sort_1_s, appString(R.string.sort_manual))).performClick()
+        composeRule.onNodeWithContentDescription(appString(R.string.sort_1_s, appString(R.string.sort_manual))).performClick()
         composeRule.onNodeWithText(appString(R.string.sort_recent)).performClick()
-        composeRule.onNodeWithText(appString(R.string.sort_1_s, appString(R.string.sort_recent))).assertIsDisplayed()
+        composeRule.onNodeWithContentDescription(appString(R.string.sort_1_s, appString(R.string.sort_recent))).assertIsDisplayed()
         composeRule.onNodeWithContentDescription(appString(R.string.search_favorites)).performClick()
         composeRule.onNode(textField).assertIsFocused().performTextInput("信義")
         composeRule.onNode(textField).performImeAction()
@@ -177,7 +212,8 @@ class FavoritesPreviewInteractionTest {
                 appTestContext.displayNumber(1, 0),
                 appTestContext.displayNumber(4, 0),
             )
-        composeRule.onNodeWithText(results).assertIsDisplayed()
+        composeRule.onNodeWithContentDescription(results).assertIsDisplayed()
+        composeRule.onNodeWithText(appTestContext.displayNumber(1, 0), useUnmergedTree = true).assertIsDisplayed()
         composeRule.onNodeWithText("Harbor").assertDoesNotExist()
         composeRule.onNodeWithContentDescription(appString(R.string.favorites_close_search)).performClick()
         composeRule.onNode(textField).assertDoesNotExist()
@@ -231,7 +267,7 @@ class FavoritesPreviewInteractionTest {
     @Test
     fun manualMovesUseUnfilteredIndicesAndRenameWaitsForConfirmation() {
         val library = showLibrary()
-        composeRule.onNodeWithText(appString(R.string.filter_points)).performClick()
+        composeRule.onNodeWithText(appString(R.string.favorites_filter_places)).performClick()
         more(pointSummary)
         composeRule.onNodeWithText(appString(R.string.move_up)).assertDoesNotExist()
         composeRule.onNodeWithText(appString(R.string.move_down)).performClick()
@@ -312,9 +348,15 @@ class FavoritesPreviewInteractionTest {
 
     private val textField = SemanticsMatcher.keyIsDefined(SemanticsActions.SetText)
     private val pointSummary: String
-        get() = appString(R.string.point_summary, "25.00000, 121.00000")
+        get() = appString(R.string.favorites_place_summary, "25.00000, 121.00000")
     private val routeSummary: String
-        get() = appString(R.string.route_details, appString(R.string.route), appTestContext.waypointCount(2), appTestContext.distance(111.195))
+        get() =
+            appString(
+                R.string.route_details,
+                appString(R.string.route),
+                appString(R.string.display_meters, appTestContext.displayNumber(111, 0)),
+                appTestContext.resources.getQuantityString(R.plurals.favorites_route_points, 2, appTestContext.displayNumber(2, 0)),
+            )
 
     @Test
     fun pointCanBeSavedDirectlyAndSecondaryActionsStayInOverflow() {

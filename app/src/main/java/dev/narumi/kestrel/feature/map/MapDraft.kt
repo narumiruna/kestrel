@@ -8,6 +8,7 @@ internal data class MapDraft(
     val waypoints: List<LatLng>,
     val speedKmh: Double,
     val routeMode: MovementEngine.Mode,
+    val favoriteId: String? = null,
 ) : java.io.Serializable {
     // Compare with the live service and editable draft again at click time, not just at composition.
     fun canStart(

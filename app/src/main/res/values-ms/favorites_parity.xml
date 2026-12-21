@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="favorites_filter_places">Tempat</string>
+    <string name="favorites_place_summary">Tempat · %1$s</string>
+    <string name="favorites_search_done">Selesai</string>
+    <plurals name="favorites_route_points">
+        <item quantity="other">%1$s titik</item>
+    </plurals>
+</resources>

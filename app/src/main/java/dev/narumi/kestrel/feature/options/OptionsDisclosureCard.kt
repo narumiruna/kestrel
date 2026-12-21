@@ -1,17 +1,17 @@
 package dev.narumi.kestrel.feature.options
 
+import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
-import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.verticalScroll
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.ExperimentalMaterial3Api
-import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.material3.SheetValue
@@ -28,15 +28,15 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
-import androidx.compose.ui.semantics.heading
-import androidx.compose.ui.semantics.paneTitle
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.stateDescription
+import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
-import dev.narumi.kestrel.R
+import androidx.compose.ui.unit.sp
 import dev.narumi.kestrel.ui.components.KestrelIcon
 import dev.narumi.kestrel.ui.components.KestrelIcons
 
@@ -50,7 +50,27 @@ internal fun OptionsDisclosureCard(
     icon: ImageVector = KestrelIcons.SettingsOutlined,
     enabled: Boolean = true,
     dismissible: Boolean = true,
+    warning: Boolean = false,
     content: @Composable () -> Unit,
+) {
+    OptionsPanel(title, subtitle, summary, expanded, onExpandedChange, icon, enabled, dismissible, warning) {
+        Body(content = content)
+    }
+}
+
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+internal fun OptionsPanel(
+    title: String,
+    subtitle: String,
+    summary: String,
+    expanded: Boolean,
+    onExpandedChange: (Boolean) -> Unit,
+    icon: ImageVector,
+    enabled: Boolean,
+    dismissible: Boolean,
+    warning: Boolean = false,
+    editor: @Composable OptionsSheetScope.() -> Unit,
 ) {
     val rowFocus = remember { FocusRequester() }
     var wasExpanded by remember { mutableStateOf(expanded) }
@@ -59,78 +79,77 @@ internal fun OptionsDisclosureCard(
         wasExpanded = expanded
     }
     val disclosureDescription = stringResource(optionsDisclosureStateDescription(expanded))
-    Row(
+    OptionsRow(
+        title = title,
+        summary = summary,
+        icon = icon,
+        warning = warning,
         modifier =
             Modifier
                 .fillMaxWidth()
-                .heightIn(min = 64.dp)
+                .heightIn(min = 76.dp)
                 .focusRequester(rowFocus)
                 .semantics { stateDescription = disclosureDescription }
-                .clickable(enabled = enabled, role = Role.Button) { onExpandedChange(true) }
-                .padding(horizontal = 16.dp, vertical = 10.dp),
-        horizontalArrangement = Arrangement.spacedBy(16.dp),
+                .clickable(enabled = enabled, role = Role.Button) { onExpandedChange(true) },
+    )
+    if (expanded) {
+        val canDismiss by rememberUpdatedState(dismissible)
+        ModalBottomSheet(
+            onDismissRequest = { if (canDismiss) onExpandedChange(false) },
+            sheetState =
+                rememberBottomSheetState(
+                    initialValue = SheetValue.Hidden,
+                    enabledValues = setOf(SheetValue.Hidden, SheetValue.Expanded),
+                    confirmValueChange = { it != SheetValue.Hidden || canDismiss },
+                ),
+            shape = RoundedCornerShape(topStart = 28.dp, topEnd = 28.dp),
+            dragHandle = null,
+            containerColor = MaterialTheme.colorScheme.surface,
+            contentColor = MaterialTheme.colorScheme.onSurface,
+            scrimColor = Color(0x5909162F),
+        ) {
+            OptionsSheetContent(title, subtitle, dismissible, onDismiss = { onExpandedChange(false) }, content = editor)
+        }
+    }
+}
+
+@Composable
+private fun OptionsRow(
+    title: String,
+    summary: String,
+    icon: ImageVector,
+    warning: Boolean,
+    modifier: Modifier = Modifier,
+) {
+    val colors = MaterialTheme.colorScheme
+    Row(
+        modifier = modifier.padding(vertical = 11.dp),
+        horizontalArrangement = Arrangement.spacedBy(12.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
-        KestrelIcon(imageVector = icon, contentDescription = null, tint = MaterialTheme.colorScheme.primary)
-        Column(modifier = Modifier.weight(1f)) {
-            Text(title, style = MaterialTheme.typography.titleSmall)
-            Text(summary, style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
+        Box(
+            modifier = Modifier.size(42.dp).background(colors.surfaceContainerLow, RoundedCornerShape(15.dp)),
+            contentAlignment = Alignment.Center,
+        ) {
+            KestrelIcon(icon, contentDescription = null, tint = colors.optionsBlue, size = 22.dp)
         }
-    }
-    if (expanded) {
-        OptionsSheet(title, subtitle, dismissible, onDismiss = { onExpandedChange(false) }, content = content)
-    }
-}
-
-@OptIn(ExperimentalMaterial3Api::class)
-@Composable
-private fun OptionsSheet(
-    title: String,
-    subtitle: String,
-    dismissible: Boolean,
-    onDismiss: () -> Unit,
-    content: @Composable () -> Unit,
-) {
-    val canDismiss by rememberUpdatedState(dismissible)
-    ModalBottomSheet(
-        onDismissRequest = { if (canDismiss) onDismiss() },
-        sheetState =
-            rememberBottomSheetState(
-                initialValue = SheetValue.Hidden,
-                enabledValues = setOf(SheetValue.Hidden, SheetValue.Expanded),
-                confirmValueChange = { it != SheetValue.Hidden || canDismiss },
-            ),
-    ) {
-        OptionsSheetContent(title, subtitle, dismissible, onDismiss, content)
-    }
-}
-
-@Composable
-internal fun OptionsSheetContent(
-    title: String,
-    subtitle: String,
-    dismissible: Boolean,
-    onDismiss: () -> Unit,
-    content: @Composable () -> Unit,
-) {
-    Column(
-        modifier =
-            Modifier
-                .fillMaxWidth()
-                .semantics { paneTitle = title }
-                .imePadding()
-                .verticalScroll(rememberScrollState())
-                .padding(horizontal = 16.dp)
-                .padding(bottom = 24.dp),
-        verticalArrangement = Arrangement.spacedBy(12.dp),
-    ) {
-        Row(verticalAlignment = Alignment.CenterVertically) {
-            Text(title, style = MaterialTheme.typography.titleLarge, modifier = Modifier.weight(1f).semantics { heading() })
-            IconButton(onClick = onDismiss, enabled = dismissible) {
-                KestrelIcon(KestrelIcons.Dismiss, contentDescription = stringResource(R.string.options_dismiss))
-            }
+        Column(modifier = Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+            Text(
+                title,
+                style = MaterialTheme.typography.titleSmall,
+                fontSize = 17.sp,
+                lineHeight = 22.sp,
+                fontWeight = FontWeight.SemiBold,
+                color = colors.onSurface,
+            )
+            Text(
+                summary,
+                style = MaterialTheme.typography.bodyMedium,
+                fontSize = 15.sp,
+                fontWeight = FontWeight.Normal,
+                color = if (warning) colors.error else colors.onSurfaceVariant,
+            )
         }
-        Text(subtitle, style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
-        content()
+        KestrelIcon(OptionsIcons.Chevron, contentDescription = null, tint = colors.onSurfaceVariant, size = 18.dp)
     }
 }

@@ -1,0 +1,22 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="options_system_settings">การตั้งค่าระบบ</string>
+    <string name="options_route_brief">%1$s จุด · %2$s ม.</string>
+    <string name="options_route_fallback">ใช้ค่าเริ่มต้นเหล่านี้เมื่อไม่มีค่าที่ใช้ครั้งล่าสุดเท่านั้น</string>
+    <string name="options_trip_short">ระยะสั้น</string>
+    <string name="options_trip_local">ย่านใกล้เคียง</string>
+    <string name="options_trip_long">ระยะไกล</string>
+    <string name="options_route_points">จำนวนจุด</string>
+    <string name="options_route_spacing">ระยะห่าง (ม.)</string>
+    <string name="options_route_limits">%1$s–%2$s จุด ช่วงละ %3$s–%4$s เมตร</string>
+    <string name="options_route_length">ระยะทางรวมโดยประมาณ</string>
+    <string name="options_route_breakdown">%1$s · %2$s ช่วง × %3$s เมตร</string>
+    <string name="options_route_reset">ใช้ค่าที่แนะนำ · %1$s จุด %2$s เมตร</string>
+    <string name="options_recovery_intro">บันทึกความคืบหน้าเพื่อเล่นต่อจากตำแหน่งที่บันทึกล่าสุดหากการเล่นหยุดชะงัก มีผลเมื่อเริ่มหรือกู้คืนเส้นทางครั้งถัดไป</string>
+    <string name="options_recovery_precise">แม่นยำยิ่งขึ้น</string>
+    <string name="options_recovery_balance">สมดุล</string>
+    <string name="options_recovery_less">ลดการเขียนข้อมูล</string>
+    <string name="options_recovery_replay">เล่นซ้ำไม่เกิน %1$s</string>
+    <string name="options_recovery_interval">กำหนดช่วงเวลาเอง (%1$s–%2$s วินาที)</string>
+    <string name="options_recovery_saved">บันทึกทุก %1$s ยิ่งช่วงเวลาสั้น ส่วนที่เล่นซ้ำหลังหยุดชะงักก็ยิ่งน้อยลง</string>
+</resources>

@@ -9,6 +9,7 @@ val KestrelBlue30 = Color(0xFF004A8C)
 val KestrelBlue40 = Color(0xFF2359D2)
 val KestrelBlue80 = Color(0xFFADC9FF)
 val KestrelBlue90 = Color(0xFFDEEAFF)
+internal val MapTrace = Color(0xFF1261F3)
 
 // Neutral text and a sky-blue selection tint for navigation.
 val Slate10 = Color(0xFF111820)

@@ -1,6 +1,6 @@
 package dev.narumi.kestrel.feature.map
 
-import androidx.compose.foundation.BorderStroke
+import androidx.compose.foundation.background
 import androidx.compose.foundation.focusable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -9,7 +9,9 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
-import androidx.compose.material3.Button
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.IconButton
@@ -25,104 +27,134 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalResources
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.LiveRegionMode
 import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 import dev.narumi.kestrel.R
 import dev.narumi.kestrel.ui.components.KestrelActionRow
 import dev.narumi.kestrel.ui.components.KestrelCard
 import dev.narumi.kestrel.ui.components.KestrelIcon
 import dev.narumi.kestrel.ui.components.KestrelIcons
+import dev.narumi.kestrel.ui.components.KestrelMark
 import dev.narumi.kestrel.ui.components.onKeyboardActivate
+import dev.narumi.kestrel.ui.theme.KestrelBlue40
 
 @Composable
 internal fun MapTargetSearchBar(
     onClick: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
-    val resources = LocalResources.current
     Surface(
         onClick = onClick,
         modifier = modifier.fillMaxWidth(),
-        shape = MaterialTheme.shapes.large,
+        shape = RoundedCornerShape(34.dp),
         color = MaterialTheme.colorScheme.surface,
-        border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant),
-        shadowElevation = 3.dp,
+        contentColor = MaterialTheme.colorScheme.onSurfaceVariant,
+        shadowElevation = 5.dp,
     ) {
         Row(
-            modifier = Modifier.heightIn(min = 56.dp).padding(horizontal = 20.dp, vertical = 12.dp),
+            modifier = Modifier.heightIn(min = 57.dp).padding(start = 19.dp, end = 14.dp, top = 8.dp, bottom = 8.dp),
             horizontalArrangement = Arrangement.spacedBy(12.dp),
             verticalAlignment = Alignment.CenterVertically,
         ) {
-            KestrelIcon(
-                imageVector = KestrelIcons.Search,
-                contentDescription = null,
-                tint = MaterialTheme.colorScheme.primary,
+            KestrelIcon(KestrelIcons.Search, contentDescription = null, size = 22.dp)
+            Text(
+                text = stringResource(R.string.map_parity_search),
+                modifier = Modifier.weight(1f),
+                style = MaterialTheme.typography.bodyLarge,
+                lineHeight = 20.sp,
+                fontWeight = FontWeight.Medium,
             )
-            Text(resources.getString(R.string.choose_target), style = MaterialTheme.typography.titleSmall)
+            Box(
+                modifier = Modifier.size(35.dp).background(KestrelBlue40, CircleShape),
+                contentAlignment = Alignment.Center,
+            ) {
+                KestrelMark(modifier = Modifier.size(26.dp), tint = Color.White)
+            }
         }
     }
 }
 
 @Composable
 internal fun MapHintPill(modifier: Modifier = Modifier) {
-    val resources = LocalResources.current
-    Surface(
+    Text(
+        text = stringResource(R.string.map_parity_pick_hint),
         modifier = modifier,
-        shape = MaterialTheme.shapes.medium,
-        color = MaterialTheme.colorScheme.surface.copy(alpha = 0.96f),
-        contentColor = MaterialTheme.colorScheme.onSurfaceVariant,
-        shadowElevation = 1.dp,
-    ) {
-        Text(
-            text = resources.getString(R.string.tap_to_preview_hold_for_actions),
-            modifier = Modifier.padding(horizontal = 12.dp, vertical = 8.dp),
-            style = MaterialTheme.typography.labelMedium,
-        )
-    }
+        style = MaterialTheme.typography.bodyMedium,
+        fontSize = 15.sp,
+        lineHeight = 22.5.sp,
+        letterSpacing = 0.075.sp,
+        color = MaterialTheme.colorScheme.onSurfaceVariant,
+    )
 }
 
 @Composable
 internal fun ReplacementPreviewCard(
     currentSummary: String,
-    previewSummary: String,
+    previewSummary: String? = null,
     applying: Boolean,
     onReplace: () -> Unit,
-    onUndoLast: () -> Unit,
+    onUndoLast: (() -> Unit)?,
     onCancelPreview: () -> Unit,
     ready: Boolean = true,
+    currentStatus: String = stringResource(R.string.map_current),
+    replaceLabel: String = stringResource(R.string.replace_current_mock),
+    currentActions: @Composable () -> Unit = {},
+    currentSettings: @Composable () -> Unit = {},
+    previewContent: @Composable () -> Unit = {},
 ) {
-    Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
-        Text(
-            text = stringResource(R.string.current_1_s, currentSummary),
-            style = MaterialTheme.typography.bodySmall,
-            color = MaterialTheme.colorScheme.onSurfaceVariant,
-        )
-        Text(
-            text = stringResource(R.string.new_1_s, previewSummary),
-            style = MaterialTheme.typography.titleSmall,
-        )
-        Button(
-            onClick = onReplace,
-            enabled = ready && !applying,
+    Column {
+        Column(
             modifier =
                 Modifier
                     .fillMaxWidth()
-                    .heightIn(min = 48.dp)
-                    .then(if (ready && !applying) Modifier.onKeyboardActivate(onReplace).focusable() else Modifier),
+                    .padding(top = 3.dp, bottom = 10.dp)
+                    .background(MaterialTheme.colorScheme.surfaceContainerLow, RoundedCornerShape(18.dp))
+                    .padding(horizontal = 12.dp, vertical = 9.dp),
         ) {
-            Text(stringResource(if (applying) R.string.replacing else R.string.replace_current_mock))
-        }
-        KestrelActionRow {
-            TextButton(onClick = onCancelPreview, enabled = !applying, modifier = Modifier.heightIn(min = 48.dp)) {
-                Text(stringResource(R.string.cancel_preview))
+            Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                Column(modifier = Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(3.dp)) {
+                    Text(currentStatus, style = MaterialTheme.typography.labelMedium, fontSize = 13.sp, color = MaterialTheme.colorScheme.primary)
+                    Text(currentSummary, style = MaterialTheme.typography.titleSmall, fontSize = 16.sp)
+                }
+                currentActions()
             }
+            currentSettings()
+        }
+        previewSummary?.let { Text(stringResource(R.string.new_1_s, it), style = MaterialTheme.typography.titleMedium) }
+        previewContent()
+        if (onUndoLast != null) {
             TextButton(onClick = onUndoLast, enabled = !applying, modifier = Modifier.heightIn(min = 48.dp)) {
                 Text(stringResource(R.string.undo_last_waypoint))
             }
+        }
+        Row(
+            modifier = Modifier.fillMaxWidth().padding(top = 12.dp),
+            horizontalArrangement = Arrangement.spacedBy(10.dp),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            MapActionButton(
+                text = stringResource(R.string.cancel_preview),
+                onClick = onCancelPreview,
+                enabled = !applying,
+                modifier = Modifier.weight(0.64f),
+                secondary = true,
+            )
+            MapActionButton(
+                text = if (applying) stringResource(R.string.replacing) else replaceLabel,
+                onClick = onReplace,
+                enabled = ready && !applying,
+                modifier =
+                    Modifier
+                        .weight(1f)
+                        .then(if (ready && !applying) Modifier.onKeyboardActivate(onReplace).focusable() else Modifier),
+            )
         }
     }
 }

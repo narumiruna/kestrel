@@ -80,12 +80,12 @@ class LocaleLayoutTest {
     ) {
         // Start on Map: Settings and Favorites also use their navigation label as a screen header.
         navigate(R.string.nav_map)
-        rule.onNodeWithText(text(R.string.choose_target)).assertIsDisplayed()
-        val generateButton = rule.onNode(hasText(text(R.string.generate_random_route)) and hasClickAction()).assertIsDisplayed()
+        rule.onNodeWithText(text(R.string.map_parity_search)).assertIsDisplayed()
+        val chooseButton = rule.onNode(hasText(text(R.string.map_parity_choose)) and hasClickAction()).assertIsDisplayed()
         val navigationTop = rule.onNode(navigationLabel(R.string.nav_map)).getUnclippedBoundsInRoot().top
         assertTrue(
             "The complete primary action must stay above bottom navigation: ${choice.tag}",
-            generateButton.getUnclippedBoundsInRoot().bottom <= navigationTop + 0.5.dp,
+            chooseButton.getUnclippedBoundsInRoot().bottom <= navigationTop + 0.5.dp,
         )
         rule
             .onNode(
@@ -105,7 +105,7 @@ class LocaleLayoutTest {
         rule.onNodeWithText(text(R.string.settings_map_startup)).assertIsDisplayed()
         screenshot(directory, choice.tag, "settings", fontScale)
         rule.onNodeWithText(text(R.string.options_language)).performScrollTo().assertIsDisplayed()
-        rule.onNodeWithText(choice.label).assertIsDisplayed()
+        rule.onNodeWithText(choice.nativeName).assertIsDisplayed()
         rule.onNodeWithText(text(R.string.settings_map_startup)).performScrollTo()
     }
 

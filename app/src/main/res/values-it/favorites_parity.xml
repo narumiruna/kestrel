@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="favorites_filter_places">Luoghi</string>
+    <string name="favorites_place_summary">Luogo · %1$s</string>
+    <string name="favorites_search_done">Fine</string>
+    <plurals name="favorites_route_points">
+        <item quantity="one">%1$s punto</item>
+        <item quantity="many">%1$s punti</item>
+        <item quantity="other">%1$s punti</item>
+    </plurals>
+</resources>

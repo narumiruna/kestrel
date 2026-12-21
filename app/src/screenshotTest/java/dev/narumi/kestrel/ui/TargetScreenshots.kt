@@ -10,7 +10,6 @@ import dev.narumi.kestrel.core.location.RuntimeState
 import dev.narumi.kestrel.feature.map.ComparisonContent
 import dev.narumi.kestrel.feature.map.MapDraft
 import dev.narumi.kestrel.feature.map.MapTargetContent
-import dev.narumi.kestrel.ui.theme.KestrelTheme
 
 @PreviewTest
 @Preview(name = "Point replacing paused route", widthDp = 360, heightDp = 760)
@@ -18,7 +17,7 @@ import dev.narumi.kestrel.ui.theme.KestrelTheme
 @Preview(name = "Compare landscape", widthDp = 412, heightDp = 320, uiMode = Configuration.UI_MODE_NIGHT_YES)
 @Composable
 fun ComparisonScreenshot() {
-    KestrelTheme {
+    ScreenshotTheme {
         ComparisonContent(
             current =
                 RuntimeState.Route(
@@ -37,7 +36,7 @@ fun ComparisonScreenshot() {
 @Preview(name = "Choose a target", widthDp = 360, heightDp = 640)
 @Composable
 fun ChooseTargetScreenshot() {
-    KestrelTheme {
+    ScreenshotTheme {
         MapTargetContent(layoutPreviewItems, false, {}, {}, {})
     }
 }

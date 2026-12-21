@@ -3,6 +3,7 @@ package dev.narumi.kestrel.core.i18n
 import android.view.View
 import android.view.ViewGroup
 import androidx.compose.ui.test.junit4.createAndroidComposeRule
+import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performTextInput
@@ -70,9 +71,9 @@ class MapCameraRestorationTest {
         try {
             select("en")
             var native = awaitMap()
-            click(R.string.choose_target)
+            click(R.string.map_parity_search)
             click(R.string.coordinates)
-            rule.onNodeWithText(text(R.string.coordinates_or_maps_url)).performTextInput("25.5, 121.25")
+            rule.onNodeWithContentDescription(text(R.string.coordinates_or_maps_url)).performTextInput("25.5, 121.25")
             click(R.string.preview_on_map)
             assertPreview()
             awaitCamera(native, CameraSnapshot(25.5, 121.25, 15.0))
@@ -119,7 +120,7 @@ class MapCameraRestorationTest {
 
     private fun click(resourceId: Int) = rule.onNodeWithText(text(resourceId)).performClick()
 
-    private fun assertPreview() = rule.onNodeWithText(text(R.string.point_preview)).assertExists()
+    private fun assertPreview() = rule.onNodeWithText(text(R.string.map_parity_point_preview)).assertExists()
 
     private fun select(tag: String) {
         val previous = rule.activity

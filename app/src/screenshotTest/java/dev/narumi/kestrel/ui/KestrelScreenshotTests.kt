@@ -67,7 +67,7 @@ fun MapSheetScreenshot() {
     ScreenshotTheme {
         MapSheet(
             runtime = RuntimeState.Idle,
-            draft = MapDraft(List(2) { LatLng(25.0, 121.0 + it * 0.01) }, 20.0, MovementEngine.Mode.Once),
+            draft = MapDraft(emptyList(), 20.0, MovementEngine.Mode.Once),
             ready = true,
             operationPending = false,
             feedbackMessage = null,
@@ -394,7 +394,7 @@ fun SavePointPreviewScreenshot() {
 }
 
 @Composable
-private fun ScreenshotTheme(content: @Composable () -> Unit) {
+internal fun ScreenshotTheme(content: @Composable () -> Unit) {
     KestrelTheme {
         Surface(color = MaterialTheme.colorScheme.background, content = content)
     }

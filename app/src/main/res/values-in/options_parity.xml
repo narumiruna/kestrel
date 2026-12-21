@@ -1,0 +1,22 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="options_system_settings">Setelan sistem</string>
+    <string name="options_route_brief">%1$s titik · %2$s m</string>
+    <string name="options_route_fallback">Nilai bawaan ini hanya digunakan jika tidak ada nilai yang terakhir dipakai.</string>
+    <string name="options_trip_short">Pendek</string>
+    <string name="options_trip_local">Sekitar</string>
+    <string name="options_trip_long">Panjang</string>
+    <string name="options_route_points">Jumlah titik</string>
+    <string name="options_route_spacing">Jarak (m)</string>
+    <string name="options_route_limits">%1$s–%2$s titik, %3$s–%4$s m per segmen.</string>
+    <string name="options_route_length">Perkiraan panjang total</string>
+    <string name="options_route_breakdown">%1$s · %2$s segmen × %3$s m</string>
+    <string name="options_route_reset">Gunakan saran · %1$s titik, %2$s m</string>
+    <string name="options_recovery_intro">Progres pemutaran disimpan agar dapat dilanjutkan dari posisi terakhir yang disimpan jika terhenti. Berlaku saat rute dimulai atau dipulihkan berikutnya.</string>
+    <string name="options_recovery_precise">Lebih akurat</string>
+    <string name="options_recovery_balance">Seimbang</string>
+    <string name="options_recovery_less">Lebih jarang menyimpan</string>
+    <string name="options_recovery_replay">Putar ulang hingga %1$s</string>
+    <string name="options_recovery_interval">Interval khusus (%1$s–%2$s detik)</string>
+    <string name="options_recovery_saved">Simpan tiap %1$s. Makin singkat interval, makin sedikit bagian yang diputar ulang setelah gangguan.</string>
+</resources>

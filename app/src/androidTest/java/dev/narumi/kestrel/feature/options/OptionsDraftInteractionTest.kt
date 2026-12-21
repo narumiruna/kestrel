@@ -12,11 +12,13 @@ import androidx.compose.ui.test.SemanticsMatcher
 import androidx.compose.ui.test.assert
 import androidx.compose.ui.test.assertCountEquals
 import androidx.compose.ui.test.assertHeightIsAtLeast
+import androidx.compose.ui.test.assertIsEnabled
 import androidx.compose.ui.test.assertIsNotEnabled
 import androidx.compose.ui.test.assertIsNotSelected
 import androidx.compose.ui.test.assertIsSelected
 import androidx.compose.ui.test.junit4.v2.createComposeRule
 import androidx.compose.ui.test.onAllNodesWithText
+import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollTo
@@ -75,17 +77,20 @@ class OptionsDraftInteractionTest {
         }
 
         rule.onNodeWithText(seconds(5)).assertHeightIsAtLeast(48.dp).performClick()
-        rule.onNodeWithText(seconds(1)).performScrollTo().performClick()
-        rule.onNodeWithText(appString(R.string.options_decrease_second)).assertIsNotEnabled()
+        rule
+            .onNodeWithText(appString(R.string.options_recovery_replay, seconds(1)))
+            .assertHeightIsAtLeast(48.dp)
+            .performScrollTo()
+            .performClick()
         rule.runOnIdle { visible = false }
         rule.waitForIdle()
         rule.runOnIdle { visible = true }
-        rule.onNodeWithText(appString(R.string.options_selected_value, seconds(1))).assertIsSelected()
+        rule.onNodeWithText(appString(R.string.options_recovery_precise)).assertIsSelected()
         tap(R.string.options_cancel)
         rule.onNodeWithText(seconds(5)).performClick()
-        rule.onNodeWithText(appString(R.string.options_selected_value, seconds(5))).assertIsSelected()
+        rule.onNodeWithText(appString(R.string.options_recovery_balance)).assertIsSelected()
         rule.runOnIdle { assertTrue(writes.isEmpty()) }
-        rule.onNodeWithText(seconds(1)).performScrollTo().performClick()
+        tap(R.string.options_recovery_precise)
         tap(R.string.options_save_changes)
         rule.onNodeWithText(failure).assert(SemanticsMatcher.expectValue(SemanticsProperties.LiveRegion, LiveRegionMode.Assertive))
         rule.runOnIdle { assertEquals(5, saved.progressWriteIntervalSeconds) }
@@ -93,6 +98,47 @@ class OptionsDraftInteractionTest {
         rule.onNodeWithText(seconds(1)).assertExists()
         rule.onNodeWithText(failure).assertDoesNotExist()
         rule.runOnIdle { assertEquals(listOf(1, 1), writes) }
+    }
+
+    @Test
+    fun customIntervalRequiresAValidDraftAndDismissDoesNotSave() {
+        val writes = mutableListOf<Int>()
+        rule.setAppContent {
+            var expanded by remember { mutableStateOf(false) }
+            MockPlaybackSettingsCard(
+                settings = MockPlaybackSettings(),
+                expanded = expanded,
+                onExpandedChange = { expanded = it },
+                saving = false,
+                error = null,
+                onSave = { seconds, success ->
+                    writes += seconds
+                    success()
+                },
+            )
+        }
+        rule.onNodeWithText(seconds(5)).performClick()
+        val field = rule.onNodeWithText(appString(R.string.options_recovery_interval, number(1), number(60)))
+        val save = rule.onNodeWithText(appString(R.string.options_save_changes))
+        field.performScrollTo()
+        for (invalid in listOf("", "0", "61", "1.5")) {
+            field.performTextReplacement(invalid)
+            save.assertIsNotEnabled()
+            rule.onNodeWithText(appString(R.string.options_recovery_balance)).assertIsNotSelected()
+        }
+        tap(R.string.options_recovery_less)
+        rule.onNodeWithText("15").assertExists()
+        save.assertIsEnabled()
+        field.performScrollTo().performTextReplacement("12")
+        rule.onNodeWithText(appString(R.string.options_recovery_saved, seconds(12))).assertExists()
+        rule.onNodeWithText(appString(R.string.options_recovery_less)).assertIsNotSelected()
+        rule.onNodeWithContentDescription(appString(R.string.options_dismiss)).performClick()
+        rule.onNodeWithText(seconds(5)).performClick()
+        rule.onNodeWithText("5").assertExists()
+        rule.runOnIdle { assertTrue(writes.isEmpty()) }
+        field.performScrollTo().performTextReplacement("60")
+        tap(R.string.options_save_changes)
+        rule.runOnIdle { assertEquals(listOf(60), writes) }
     }
 
     @Test
@@ -118,22 +164,32 @@ class OptionsDraftInteractionTest {
                 },
             )
         }
-        rule.onNodeWithText(appString(R.string.options_random_route_title)).performClick()
-        tap(R.string.settings_neighborhood, number(20), number(50))
-        rule.onNodeWithText(appString(R.string.options_estimated_distance, appString(R.string.options_distance_meters, number(950)))).assertExists()
-        val pointField = rule.onNodeWithText(appString(R.string.options_point_count))
+        val summary = rule.onNodeWithText(appString(R.string.options_route_brief, number(8), number(45)))
+        summary.performClick()
+        tap(R.string.options_trip_short)
+        tap(R.string.options_cancel)
+        rule.runOnIdle { assertTrue(writes.isEmpty()) }
+        summary.performClick()
+        rule.onNodeWithText(appString(R.string.options_trip_long)).assertIsSelected()
+        tap(R.string.options_trip_local)
+        rule.onNodeWithText(appString(R.string.options_trip_local)).assertIsSelected().assertHeightIsAtLeast(48.dp)
+        rule.onNodeWithText(appString(R.string.options_distance_meters, number(950))).assertExists()
+        val points = appTestContext.resources.getQuantityString(R.plurals.waypoint_count, 20, number(20))
+        rule.onNodeWithText(appString(R.string.options_route_breakdown, points, number(19), number(50))).assertExists()
+        val pointField = rule.onNodeWithText(appString(R.string.options_route_points))
         pointField.performScrollTo().performTextReplacement("1001")
         rule.onNodeWithText(appString(R.string.options_save_changes)).assertIsNotEnabled()
+        rule.onNodeWithText(appString(R.string.options_trip_local)).assertIsNotSelected()
         pointField.performTextReplacement("23")
         tap(R.string.options_save_changes)
         rule.onNodeWithText(appString(R.string.options_random_route_title)).performClick()
-        tap(R.string.options_use_recommended)
+        tap(R.string.options_route_reset, number(100), number(500))
         rule.onNodeWithText(appString(R.string.settings_reset_effect)).assertExists()
-        tap(R.string.settings_long_trip, number(100), number(500))
+        tap(R.string.options_trip_long)
         rule.onNodeWithText(appString(R.string.settings_reset_effect)).assertDoesNotExist()
         tap(R.string.options_save_changes)
         rule.onNodeWithText(appString(R.string.options_random_route_title)).performClick()
-        tap(R.string.options_use_recommended)
+        tap(R.string.options_route_reset, number(100), number(500))
         rule.runOnIdle { assertEquals(listOf(Triple("23", "50", false), Triple("100", "500", false)), writes) }
         tap(R.string.options_save_changes)
         rule.runOnIdle { assertEquals(Triple("100", "500", true), writes.single { it.third }) }
@@ -180,7 +236,7 @@ class OptionsDraftInteractionTest {
         rule.onNodeWithText(appString(R.string.options_save_changes)).assertIsNotEnabled()
         pointChoice.assertIsNotSelected()
         tap(R.string.options_cancel)
-        rule.onNodeWithText(appString(R.string.options_last_map_position)).assertExists()
+        rule.onNodeWithText(appString(R.string.options_last_map_view)).assertExists()
         rule.runOnIdle { assertEquals(listOf(StartupPreference(StartupPreference.Mode.Favorite, "route")), writes) }
     }
 
@@ -204,7 +260,9 @@ class OptionsDraftInteractionTest {
         id: Int,
         vararg arguments: Any,
     ) {
-        rule.onNodeWithText(appString(id, *arguments)).performScrollTo().performClick()
+        val button = rule.onNodeWithText(appString(id, *arguments))
+        if (id != R.string.options_cancel && id != R.string.options_save_changes) button.performScrollTo()
+        button.performClick()
     }
 
     private fun number(value: Int): String = NumberFormat.getNumberInstance(appTestContext.resources.configuration.locales[0]).format(value)

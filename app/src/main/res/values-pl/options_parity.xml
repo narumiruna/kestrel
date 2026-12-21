@@ -1,0 +1,22 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="options_system_settings">Ustawienia systemowe</string>
+    <string name="options_route_brief">%1$s pkt · %2$s m</string>
+    <string name="options_route_fallback">Te wartości domyślne są używane tylko wtedy, gdy nie ma ostatnio użytych wartości.</string>
+    <string name="options_trip_short">Krótka</string>
+    <string name="options_trip_local">Okolica</string>
+    <string name="options_trip_long">Długa</string>
+    <string name="options_route_points">Liczba punktów</string>
+    <string name="options_route_spacing">Odstęp (m)</string>
+    <string name="options_route_limits">Liczba punktów: %1$s–%2$s. Długość odcinka: %3$s–%4$s m.</string>
+    <string name="options_route_length">Szacowana długość</string>
+    <string name="options_route_breakdown">%1$s · Odcinki: %2$s × %3$s m</string>
+    <string name="options_route_reset">Użyj zalecanych wartości · %1$s pkt, %2$s m</string>
+    <string name="options_recovery_intro">Zapis postępu pozwala wznowić odtwarzanie od ostatniej zapisanej pozycji po przerwaniu. Zmiana zadziała przy następnym uruchomieniu lub przywróceniu trasy.</string>
+    <string name="options_recovery_precise">Większa dokładność</string>
+    <string name="options_recovery_balance">Równowaga</string>
+    <string name="options_recovery_less">Mniej zapisów</string>
+    <string name="options_recovery_replay">Powtórzenie do %1$s</string>
+    <string name="options_recovery_interval">Własny odstęp (%1$s–%2$s s)</string>
+    <string name="options_recovery_saved">Zapis co %1$s. Im krótszy odstęp, tym krótszy fragment zostanie powtórzony po przerwaniu.</string>
+</resources>

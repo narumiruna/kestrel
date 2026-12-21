@@ -1,0 +1,22 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="map_parity_search">Koordinat girin veya favori seçin</string>
+    <string name="map_parity_pick_title">Haritada bir nokta seçin</string>
+    <string name="map_parity_pick_hint">Bir yeri önizlemek için bir kez, rota oluşturmak için tekrar dokunun.</string>
+    <string name="map_parity_choose">Önizlenecek hedefi seçin</string>
+    <string name="map_parity_point">Haritadaki nokta</string>
+    <string name="map_parity_custom_route">Özel rota</string>
+    <string name="map_parity_point_preview">Yer önizlemesi</string>
+    <string name="map_parity_route_preview">Rota önizlemesi</string>
+    <string name="map_parity_mocking">Simülasyon etkin</string>
+    <string name="map_parity_playing">Oynatılıyor</string>
+    <string name="map_parity_paused">Duraklatıldı</string>
+    <string name="map_parity_expand">Haritayı genişlet</string>
+    <string name="map_parity_details">Ayrıntıları göster</string>
+    <string name="map_parity_compare">Karşılaştır ve değiştir</string>
+    <string name="map_parity_duration">%1$s · yaklaşık %2$s dk.</string>
+    <string name="map_parity_preview_settings">Önizleme ayarları</string>
+    <string name="map_parity_preview_note">Değişiklikler yalnızca bu önizleme için geçerlidir. Favoriniz değişmez.</string>
+    <string name="map_parity_done">Bitti</string>
+    <string name="map_route_progress">%1$s · İlerleme %2$s</string>
+</resources>

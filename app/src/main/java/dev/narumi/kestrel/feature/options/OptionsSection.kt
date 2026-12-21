@@ -23,9 +23,9 @@ internal enum class RandomRoutePreset(
     val points: Int,
     val spacingMeters: Int,
 ) {
-    Short(R.string.settings_short_trip, 10, 20),
-    Neighborhood(R.string.settings_neighborhood, 20, 50),
-    LongTrip(R.string.settings_long_trip, 100, 500),
+    Short(R.string.options_trip_short, 10, 20),
+    Neighborhood(R.string.options_trip_local, 20, 50),
+    LongTrip(R.string.options_trip_long, 100, 500),
 }
 
 internal fun startupSummary(
@@ -35,7 +35,7 @@ internal fun startupSummary(
 ): OptionsMessage =
     when (mode) {
         StartupPreference.Mode.Last -> {
-            optionsMessage(R.string.options_last_map_position)
+            optionsMessage(R.string.options_last_map_view)
         }
 
         StartupPreference.Mode.Current -> {

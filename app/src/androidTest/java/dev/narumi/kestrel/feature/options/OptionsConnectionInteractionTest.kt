@@ -164,7 +164,8 @@ class OptionsConnectionInteractionTest {
                 )
             }
         }
-        rule.onNodeWithText(appString(R.string.settings_links_android)).performClick()
+        rule.onNodeWithText(appString(R.string.options_system_settings)).performClick()
+        rule.onNodeWithText(appString(R.string.settings_links_android)).assertExists()
         rule.onNodeWithText(appString(R.string.options_map_links_settings)).performScrollTo().performClick()
         rule.runOnIdle {
             owner.lifecycle.currentState = Lifecycle.State.STARTED
@@ -182,7 +183,7 @@ class OptionsConnectionInteractionTest {
     @Test
     fun selectingLanguageClosesTheSheetBeforeRecreationAndDoesNotReplaySelection() {
         val selections = mutableListOf<String>()
-        val label = AppLanguage.choices.first { it.tag == "ja" }.label
+        val japanese = AppLanguage.choices.first { it.tag == "ja" }
         var language by mutableStateOf("en")
         rule.setAppContent {
             var expanded by remember { mutableStateOf(false) }
@@ -200,9 +201,10 @@ class OptionsConnectionInteractionTest {
             }
         }
         rule.onNodeWithText(appString(R.string.options_language)).performClick()
-        rule.onNodeWithText(label).performScrollTo().performClick()
+        rule.onNodeWithText(japanese.label).performScrollTo().performClick()
         rule.onNodeWithText(appString(R.string.options_language_help)).assertDoesNotExist()
-        rule.onNodeWithText(label).assertExists()
+        rule.onNodeWithText(japanese.nativeName).assertExists()
+        rule.onNodeWithText(japanese.label).assertDoesNotExist()
         rule.runOnIdle { assertEquals(listOf("ja"), selections) }
     }
 }

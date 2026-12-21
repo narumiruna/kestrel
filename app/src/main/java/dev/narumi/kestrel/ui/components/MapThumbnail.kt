@@ -15,6 +15,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.ImageBitmap
 import androidx.compose.ui.graphics.Path
@@ -22,9 +23,11 @@ import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.StrokeJoin
 import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.graphics.drawscope.Stroke
+import androidx.compose.ui.graphics.drawscope.translate
 import androidx.compose.ui.layout.onVisibilityChanged
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalInspectionMode
+import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.text.LinkAnnotation
 import androidx.compose.ui.text.buildAnnotatedString
 import androidx.compose.ui.text.style.TextDecoration
@@ -34,11 +37,12 @@ import androidx.compose.ui.unit.toIntSize
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.compose.LocalLifecycleOwner
 import androidx.lifecycle.repeatOnLifecycle
+import dev.narumi.kestrel.R
 import dev.narumi.kestrel.core.location.LatLng
 import dev.narumi.kestrel.core.map.ThumbnailFrame
 import dev.narumi.kestrel.core.map.thumbnailFrame
 import dev.narumi.kestrel.core.map.thumbnailSnapshot
-import dev.narumi.kestrel.ui.theme.KestrelBlue40
+import dev.narumi.kestrel.ui.theme.MapTrace
 
 @Composable
 internal fun MapThumbnail(
@@ -56,7 +60,8 @@ internal fun MapThumbnail(
         val frame = remember(points, constraints) { thumbnailFrame(points, constraints.maxWidth, constraints.maxHeight) }
         if (frame != null) {
             val image = rememberThumbnail(frame, visible)
-            val ink = if (image == null) colors.primary else KestrelBlue40
+            val ink = if (image == null) colors.primary else MapTrace
+            val pin = painterResource(R.drawable.map_preview_pin)
             Canvas(Modifier.fillMaxSize()) {
                 if (image != null) drawImage(image, dstSize = size.toIntSize())
 
@@ -71,11 +76,27 @@ internal fun MapThumbnail(
                                 lineTo(next.x, next.y)
                             }
                         }
-                    val stroke = Stroke(3.dp.toPx(), cap = StrokeCap.Round, join = StrokeJoin.Round)
+                    val stroke = Stroke(2.5.dp.toPx(), cap = StrokeCap.Round, join = StrokeJoin.Round)
+                    if (image != null) drawPath(path, Color.White, style = Stroke(4.dp.toPx(), cap = StrokeCap.Round, join = StrokeJoin.Round))
                     drawPath(path, ink, style = stroke)
+                    val radius = if (size.minDimension > 80.dp.toPx()) 2.3.dp.toPx() else 1.4.dp.toPx()
+                    if (frame.line.size <= 24) {
+                        for (i in 1 until frame.line.lastIndex) {
+                            val center = project(frame.line[i])
+                            drawCircle(ink, radius, center)
+                            drawCircle(Color.White, radius * 0.58f, center)
+                        }
+                    }
+                    val end = project(frame.line.last())
+                    drawCircle(Color.White, 4.dp.toPx(), end)
+                    drawCircle(Color(0xFF17243B), 3.dp.toPx(), end)
                 }
-                drawCircle(if (image == null) colors.surface else Color.White, 6.dp.toPx(), start)
-                drawCircle(ink, 4.dp.toPx(), start)
+                val height = minOf(24.dp.toPx(), size.minDimension * 0.34f)
+                val width = height * 30f / 38f
+                val top = (start.y - height).coerceAtLeast(0f)
+                translate(start.x - width / 2, top) {
+                    with(pin) { draw(Size(width, height)) }
+                }
             }
         }
     }

@@ -5,27 +5,27 @@ Kestrel uses Android's official mock-location APIs. Before starting a mock, enab
 ## Preview and start a point
 
 1. Open **Map**.
-2. Tap the map or open **Choose target**. The sheet opens on **Favorites**. Filter or search by name and tap a row. For a coordinate pair or supported Maps URL, switch to **Coordinates** and choose **Preview on map**. You can switch sources without losing the input while the sheet is open.
-3. Check the teal Preview marker and coordinates.
+2. Tap the map or tap **Choose a preview target**. You can also tap the search bar at the top of the map. The sheet opens on **Favorites**. Search by name or use the three-dot menu to filter by type. Tap a row to preview it. For a coordinate pair or supported Maps URL, switch to **Coordinates** and choose **Preview on map**. You can switch sources without losing the input while the sheet is open.
+3. Check the blue preview marker and coordinates before you start.
 4. Choose **Mock this point**.
 
-A preview does not change the system location. If another mock is active, choose **Replace current mock** to compare **Current** and **After replacement**. Check the coordinates or the route, endpoints, speed, and mode. If either target changes, review the updated comparison before confirming. The text remains available even if map tiles cannot load.
+A preview does not change the system location. If another mock is active, choose **Compare and replace** to compare **Current** and **After replacement**. Check the coordinates or the route name, distance, speed, and mode. For unnamed routes or matching names, check the endpoints. If either target changes, review the updated comparison before confirming. The text remains available even if map tiles cannot load.
 
-- **Back** or **Cancel** closes the comparison and keeps the preview.
+- **Back** or the close button closes the comparison and keeps the preview.
 - **Cancel preview** discards the draft. Neither action stops or resumes the current mock.
 - Confirm **Replace current mock** to switch. Check the status or error message before you retry.
 
-With no mock running, scroll the Map panel and choose **Save point** to keep a point preview in Favorites without starting it. You can also hold any map location and choose **Save favorite**.
+With no mock running, tap the heart (**Save point**) beside a new point to keep a point preview in Favorites without starting it. You can also hold any map location and choose **Save favorite**.
 
 ## Preview and play a route
 
-- Tap multiple map locations to build a route, or choose **Generate random route**.
+- Tap multiple map locations to build a route, or tap the shuffle button (**Generate random route**).
 - Random-route presets provide a starting point; custom point count and spacing remain available. **Preview route** draws the route but does not start playback.
-- Check the path and waypoint count. Tap **Preview route settings** to change the draft speed and Once/Loop/Ping-pong mode. The changes do not edit a saved Favorite or change current playback. Close the sheet and choose **Play route**.
-- During playback, tap **Playback settings** to change the active route without restarting it. The selected values reflect the service response. A paused route stays paused. The speed choices include 5, 10, 15, and 20 km/h and the current speed.
-- **Save route** keeps a route preview in Favorites without starting it when no mock is running.
-- **Undo last waypoint** stays directly available. For an idle draft, open **More preview actions** (the three-dot menu) for **Clear preview** or **Replace with random route**. For a replacement preview, use **Cancel preview**. These actions do not affect active playback.
-- While a route is active, Pause, Resume, and Stop remain available on Map, in the Android notification, and in the mini player below the content in Favorites and Settings. Tap **View map** to return. For a single point, the player offers only **View map** and **Stop**.
+- Check the path and waypoint count. Tap the speed and mode summary to open **Preview settings**. Change the draft speed and Once/Loop/Ping-pong mode. The changes do not edit a saved Favorite or change current playback. Close the sheet and choose **Play route**.
+- During playback, the percentage shows your position along the route. It decreases on the return leg in Ping-pong mode. Tap the speed and mode summary to change the active route without restarting it. The selected values reflect the service response. A paused route stays paused. The speed choices include 5, 10, 15, and 20 km/h and the current speed.
+- The heart (**Save route**) keeps a new route preview in Favorites without starting it when no mock is running.
+- **Undo last waypoint** stays directly available. On a phone, tap **×** to clear an idle preview or the shuffle button to replace it with a random route. On a wide screen, use **More preview actions** in the side panel. For a replacement preview, use **Cancel preview**. These actions do not affect active playback.
+- While a route is active, Pause, Resume, and Stop remain available on Map, in the Android notification, and in the mini player below the content in Favorites and Settings. Tap the status or name to return to Map. For a single point, the player lets you return to Map or stop the mock.
 
 If Kestrel cannot apply a point or route, it keeps the previous valid mock when Android permits and shows a corrective message. Recheck app permissions and **Developer Options → Select mock location app** before retrying.
 
@@ -33,11 +33,11 @@ If Kestrel cannot apply a point or route, it keeps the previous valid mock when 
 
 **Favorites** shows saved points and routes in one scrolling list. Check each thumbnail and summary to distinguish items with the same name. When the base map is unavailable, use the marker or route outline and the text.
 
-MapLibre can request [OpenStreetMap](https://www.openstreetmap.org/copyright) tiles for visible Favorites and for both targets in a replacement comparison. Tile requests can reveal the map area to the tile provider, even when cloud sync is off.
+MapLibre can request [OpenStreetMap](https://www.openstreetmap.org/copyright) tiles for visible Favorites (including those in the target sheet) and for both targets in a replacement comparison. Tile requests can reveal the map area to the tile provider, even when cloud sync is off.
 
-- Choose **All / Points / Routes** first. Tap the magnifying glass (**Search Favorites**) to search names without matching case. Closing search clears the query, not the type filter.
-- The result count shows how many saved items match. **Clear search** removes only the text; **Clear search and filters** restores the full list when nothing matches.
-- **Sort: …** shows the current order. Open it to choose **Manual / Recent / Alphabetical**.
+- Choose **All / Places / Routes** first. Tap the magnifying glass (**Search Favorites**) to search names without matching case. Closing search clears the query, not the type filter.
+- The number beside **Favorites** shows how many saved items match. **Clear search** removes only the text; **Clear search and filters** restores the full list when nothing matches.
+- The sort button shows the current order (**Name** for alphabetical order). Open it to choose **Manual / Recent / Alphabetical**.
 - The header and controls scroll with the list so items remain reachable on short screens and with large text.
 - Tap anywhere on a row except its three-dot menu to preview the item on Map without starting or replacing a mock. Open the menu to edit, rename, move, or delete without previewing.
 - Point and route edits are saved only after **Save** succeeds. **Cancel** makes no stored change.
@@ -74,7 +74,7 @@ Kestrel supports `geo:` coordinate links and Google Maps links containing coordi
 
 ### Random routes
 
-Choose **Short trip** (10 points, 20 m apart), **Neighborhood** (20 points, 50 m apart), or **Long trip** (100 points, 500 m apart). Adjust the draft from 2 to 1,000 points and 1 to 10,000 m. There is one fewer segment than points: Neighborhood estimates 19 × 50 m = 950 m.
+Choose **Short** (10 points, 20 m apart), **Local** (20 points, 50 m apart), or **Long** (100 points, 500 m apart). Adjust the draft from 2 to 1,000 points and 1 to 10,000 m. There is one fewer segment than points: **Local** estimates 19 × 50 m = 950 m.
 
 The generator uses its last-used values first. Saving new defaults does not override them. To clear last-used values and restore the defaults, choose **Use recommended**, then **Save changes**.
 
@@ -85,7 +85,7 @@ Route recovery controls how often active progress is saved:
 - **1 s** saves most often and limits replay to about one second.
 - **5 s** is the default.
 - **15 s** writes less often but can replay more of a route.
-- Custom values from 1–60 seconds remain available.
+- To use a different interval, enter a whole number from 1 to 60 in **Custom interval** and choose **Save changes**.
 
 The choice applies to the next route start or restore. A route restored after process death resumes unpaused.
 

@@ -102,7 +102,7 @@ internal fun FavoriteRowAction.label(): Int =
 internal fun FavoritesFilter.label(): Int =
     when (this) {
         FavoritesFilter.All -> R.string.filter_all
-        FavoritesFilter.Points -> R.string.filter_points
+        FavoritesFilter.Points -> R.string.favorites_filter_places
         FavoritesFilter.Routes -> R.string.filter_routes
     }
 

@@ -6,5 +6,5 @@
     <string name="map_review_changes">檢視變更</string>
     <string name="map_close">關閉</string>
     <string name="map_route_extent">%1$s · %2$s → %3$s</string>
-    <string name="map_cancel_keeps_paused">取消後，目前的路線會保持暫停。</string>
+    <string name="map_cancel_keeps_paused">確認前或取消後，原路線都會保持暫停。</string>
 </resources>

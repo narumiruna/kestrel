@@ -4,13 +4,9 @@ import android.content.Intent
 import android.net.Uri
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.selection.toggleable
 import androidx.compose.foundation.text.KeyboardOptions
-import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.HorizontalDivider
@@ -18,7 +14,6 @@ import androidx.compose.material3.ListItem
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedTextField
-import androidx.compose.material3.Surface
 import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
@@ -39,7 +34,6 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.LiveRegionMode
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDataType
-import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.input.KeyboardType
@@ -78,8 +72,6 @@ import dev.narumi.kestrel.core.data.StartupPreference
 import dev.narumi.kestrel.core.library.LibraryRepository
 import dev.narumi.kestrel.ui.components.KestrelActionRow
 import dev.narumi.kestrel.ui.components.KestrelCard
-import dev.narumi.kestrel.ui.components.KestrelIcons
-import dev.narumi.kestrel.ui.components.KestrelScreenHeader
 import dev.narumi.kestrel.ui.components.KestrelSectionHeader
 import dev.narumi.kestrel.ui.components.PersistedActionResult
 import dev.narumi.kestrel.ui.components.runPersistedAction
@@ -201,19 +193,13 @@ fun OptionsScreen(
         }
     }
 
-    Column(
-        modifier =
-            modifier
-                .fillMaxSize()
-                .verticalScroll(rememberScrollState())
-                .padding(16.dp),
-        verticalArrangement = Arrangement.spacedBy(12.dp),
-    ) {
-        KestrelScreenHeader(
-            title = stringResource(R.string.options_settings),
-            subtitle = stringResource(R.string.options_make_kestrel_work_your_way),
-            icon = KestrelIcons.SettingsOutlined,
-        )
+    LaunchedEffect(settingsMessage) {
+        if (settingsMessage != null) {
+            delay(4_000)
+            settingsMessage = null
+        }
+    }
+    OptionsPage(modifier) {
         settingsMessage?.let {
             Text(
                 text = it.text(),
@@ -298,17 +284,6 @@ fun OptionsScreen(
                 onOidcCallbackConsumed = onOidcCallbackConsumed,
             )
         }
-    }
-}
-
-@Composable
-internal fun OptionsTaskGroup(
-    title: String,
-    content: @Composable () -> Unit,
-) {
-    KestrelSectionHeader(title = title, modifier = Modifier.semantics { heading() })
-    Surface(shape = MaterialTheme.shapes.large, color = MaterialTheme.colorScheme.surface) {
-        Column { content() }
     }
 }
 
@@ -863,7 +838,8 @@ private fun CloudSettingsCard(
     val authenticationBlocked = uiState.loading || accountBusy || androidQrLoginState.blocksOtherAuthentication()
     OptionsDisclosureCard(
         title = stringResource(OptionsSection.Cloud.title),
-        icon = KestrelIcons.Cloud,
+        icon = OptionsIcons.Sync,
+        warning = uiState.error != null || (uiState.session != null && uiState.syncState.lastError != null),
         subtitle = stringResource(R.string.options_connect_to_kestrel_cloud_and_keep_favorites_synced),
         summary =
             if (uiState.session == null && androidQrLoginState != AndroidQrLoginUiState.Idle) {
@@ -988,7 +964,7 @@ internal fun RemoteControlSettingsCard(
     val canChange = !loading && !accountBusy && (signedIn || settings.enabled)
     OptionsDisclosureCard(
         title = stringResource(OptionsSection.RemoteControl.title),
-        icon = KestrelIcons.Devices,
+        icon = OptionsIcons.Desktop,
         subtitle = stringResource(R.string.options_let_the_web_dashboard_send_mock_commands_to_this),
         summary =
             if (loading) {

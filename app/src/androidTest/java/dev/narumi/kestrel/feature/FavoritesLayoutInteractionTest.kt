@@ -13,10 +13,12 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalInspectionMode
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.test.SemanticsNodeInteraction
-import androidx.compose.ui.test.assertHeightIsEqualTo
+import androidx.compose.ui.test.assertHeightIsAtLeast
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.assertIsNotEnabled
 import androidx.compose.ui.test.assertIsSelected
+import androidx.compose.ui.test.assertTextEquals
+import androidx.compose.ui.test.assertWidthIsAtLeast
 import androidx.compose.ui.test.hasContentDescription
 import androidx.compose.ui.test.hasScrollAction
 import androidx.compose.ui.test.hasText
@@ -77,10 +79,18 @@ class FavoritesLayoutInteractionTest {
         }
 
         composeRule.onNodeWithText(appString(R.string.filter_all)).assertIsSelected()
-        composeRule.onNodeWithText(appString(R.string.filter_points)).performClick().assertIsSelected()
-        composeRule.onNodeWithText(appString(R.string.sort_1_s, appString(R.string.sort_manual))).assertTouchHeightIsAtLeast(48.dp).performClick()
+        composeRule.onNodeWithText(appString(R.string.favorites_filter_places)).performClick().assertIsSelected()
+        composeRule
+            .onNodeWithContentDescription(appString(R.string.sort_1_s, appString(R.string.sort_manual)))
+            .assertTextEquals(appString(R.string.sort_manual))
+            .assertTouchHeightIsAtLeast(48.dp)
+            .assertWidthIsAtLeast(48.dp)
+            .performClick()
         composeRule.onNodeWithText(appString(R.string.sort_alphabetical)).performClick()
-        composeRule.onNodeWithText(appString(R.string.sort_1_s, appString(R.string.sort_alphabetical))).assertIsNotEnabled()
+        composeRule
+            .onNodeWithContentDescription(appString(R.string.sort_1_s, appString(R.string.sort_alphabetical)))
+            .assertTextEquals(appString(R.string.name))
+            .assertIsNotEnabled()
     }
 
     @Test
@@ -111,16 +121,17 @@ class FavoritesLayoutInteractionTest {
                         busy = true
                     },
                     modifier = Modifier.width(320.dp).testTag("playback"),
+                    favoriteName = "Park loop",
                 )
             }
         }
 
-        composeRule.onNodeWithTag("playback").assertHeightIsEqualTo(56.dp)
-        composeRule.onNodeWithText(appString(R.string.view_map)).assertTouchHeightIsAtLeast(48.dp).performClick()
+        composeRule.onNodeWithTag("playback").assertHeightIsAtLeast(48.dp)
+        composeRule.onNodeWithText("Park loop").assertTouchHeightIsAtLeast(48.dp).performClick()
         composeRule.onNodeWithContentDescription(appString(R.string.pause)).assertTouchHeightIsAtLeast(48.dp).performClick()
-        composeRule.onNodeWithText(appString(R.string.route_paused)).assertIsDisplayed()
+        composeRule.onNodeWithText(appString(R.string.map_parity_paused)).assertIsDisplayed()
         composeRule.onNodeWithContentDescription(appString(R.string.resume)).assertTouchHeightIsAtLeast(48.dp).performClick()
-        composeRule.onNodeWithText(appString(R.string.route_playing)).assertIsDisplayed()
+        composeRule.onNodeWithText(appString(R.string.map_parity_playing)).assertIsDisplayed()
         composeRule.onNodeWithContentDescription(appString(R.string.stop)).assertTouchHeightIsAtLeast(48.dp).performClick()
         composeRule.onNodeWithContentDescription(appString(R.string.pause)).assertIsNotEnabled()
         composeRule.onNodeWithContentDescription(appString(R.string.stop)).assertIsNotEnabled()

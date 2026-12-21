@@ -56,6 +56,16 @@ class OptionsPresentationTest {
     }
 
     @Test
+    fun recoveryAcceptsOnlyWholeSecondsWithinTheSupportedInterval() {
+        for (seconds in 1..60) {
+            assertEquals(seconds, recoveryIntervalSeconds(seconds.toString()))
+        }
+        for (invalid in listOf("", " ", "0", "-1", "+5", "1.5", "5s", "61", "600", "2147483648")) {
+            assertNull(recoveryIntervalSeconds(invalid))
+        }
+    }
+
+    @Test
     fun presetsUseSegmentCount() {
         assertEquals(
             listOf(10 to 20, 20 to 50, 100 to 500),
@@ -135,7 +145,7 @@ class OptionsPresentationTest {
 
     @Test
     fun summariesExposeActualSettings() {
-        assertEquals(optionsMessage(R.string.options_last_map_position), startupSummary(StartupPreference.Mode.Last, null))
+        assertEquals(optionsMessage(R.string.options_last_map_view), startupSummary(StartupPreference.Mode.Last, null))
         assertEquals(optionsMessage(R.string.options_current_location), startupSummary(StartupPreference.Mode.Current, null))
         assertEquals(optionsMessage(R.string.options_favorite_named, "Taipei 101"), startupSummary(StartupPreference.Mode.Favorite, "Taipei 101"))
         assertEquals(OptionsMessage.Plural(R.plurals.options_recovery_balanced, 5, listOf(5)), playbackSummary(5))

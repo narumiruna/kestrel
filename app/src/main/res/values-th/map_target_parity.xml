@@ -1,0 +1,5 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="map_target_preview_only">ดูตัวอย่างเท่านั้น ระบบจะไม่แทนที่การจำลองปัจจุบัน</string>
+    <string name="map_replacement_back">ย้อนกลับ</string>
+</resources>

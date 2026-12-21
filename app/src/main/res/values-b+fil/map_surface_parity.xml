@@ -1,0 +1,22 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="map_parity_search">Maglagay ng mga coordinate o pumili sa mga paborito</string>
+    <string name="map_parity_pick_title">Pumili ng punto sa mapa</string>
+    <string name="map_parity_pick_hint">I-tap nang isang beses para silipin ang lugar. I-tap muli para gumawa ng ruta.</string>
+    <string name="map_parity_choose">Piliin ang ipi-preview</string>
+    <string name="map_parity_point">Punto sa mapa</string>
+    <string name="map_parity_custom_route">Sariling ruta</string>
+    <string name="map_parity_point_preview">Preview ng lugar</string>
+    <string name="map_parity_route_preview">Preview ng ruta</string>
+    <string name="map_parity_mocking">Ginagaya ang lokasyon</string>
+    <string name="map_parity_playing">Nagpe-play</string>
+    <string name="map_parity_paused">Naka-pause</string>
+    <string name="map_parity_expand">Palakihin ang mapa</string>
+    <string name="map_parity_details">Ipakita ang mga detalye</string>
+    <string name="map_parity_compare">Ihambing at palitan</string>
+    <string name="map_parity_duration">%1$s · mga %2$s min</string>
+    <string name="map_parity_preview_settings">Mga setting ng preview</string>
+    <string name="map_parity_preview_note">Sa preview na ito lang ilalapat ang mga pagbabago. Hindi mababago ang paborito mo.</string>
+    <string name="map_parity_done">Tapos na</string>
+    <string name="map_route_progress">%1$s · Progreso %2$s</string>
+</resources>

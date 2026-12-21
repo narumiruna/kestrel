@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="favorites_filter_places">地點</string>
+    <string name="favorites_place_summary">地點 · %1$s</string>
+    <string name="favorites_search_done">完成</string>
+    <plurals name="favorites_route_points">
+        <item quantity="other">%1$s 點</item>
+    </plurals>
+</resources>

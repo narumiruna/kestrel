@@ -5,7 +5,9 @@ import android.content.Context
 import android.content.Intent
 import android.os.Build
 import android.provider.Settings
+import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import androidx.compose.foundation.layout.FlowRow
@@ -43,7 +45,6 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
-import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalResources
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.selected
@@ -186,6 +187,12 @@ private sealed interface PendingFavorite : java.io.Serializable {
     ) : PendingFavorite
 }
 
+private fun PendingFavorite.matches(draft: MapDraft): Boolean =
+    when (this) {
+        is PendingFavorite.Point -> draft.waypoints.singleOrNull() == target
+        is PendingFavorite.Route -> draft == MapDraft(waypoints, speedKmh, mode)
+    }
+
 private fun isValidPointCount(value: Int?): Boolean =
     value != null &&
         value in RandomRoutePreference.MIN_POINT_COUNT..RandomRoutePreference.MAX_POINT_COUNT
@@ -251,12 +258,14 @@ internal fun MapScreen(
     var waypoints by rememberSaveable(stateSaver = DraftWaypointsSaver) {
         mutableStateOf<List<LatLng>>(emptyList())
     }
+    var draftItemId by rememberSaveable { mutableStateOf<String?>(null) }
     var speedKmh by rememberSaveable { mutableStateOf(15.0) }
     var routeMode by rememberSaveable { mutableStateOf(MovementEngine.Mode.PingPong) }
     var pendingFavorite by rememberSaveable { mutableStateOf<PendingFavorite?>(null) }
     var pendingLongPressPoint by rememberSaveable { mutableStateOf<LatLng?>(null) }
     var favoriteName by rememberSaveable { mutableStateOf("") }
     val cameraState = rememberSaveable(saver = MapCameraState.Saver) { MapCameraState() }
+    var pendingRouteFrame by remember { mutableStateOf<List<LatLng>?>(null) }
     var awaitCurrentForStartup by rememberSaveable { mutableStateOf(false) }
     var showGenerateDialog by rememberSaveable { mutableStateOf(false) }
     var showGoToSheet by rememberSaveable { mutableStateOf(false) }
@@ -265,6 +274,15 @@ internal fun MapScreen(
     var showReplaceConfirmation by remember { mutableStateOf(false) }
     var favoriteSaving by remember { mutableStateOf(false) }
     var favoriteError by rememberSaveable { mutableStateOf<UiMessage?>(null) }
+
+    fun updateDraft(
+        points: List<LatLng>,
+        itemId: String? = null,
+    ) {
+        pendingRouteFrame = null
+        waypoints = points
+        draftItemId = itemId
+    }
 
     val myLocation by rememberCurrentLocation(permissionState.allPermissionsGranted)
 
@@ -304,13 +322,22 @@ internal fun MapScreen(
                         applyStartupItem(
                             item = startupItem,
                             context = context,
-                            setWaypoints = { waypoints = it },
+                            setWaypoints = { points ->
+                                updateDraft(points, startupItem.item.id.takeIf { points.isNotEmpty() })
+                                pendingRouteFrame = points.takeIf { it.size > 1 }
+                            },
                             setCameraTarget = cameraState::moveTo,
                             setSpeedKmh = { speedKmh = it },
                             setRouteMode = { routeMode = it },
                         )
                     if (requestId != null) {
-                        playback.start(PendingLocationOperation(requestId))
+                        val point = startupItem.primaryPoint()
+                        playback.start(
+                            PendingLocationOperation(
+                                requestId,
+                                point?.let { MapDraft(listOf(it), speedKmh, routeMode, startupItem.item.id) },
+                            ),
+                        )
                     }
                     startupResolved = true
                     libraryRepository.touchItem(startupItem.item.id)
@@ -341,10 +368,12 @@ internal fun MapScreen(
     val previewRoute = waypoints.takeIf { showPreview && it.size >= 2 }.orEmpty()
     val previewPoint = waypoints.singleOrNull().takeIf { showPreview }
 
-    fun currentDraft() = MapDraft(waypoints, speedKmh, routeMode)
+    fun currentDraft() = MapDraft(waypoints, speedKmh, routeMode, draftItemId)
 
     LaunchedEffect(playback.acknowledged) {
-        if (playback.consumeDraft(currentDraft())) waypoints = emptyList()
+        if (playback.consumeDraft(currentDraft())) {
+            updateDraft(emptyList())
+        }
     }
 
     fun beginOperation(
@@ -380,7 +409,7 @@ internal fun MapScreen(
     fun applyPoint(point: LatLng) {
         // Choosing a target is a side-effect-free preview. Active playback keeps running until
         // replacement is explicitly confirmed.
-        waypoints = listOf(point)
+        updateDraft(listOf(point))
         cameraState.moveTo(CameraSnapshot(point.lat, point.lng, 15.0))
         showGoToSheet = false
     }
@@ -388,17 +417,17 @@ internal fun MapScreen(
     fun applyItem(item: LibraryItemWithContent) {
         if (item.kind == LibraryItemKind.Place) {
             val point = item.primaryPoint() ?: return
-            waypoints = listOf(point)
+            updateDraft(listOf(point), item.item.id)
             cameraState.moveTo(CameraSnapshot(point.lat, point.lng, 15.0))
         } else {
             val route = item.route ?: return
             val routeWaypoints = item.routeWaypoints()
-            waypoints = routeWaypoints
+            updateDraft(routeWaypoints, item.item.id)
             speedKmh = route.defaultSpeedKmh
             routeMode =
                 runCatching { MovementEngine.Mode.valueOf(route.mode) }
                     .getOrDefault(MovementEngine.Mode.Once)
-            routeWaypoints.firstOrNull()?.let { cameraState.moveTo(CameraSnapshot(it.lat, it.lng, 15.0)) }
+            pendingRouteFrame = routeWaypoints.takeIf { it.isNotEmpty() }
         }
         showGoToSheet = false
         scope.launch { libraryRepository.touchItem(item.item.id) }
@@ -444,7 +473,9 @@ internal fun MapScreen(
                         ?: myLocation
                         ?: cameraState.target?.let { LatLng(it.lat, it.lng) }
                         ?: LatLng(25.0330, 121.5654)
-                waypoints = RouteGenerator.generate(origin, count, meters)
+                val generated = RouteGenerator.generate(origin, count, meters)
+                updateDraft(generated)
+                pendingRouteFrame = generated
                 scope.launch {
                     val result =
                         runPersistedAction(UiMessage(R.string.preview_ready_but_kestrel_could_not_save_these_as_the_last_used_generato)) {
@@ -490,32 +521,35 @@ internal fun MapScreen(
                 favoriteError = null
                 scope.launch {
                     try {
+                        var savedItemId: String? = null
                         when (
                             val result =
                                 runPersistedAction(
                                     failureMessage = UiMessage(R.string.could_not_save_the_favorite_check_storage_and_try_again),
                                 ) {
-                                    when (pending) {
-                                        is PendingFavorite.Point -> {
-                                            libraryRepository.addPlace(
-                                                name = name,
-                                                lat = pending.target.lat,
-                                                lng = pending.target.lng,
-                                            )
-                                        }
+                                    savedItemId =
+                                        when (pending) {
+                                            is PendingFavorite.Point -> {
+                                                libraryRepository.addPlace(
+                                                    name = name,
+                                                    lat = pending.target.lat,
+                                                    lng = pending.target.lng,
+                                                )
+                                            }
 
-                                        is PendingFavorite.Route -> {
-                                            libraryRepository.addRoute(
-                                                name = name,
-                                                waypoints = pending.waypoints,
-                                                defaultSpeedKmh = pending.speedKmh,
-                                                mode = pending.mode.name,
-                                            )
+                                            is PendingFavorite.Route -> {
+                                                libraryRepository.addRoute(
+                                                    name = name,
+                                                    waypoints = pending.waypoints,
+                                                    defaultSpeedKmh = pending.speedKmh,
+                                                    mode = pending.mode.name,
+                                                )
+                                            }
                                         }
-                                    }
                                 }
                         ) {
                             PersistedActionResult.Success -> {
+                                if (pending.matches(currentDraft())) draftItemId = savedItemId
                                 playback.mapFeedback(UiMessage(R.string.saved_1_s_to_favorites, listOf(name)), error = false)
                                 pendingFavorite = null
                                 favoriteName = ""
@@ -563,6 +597,9 @@ internal fun MapScreen(
 
     val renderedDraft = currentDraft()
     val renderedRuntime = runtimeState
+    val draftName = libraryItems.firstOrNull { it.item.id == draftItemId }?.name
+    val activeId = playback.favoriteId(renderedRuntime)
+    val activeName = libraryItems.firstOrNull { it.item.id == activeId }?.name
     if (showReplaceConfirmation) {
         if (renderedRuntime == RuntimeState.Idle || renderedDraft.waypoints.isEmpty() || !ready) {
             LaunchedEffect(Unit) { showReplaceConfirmation = false }
@@ -570,6 +607,8 @@ internal fun MapScreen(
             ConfirmReplaceMockDialog(
                 current = renderedRuntime,
                 draft = renderedDraft,
+                activeName = activeName,
+                draftName = draftName,
                 onConfirm = {
                     if (showReplaceConfirmation) {
                         showReplaceConfirmation = false
@@ -581,10 +620,18 @@ internal fun MapScreen(
         }
     }
 
-    val mapSheetContent: @Composable () -> Unit = {
+    var folded by remember(waypoints, activeRuntimeRoute?.playbackId, renderedRuntime is RuntimeState.Single, ready) { mutableStateOf(false) }
+    val undo = { updateDraft(waypoints.dropLast(1)) }
+    val generate = { showGenerateDialog = true }
+    val toggleMap = { folded = !folded }
+    val mapSheetContent: @Composable (Boolean) -> Unit = { sidePanel ->
         MapSheet(
             runtime = renderedRuntime,
             draft = renderedDraft,
+            draftName = draftName,
+            activeName = activeName,
+            folded = folded && !sidePanel,
+            sidePanel = sidePanel,
             ready = ready,
             operationPending = playback.busy,
             feedbackMessage = playback.message?.resolve(context),
@@ -598,7 +645,7 @@ internal fun MapScreen(
                     when (renderedRuntime) {
                         RuntimeState.Idle -> {
                             if (renderedDraft.waypoints.isEmpty()) {
-                                showGenerateDialog = true
+                                showGoToSheet = true
                             } else {
                                 startDraftOperation(renderedDraft, RuntimeState.Idle)
                             }
@@ -617,19 +664,19 @@ internal fun MapScreen(
                     beginOperation(LocationService.stop(context))
                 }
             },
-            onUndoLast = { waypoints = waypoints.dropLast(1) },
-            onClear = { waypoints = emptyList() },
+            onUndoLast = undo,
+            onClear = { updateDraft(emptyList()) },
             onSavePreview = {
                 pendingFavorite =
                     waypoints.singleOrNull()?.let { PendingFavorite.Point(it) }
                         ?: PendingFavorite.Route(waypoints, speedKmh, routeMode)
             },
-            onGenerate = { showGenerateDialog = true },
+            onGenerate = generate,
             onReplace = { if (ready && !playback.busy) showReplaceConfirmation = true },
-            onCancelPreview = { waypoints = emptyList() },
+            onCancelPreview = { updateDraft(emptyList()) },
         )
     }
-    val mapCanvas: @Composable (Modifier) -> Unit = { canvasModifier ->
+    val mapCanvas: @Composable (Modifier, Boolean) -> Unit = { canvasModifier, sidePanel ->
         MapCanvas(
             modifier = canvasModifier,
             mockLocation = currentMockState.value,
@@ -639,10 +686,17 @@ internal fun MapScreen(
             myLocation = myLocation,
             initialCamera = cameraState.initialCamera,
             cameraTarget = cameraState.target,
+            pendingRouteFrame = pendingRouteFrame,
+            onRouteFramed = { points, target ->
+                if (points === pendingRouteFrame) {
+                    pendingRouteFrame = null
+                    target?.let(cameraState::moveTo)
+                }
+            },
             onCameraMoveEnded = cameraState::onMoveEnded,
             setupStep = setupStep,
             permissionState = permissionState,
-            onMapClick = { point -> waypoints = waypoints + point },
+            onMapClick = { point -> updateDraft(waypoints + point) },
             onMapLongClick = { pendingLongPressPoint = it },
             onCameraIdle = { snap ->
                 cameraState.onIdle(snap)
@@ -660,35 +714,40 @@ internal fun MapScreen(
             },
             onRefreshMockCheck = { mockAllowed = mockProvider.isMockAllowed() },
             onChooseTarget = { showGoToSheet = true },
+            tools = {
+                val hasDraft = renderedDraft.waypoints.isNotEmpty()
+                val canFold = !sidePanel && (workflowPhase == MapWorkflowPhase.Draft || workflowPhase == MapWorkflowPhase.Active)
+                MapTools(
+                    hasDraft = hasDraft,
+                    enabled = !playback.busy && (ready || hasDraft),
+                    folded = folded,
+                    onUndoLast = if (hasDraft && !sidePanel) undo else null,
+                    onGenerate = if (renderedRuntime == RuntimeState.Idle && !(hasDraft && sidePanel)) generate else null,
+                    onToggleMap = toggleMap.takeIf { canFold },
+                )
+            },
             onCenterOnMe = {
                 myLocation?.let { cameraState.moveTo(CameraSnapshot(it.lat, it.lng, 15.0)) }
             },
         )
     }
 
-    androidx.compose.foundation.layout.BoxWithConstraints(modifier = modifier.fillMaxSize()) {
+    BoxWithConstraints(modifier = modifier.fillMaxSize()) {
         if (mapWorkspaceMode(maxWidth.value) == MapWorkspaceMode.SidePanel) {
             val panelWidth = (maxWidth * 0.45f).coerceIn(320.dp, 420.dp)
             Row(modifier = Modifier.fillMaxSize()) {
-                mapCanvas(Modifier.weight(1f))
-                Column(
-                    modifier =
-                        Modifier
-                            .width(panelWidth)
-                            .fillMaxSize()
-                            .padding(top = 16.dp),
-                ) {
-                    mapSheetContent()
+                mapCanvas(Modifier.weight(1f), true)
+                Column(modifier = Modifier.width(panelWidth).fillMaxSize().background(MaterialTheme.colorScheme.surface)) {
+                    mapSheetContent(true)
                 }
             }
         } else {
             // Reserve real space for the map; its native logo and attribution must never sit under the panel.
-            val preferredHeight = mapSheetPeekHeightDp(LocalDensity.current.fontScale, maxHeight.value).dp
-            val panelHeight = preferredHeight.coerceIn(maxHeight * 0.42f, maxHeight * 0.55f)
-            Column(modifier = Modifier.fillMaxSize()) {
-                mapCanvas(Modifier.weight(1f))
-                Column(modifier = Modifier.heightIn(max = panelHeight).padding(top = 8.dp)) {
-                    mapSheetContent()
+            val panelHeight = minOf(530.dp, maxHeight * 0.68f, (maxHeight - 180.dp).coerceAtLeast(maxHeight * 0.42f))
+            Column(modifier = Modifier.fillMaxSize().background(MaterialTheme.colorScheme.surfaceContainerHigh)) {
+                mapCanvas(Modifier.weight(1f), false)
+                Column(modifier = Modifier.heightIn(max = panelHeight)) {
+                    mapSheetContent(false)
                 }
             }
         }
@@ -705,8 +764,8 @@ private fun applyStartupItem(
     setRouteMode: (MovementEngine.Mode) -> Unit,
 ): String? {
     val point = item.primaryPoint() ?: return null
-    setCameraTarget(CameraSnapshot(point.lat, point.lng, 13.0))
     if (item.kind == LibraryItemKind.Place) {
+        setCameraTarget(CameraSnapshot(point.lat, point.lng, 13.0))
         setWaypoints(emptyList())
         // Startup points retain their existing automatic-start behavior without leaving a second
         // preview marker after the service becomes authoritative.
