@@ -78,6 +78,13 @@ for (const [bumps, expected] of [
       assert.equal(plan.length, 1);
       assert.equal(plan[0].package, "kestrel");
       assert.equal(plan[0].tag, "v" + expected);
+      // Start at the fixture version, even after newer releases land.
+      const history = read("CHANGELOG.md");
+      const start = history.lastIndexOf(`## ${plan[0].old_version}\n`);
+      assert.notEqual(start, -1, "missing changelog baseline");
+      const baseline = history.slice(start);
+      const changelog = join(dir, "CHANGELOG.md");
+      writeFileSync(changelog, baseline);
       assert.deepEqual(JSON.parse(cli(dir, "version")), plan);
       assert.deepEqual(JSON.parse(cli(dir, "status")), []);
       assert.match(run(dir, metadata, ["v" + expected]), /version_code=21/);
@@ -86,6 +93,7 @@ for (const [bumps, expected] of [
       const args = ["release-notes", "--package", "kestrel", "--version", expected];
       const notes = cli(dir, ...args);
       for (const bump of bumps) assert.ok(notes.includes(`Test ${bump}.`));
+      assert.equal(read(changelog), `## ${expected}\n\n${notes}\n${baseline.trimEnd()}\n`);
       const files = [
         "gradle.properties",
         "backend/package.json",
@@ -94,7 +102,7 @@ for (const [bumps, expected] of [
         "CHANGELOG.md",
       ];
       const outputs = files.map((file) => read(join(dir, file)));
-      writeFileSync(join(dir, "CHANGELOG.md"), `\n## ${expected}\nDuplicate\n`, { flag: "a" });
+      writeFileSync(changelog, `\n## ${expected}\nDuplicate\n`, { flag: "a" });
       assert.throws(() => cli(dir, ...args));
       return outputs;
     }
