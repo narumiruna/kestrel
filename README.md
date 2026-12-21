@@ -156,9 +156,12 @@ docs/                # guides, operations, security, API
 
 ### CI and releases
 
-`.github/workflows/ci.yml` selects checks by changed paths. Changes to the root npm manifest or lockfile run the Backend, Web and i18n checks. Pushes to `main` run all checks.
+`.github/workflows/ci.yml` always validates release metadata and selects workspace checks by changed paths. Changes to the root npm manifest or lockfile run the Backend, Web and i18n checks. Pushes to `main` run all checks.
 
-Version bumps, tagging, and signed release builds are automated by the `bump-version`, `tag-release`, and `release` workflows.
+Android, Backend and Web share one version. Include a [Changenote entry](.changenote/README.md) with each release-impacting change. Run `uvx changenote@0.16.0 status` to preview the next release.
+
+The **Release PR** workflow maintains one PR with the version updates and `CHANGELOG.md`. **Merging the Release PR triggers both production deployment and signed APK publication.** See the [release checklist and recovery procedure](docs/operations.md#release-process).
+
 `just release` builds a signed APK locally and requires the four `KESTREL_RELEASE_*` variables documented in [docs/operations.md](docs/operations.md).
 
 Contributor conventions live in [AGENTS.md](AGENTS.md). Localization rules, language coverage, and translation checks are in [docs/i18n.md](docs/i18n.md).
