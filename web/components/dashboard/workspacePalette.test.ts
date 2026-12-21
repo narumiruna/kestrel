@@ -8,10 +8,9 @@ const androidColors = readFileSync(
   'utf8',
 );
 const light = css.slice(0, css.indexOf('@media'));
-const dark = css.slice(
-  css.indexOf(':root[data-theme="dark"]'),
-  css.indexOf(':root,\n:root[data-theme]'),
-);
+const darkStart = css.indexOf(':root[data-theme="dark"]');
+const systemDark = css.slice(css.indexOf('@media (prefers-color-scheme: dark)'), darkStart);
+const dark = css.slice(darkStart, css.indexOf(':root,\n:root[data-theme]'));
 const token = (source: string, name: string) => {
   const value = source.match(new RegExp(`--kestrel-${name}: (#[0-9a-f]{6});`))?.[1];
   assert.ok(value, `Missing ${name}`);
@@ -33,6 +32,7 @@ function contrast(a: string, b: string) {
 test('web primary colors match the default Android light and dark palettes', () => {
   for (const [theme, androidName] of [
     [light, 'KestrelBlue40'],
+    [systemDark, 'KestrelBlue80'],
     [dark, 'KestrelBlue80'],
   ]) {
     const android = androidColors.match(
@@ -43,7 +43,7 @@ test('web primary colors match the default Android light and dark palettes', () 
 });
 
 test('light and dark text, primary actions and selected surfaces meet 4.5:1', () => {
-  for (const theme of [light, dark]) {
+  for (const theme of [light, systemDark, dark]) {
     for (const [foreground, background] of [
       ['text', 'surface'],
       ['secondary', 'surface'],
