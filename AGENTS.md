@@ -98,6 +98,9 @@ Kestrel 是不需 root 的 Android 模擬定位應用程式，並包含雲端同
 
 - 大型、跨工作區或有 migration／安全性／生命週期風險的變更，先新增或更新 `docs/plans/<主題>-plan.md`。計畫至少包含目標（Goal）、計畫（Plan）與完成檢核（Completion Checklist）；完成後勾選並移至 `archived/`。
 - 不要為了關閉計畫而把未完成項目移到 backlog 或其他計畫；只有使用者明確要求時才能重新劃分範圍。
+- 每項影響發布的獨立變更都要在同一個 PR 附上 `.changenote/*.md`，具體說明對使用者的影響，並為 `kestrel` 指定 `patch`（修正）、`minor`（相容的新功能）或 `major`（不相容的變更）。
+- 處理不影響發布的變更（例如純文件、測試或重構）時，不要執行任何 `changenote` 指令，也不要建立空白或僅供占位的變更說明。
+- 準備發布既有變更時，即使不需新增變更說明，仍須依[發布流程](docs/operations.md#prepare-a-release)執行 `changenote doctor` 和 `changenote status`。
 - 只 stage 預定檔案，不要使用 `git add -A`。不得使用 `--no-verify`。
 - 絕對不得對任何圖片二進位檔執行 `git add` 或納入 commit，包括新增或修改的 PNG、JPG／JPEG、GIF、WebP、AVIF、HEIF／HEIC、BMP、TIFF、ICO，以及任何其他圖片二進位格式。即使是測試基準圖、快照、螢幕截圖或產生檔也不例外；一旦出現在 staged diff，立即取消 stage 並停止 commit。
 - Commit message 使用 Conventional Commits；除非使用者明確要求，不要加入 `Co-Authored-By` 或其他代理程式署名。
