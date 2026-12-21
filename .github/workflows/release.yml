@@ -7,7 +7,7 @@ on:
   workflow_dispatch:
     inputs:
       tag:
-        description: Existing git tag to release (for example v1.1.0)
+        description: Existing Changenote tag to retry (for example v1.1.0)
         required: true
         type: string
 
@@ -20,14 +20,47 @@ concurrency:
 
 jobs:
   release:
+    if: >-
+      (github.event_name == 'push' && !github.event.deleted && !github.event.forced) ||
+      (github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/main')
     runs-on: ubuntu-latest
+    env:
+      RELEASE_TAG: ${{ inputs.tag || github.ref_name }}
 
     steps:
+      - name: Require a stable version tag
+        run: '[[ $RELEASE_TAG =~ ^v[0-9]+\.[0-9]+\.[0-9]+$ ]]'
+
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
           fetch-depth: 0
-          ref: "${{ inputs.tag || github.ref }}"
+          ref: refs/tags/${{ env.RELEASE_TAG }}
+
+      - name: Verify the tagged commit and shared version
+        id: meta
+        run: |
+          commit=$(git rev-parse HEAD)
+          test "$commit" = "$(git rev-parse "refs/tags/$RELEASE_TAG^{commit}")"
+          git merge-base --is-ancestor HEAD origin/main
+          if [[ $GITHUB_EVENT_NAME == push ]]; then
+            test "$commit" = "$(git rev-parse --verify "$GITHUB_SHA^{commit}")"
+          fi
+          test -f .changenote/config.json
+          scripts/resolve-release-metadata.sh "$RELEASE_TAG"
+
+      - uses: changenote/action/setup@ea79339c2c4d70b5be81251aea922b487c6b496c # v0.5.0
+        id: changenote
+        with:
+          version: 'v0.16.0'
+
+      - name: Read the reviewed changelog entry at the tag
+        env:
+          CLI: ${{ steps.changenote.outputs.cli-path }}
+          VERSION_NAME: ${{ steps.meta.outputs.version_name }}
+        run: |
+          "$CLI" release-notes --package kestrel --version "$VERSION_NAME" > "$RUNNER_TEMP/release-notes.md"
+          test -s "$RUNNER_TEMP/release-notes.md"
 
       - uses: actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880 # v6.3.0
         with:
@@ -37,13 +70,6 @@ jobs:
       - uses: gradle/actions/setup-gradle@e8fca55a592a1b6a1217db26eec54c8faaf5aceb # v6
         with:
           cache-disabled: true
-
-      - name: Resolve release metadata
-        id: meta
-        env:
-          RELEASE_TAG: ${{ inputs.tag || github.ref_name }}
-        run: |
-          scripts/resolve-release-metadata.sh "$RELEASE_TAG"
 
       - name: Decode release keystore
         env:
@@ -64,13 +90,17 @@ jobs:
       - name: Verify and rename release artifact
         env:
           APK_NAME: ${{ steps.meta.outputs.apk_name }}
+          VERSION_NAME: ${{ steps.meta.outputs.version_name }}
+          VERSION_CODE: ${{ steps.meta.outputs.version_code }}
         run: |
+          apk=app/build/outputs/apk/release/app-release.apk
           apksigner="$(find "$ANDROID_HOME/build-tools" -type f -name apksigner | sort -V | tail -1)"
           test -x "$apksigner"
-          "$apksigner" verify --verbose --print-certs app/build/outputs/apk/release/app-release.apk
-          cp \
-            app/build/outputs/apk/release/app-release.apk \
-            "app/build/outputs/apk/release/$APK_NAME"
+          "$apksigner" verify --verbose --print-certs "$apk"
+          analyzer="$ANDROID_HOME/cmdline-tools/latest/bin/apkanalyzer"
+          test "$("$analyzer" manifest version-name "$apk")" = "$VERSION_NAME"
+          test "$("$analyzer" manifest version-code "$apk")" = "$VERSION_CODE"
+          cp "$apk" "app/build/outputs/apk/release/$APK_NAME"
 
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
         with:
@@ -82,20 +112,5 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
           GH_REPO: ${{ github.repository }}
-          RELEASE_TAG: ${{ steps.meta.outputs.tag }}
           APK_NAME: ${{ steps.meta.outputs.apk_name }}
-          PRERELEASE: ${{ contains(steps.meta.outputs.version_name, '-') }}
-        run: |
-          if gh release view "$RELEASE_TAG" > /dev/null 2>&1; then
-            gh release upload "$RELEASE_TAG" "app/build/outputs/apk/release/$APK_NAME" --clobber
-            gh release edit "$RELEASE_TAG" \
-              --title "Kestrel $RELEASE_TAG" \
-              --prerelease="$PRERELEASE" \
-              --draft=false
-          else
-            gh release create "$RELEASE_TAG" "app/build/outputs/apk/release/$APK_NAME" \
-              --verify-tag \
-              --title "Kestrel $RELEASE_TAG" \
-              --generate-notes \
-              --prerelease="$PRERELEASE"
-          fi
+        run: bash scripts/publish-release.sh
