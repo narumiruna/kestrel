@@ -261,6 +261,8 @@
     "showDetails": "Show details",
     "hideDetails": "Hide details",
     "inspector": "Inspector",
+    "newItem": "New",
+    "editor": "Editor",
     "noItemSelected": "No item selected"
   },
   "ZoomStack": {
@@ -282,7 +284,7 @@
     "goPlaces": "Go to Library / Places",
     "goRoutes": "Go to Library / Routes",
     "createEntry": "Create a new entry",
-    "focusSearch": "Focus notebook search",
+    "focusSearch": "Focus Library search",
     "toggleHelp": "Show or hide this sheet",
     "closeOverlays": "Close overlays"
   },
@@ -692,6 +694,7 @@
     "viewHelp": "View mode: select a waypoint on the map or in the list. Choose Edit to change this route.",
     "addWaypoint": "Add waypoint",
     "onMap": "On the map",
+    "addOnMap": "Add on map",
     "fromPlaces": "From saved places…",
     "enterCoordinates": "Enter coordinates…",
     "cancelAdding": "Cancel adding",
@@ -734,6 +737,8 @@
     "shareRevision": "Share saved revision",
     "choosePlace": "Choose one saved place to append to the current path.",
     "waypointLabel": "Waypoint",
+    "waypointSpeed": "Speed (km/h)",
+    "waypointPause": "Pause (s)",
     "addFromPlaces": "Add from saved places",
     "retryPlaces": "Retry saved places",
     "saveBeforeLink": "Save this route before creating a public link.",

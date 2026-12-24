@@ -27,6 +27,7 @@ export function createDashboardLibraryLoader(apiRequest: AuthenticatedApiRequest
   };
   const generations = { places: 0, routes: 0 };
   const pending = { places: false, routes: false };
+  const loaded = { places: false, routes: false };
   const listeners = new Set<() => void>();
   function update(patch: Partial<LibraryData>) {
     state = { ...state, ...patch };
@@ -44,8 +45,10 @@ export function createDashboardLibraryLoader(apiRequest: AuthenticatedApiRequest
     try {
       const items = await apiRequest<T[]>(`/${resource}`);
       if (generation !== generations[resource]) return;
+      const patch = commit(items);
       pending[resource] = false;
-      update({ ...commit(items), lastLoadedAt: new Date(), isLoading: loading() });
+      loaded[resource] = true;
+      update({ ...patch, lastLoadedAt: new Date(), isLoading: loading() });
     } catch (failure) {
       if (generation !== generations[resource]) return;
       pending[resource] = false;
@@ -89,6 +92,28 @@ export function createDashboardLibraryLoader(apiRequest: AuthenticatedApiRequest
     refreshRoutes,
     setSelectedPlaceId,
     setSelectedRouteId,
+    removeItem: (resource: Resource, id: string) => {
+      generations[resource] += 1;
+      pending[resource] = false;
+      const selectedKey = resource === 'places' ? 'selectedPlaceId' : 'selectedRouteId';
+      update({
+        [resource]: state[resource].filter((item) => item.id !== id),
+        [selectedKey]: state[selectedKey] === id ? null : state[selectedKey],
+        isLoading: loading(),
+      });
+    },
+    upsertPlace: (place: Place) => {
+      generations.places += 1;
+      pending.places = false;
+      update({
+        places: [place, ...state.places.filter((item) => item.id !== place.id)],
+        selectedPlaceId: place.id,
+        placesFailure: null,
+        isLoading: !loaded.places || loading(),
+        lastLoadedAt: new Date(),
+      });
+      if (!loaded.places) void refreshPlaces();
+    },
     upsertRoute: (route: Route) => {
       // A saved route is newer than every route read already in flight.
       generations.routes += 1;
@@ -97,15 +122,18 @@ export function createDashboardLibraryLoader(apiRequest: AuthenticatedApiRequest
         routes: upsertRouteById(state.routes, route),
         selectedRouteId: route.id,
         routesFailure: null,
-        isLoading: loading(),
+        isLoading: !loaded.routes || loading(),
         lastLoadedAt: new Date(),
       });
+      if (!loaded.routes) void refreshRoutes();
     },
     invalidatePending: () => {
       generations.places += 1;
       generations.routes += 1;
       pending.places = false;
       pending.routes = false;
+      loaded.places = false;
+      loaded.routes = false;
       update({ isLoading: false });
     },
   };

@@ -261,6 +261,8 @@
     "showDetails": "Tunjukkan butiran",
     "hideDetails": "Sembunyikan butiran",
     "inspector": "Pemeriksa",
+    "newItem": "Baharu",
+    "editor": "Editor",
     "noItemSelected": "Tiada item dipilih"
   },
   "ZoomStack": {
@@ -282,7 +284,7 @@
     "goPlaces": "Pergi ke Pustaka / Tempat",
     "goRoutes": "Pergi ke Pustaka / Laluan",
     "createEntry": "Cipta entri baharu",
-    "focusSearch": "Fokus carian buku nota",
+    "focusSearch": "Fokus carian pustaka",
     "toggleHelp": "Tunjukkan atau sembunyikan panduan ini",
     "closeOverlays": "Tutup tindihan"
   },
@@ -692,6 +694,7 @@
     "viewHelp": "Mod lihat: pilih titik laluan pada peta atau dalam senarai. Pilih Edit untuk mengubah laluan ini.",
     "addWaypoint": "Tambah titik laluan",
     "onMap": "Pada peta",
+    "addOnMap": "Tambah pada peta",
     "fromPlaces": "Daripada tempat yang disimpan…",
     "enterCoordinates": "Masukkan koordinat…",
     "cancelAdding": "Batal penambahan",
@@ -734,6 +737,8 @@
     "shareRevision": "Kongsi semakan yang disimpan",
     "choosePlace": "Pilih satu tempat yang disimpan untuk ditambah di hujung jejak semasa.",
     "waypointLabel": "Titik laluan",
+    "waypointSpeed": "Kelajuan (km/j)",
+    "waypointPause": "Jeda (s)",
     "addFromPlaces": "Tambah daripada tempat yang disimpan",
     "retryPlaces": "Cuba muatkan semula tempat yang disimpan",
     "saveBeforeLink": "Simpan laluan ini sebelum mencipta pautan awam.",

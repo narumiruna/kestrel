@@ -264,6 +264,8 @@
     "showDetails": "Ayrıntıları göster",
     "hideDetails": "Ayrıntıları gizle",
     "inspector": "İnceleyici",
+    "newItem": "Yeni",
+    "editor": "Editör",
     "noItemSelected": "Öğe seçilmedi"
   },
   "ZoomStack": {
@@ -285,7 +287,7 @@
     "goPlaces": "Kitaplık / Yerler bölümüne git",
     "goRoutes": "Kitaplık / Rotalar bölümüne git",
     "createEntry": "Yeni öğe oluştur",
-    "focusSearch": "Not defteri aramasına odaklan",
+    "focusSearch": "Kitaplık aramasına odaklan",
     "toggleHelp": "Bu sayfayı göster veya gizle",
     "closeOverlays": "Üst katmanları kapat"
   },
@@ -695,6 +697,7 @@
     "viewHelp": "Görüntüleme modu: haritada veya listede bir rota noktası seç. Bu rotayı değiştirmek için Düzenle’yi seç.",
     "addWaypoint": "Rota noktası ekle",
     "onMap": "Haritada",
+    "addOnMap": "Haritada ekle",
     "fromPlaces": "Kayıtlı yerlerden…",
     "enterCoordinates": "Koordinat gir…",
     "cancelAdding": "Eklemeyi iptal et",
@@ -737,6 +740,8 @@
     "shareRevision": "Kayıtlı revizyonu paylaş",
     "choosePlace": "Geçerli yolun sonuna eklemek için kayıtlı bir yer seç.",
     "waypointLabel": "Rota noktası",
+    "waypointSpeed": "Hız (km/sa.)",
+    "waypointPause": "Duraklama (sn.)",
     "addFromPlaces": "Kayıtlı yerlerden ekle",
     "retryPlaces": "Kayıtlı yerleri yeniden yükle",
     "saveBeforeLink": "Herkese açık bağlantı oluşturmadan önce bu rotayı kaydet.",

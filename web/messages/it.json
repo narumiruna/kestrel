@@ -261,6 +261,8 @@
     "showDetails": "Mostra dettagli",
     "hideDetails": "Nascondi dettagli",
     "inspector": "Pannello di ispezione",
+    "newItem": "Nuovo",
+    "editor": "Editor",
     "noItemSelected": "Nessun elemento selezionato"
   },
   "ZoomStack": {
@@ -282,7 +284,7 @@
     "goPlaces": "Vai a Libreria / Luoghi",
     "goRoutes": "Vai a Libreria / Percorsi",
     "createEntry": "Crea nuovo elemento",
-    "focusSearch": "Sposta il focus sulla ricerca nel taccuino",
+    "focusSearch": "Attiva la ricerca nella libreria",
     "toggleHelp": "Mostra o nascondi questa guida",
     "closeOverlays": "Chiudi pannelli sovrapposti"
   },
@@ -692,6 +694,7 @@
     "viewHelp": "Modalità visualizzazione: seleziona un punto di passaggio sulla mappa o nell’elenco. Scegli Modifica per cambiare questo percorso.",
     "addWaypoint": "Aggiungi punto di passaggio",
     "onMap": "Sulla mappa",
+    "addOnMap": "Aggiungi sulla mappa",
     "fromPlaces": "Dai luoghi salvati…",
     "enterCoordinates": "Inserisci coordinate…",
     "cancelAdding": "Annulla aggiunta",
@@ -734,6 +737,8 @@
     "shareRevision": "Condividi revisione salvata",
     "choosePlace": "Scegli un luogo salvato da aggiungere in fondo al tracciato attuale.",
     "waypointLabel": "Punto di passaggio",
+    "waypointSpeed": "Velocità (km/h)",
+    "waypointPause": "Pausa (s)",
     "addFromPlaces": "Aggiungi dai luoghi salvati",
     "retryPlaces": "Ricarica luoghi salvati",
     "saveBeforeLink": "Salva questo percorso prima di creare un link pubblico.",

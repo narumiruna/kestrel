@@ -264,6 +264,8 @@
     "showDetails": "Afficher les détails",
     "hideDetails": "Masquer les détails",
     "inspector": "Inspecteur",
+    "newItem": "Créer",
+    "editor": "Éditeur",
     "noItemSelected": "Aucun élément sélectionné"
   },
   "ZoomStack": {
@@ -285,7 +287,7 @@
     "goPlaces": "Aller à Bibliothèque / Lieux",
     "goRoutes": "Aller à Bibliothèque / Itinéraires",
     "createEntry": "Créer une entrée",
-    "focusSearch": "Activer le champ de recherche",
+    "focusSearch": "Activer la recherche dans la bibliothèque",
     "toggleHelp": "Afficher ou masquer cette fiche",
     "closeOverlays": "Fermer les panneaux superposés"
   },
@@ -695,6 +697,7 @@
     "viewHelp": "Mode affichage : sélectionnez un point de passage sur la carte ou dans la liste. Choisissez Modifier pour changer cet itinéraire.",
     "addWaypoint": "Ajouter un point de passage",
     "onMap": "Sur la carte",
+    "addOnMap": "Ajouter sur la carte",
     "fromPlaces": "Depuis les lieux enregistrés…",
     "enterCoordinates": "Saisir des coordonnées…",
     "cancelAdding": "Annuler l’ajout",
@@ -737,6 +740,8 @@
     "shareRevision": "Partager la révision enregistrée",
     "choosePlace": "Choisissez un lieu enregistré à ajouter au tracé actuel.",
     "waypointLabel": "Point de passage",
+    "waypointSpeed": "Vitesse (km/h)",
+    "waypointPause": "Pause (s)",
     "addFromPlaces": "Ajouter depuis les lieux enregistrés",
     "retryPlaces": "Recharger les lieux enregistrés",
     "saveBeforeLink": "Enregistrez cet itinéraire avant de créer un lien public.",

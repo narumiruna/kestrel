@@ -47,9 +47,16 @@ let refreshes = 0,
   passwordCalls = 0,
   loginCalls = 0,
   placeReads = 0,
+  routeWrites = 0,
+  deleteCalls = 0,
+  failPlaces = false,
+  failDelete = false,
+  failRoute = false,
+  holdRouteSave = false,
   holdRoutes = false,
   held = [],
   placeWrites = 0;
+const links = new Map();
 const server = createServer(async (req, res) => {
   const path = new URL(req.url, "http://localhost").pathname;
   const reply = (code, value) => {
@@ -67,6 +74,8 @@ const server = createServer(async (req, res) => {
       loginCalls,
       placeReads,
       placeWrites,
+      routeWrites,
+      deleteCalls,
       held: held.length,
     });
   let chunks = [];
@@ -78,6 +87,24 @@ const server = createServer(async (req, res) => {
   } catch {}
   if (path === "/__fixture" && req.method === "POST") {
     if (body.holdRoutes) holdRoutes = true;
+    if (body.failPlaces) failPlaces = true;
+    if (body.failDelete) failDelete = true;
+    if (body.failRoute) failRoute = true;
+    if (body.holdRouteSave) holdRouteSave = true;
+    if (body.expand) {
+      places.push(
+        ...Array.from({ length: 20 }, (_, index) => ({
+          ...place(
+            `44444444-4444-4444-8444-${String(index).padStart(12, "0")}`,
+            "Park",
+          ),
+          description: "Garden bench",
+          tags: ["orchard"],
+          latitude: 25.034 + index * 0.0001,
+          longitude: 121.568,
+        })),
+      );
+    }
     if (body.release) {
       for (const release of held) release();
       held = [];
@@ -120,13 +147,22 @@ const server = createServer(async (req, res) => {
     });
   if (path === "/places" && req.method === "GET") {
     placeReads++;
+    if (failPlaces) {
+      failPlaces = false;
+      return reply(503, { message: "Try again" });
+    }
     return reply(200, places);
   }
   if (path.startsWith("/places/") && req.method === "DELETE") {
+    deleteCalls++;
+    if (failDelete) {
+      failDelete = false;
+      return reply(503, { message: "Try again" });
+    }
     places = places.filter((p) => p.id !== path.split("/")[2]);
     return reply(204);
   }
-  if (path.startsWith("/places/") && req.method === "PATCH") {
+  if (/^\/places\/[^/]+$/.test(path) && req.method === "PATCH") {
     placeWrites++;
     const id = path.split("/")[2];
     places = places.map((p) => (p.id === id ? { ...p, ...body } : p));
@@ -143,8 +179,21 @@ const server = createServer(async (req, res) => {
     }
     return reply(200, [route]);
   }
-  if (path.startsWith("/routes/") && req.method === "PATCH") {
-    Object.assign(route, body);
+  if (/^\/routes\/[^/]+$/.test(path) && req.method === "PATCH") {
+    routeWrites++;
+    if (failRoute) {
+      failRoute = false;
+      return reply(503, { message: "Try again" });
+    }
+    const { waypoints, ...fields } = body;
+    Object.assign(route, fields);
+    if (waypoints) route.currentRevision.waypoints = waypoints;
+    route.currentRevision.revisionNumber++;
+    if (holdRouteSave) {
+      holdRouteSave = false;
+      held.push(() => reply(200, route));
+      return;
+    }
     return reply(200, route);
   }
   if (path === "/devices") return reply(200, { devices: [] });
@@ -157,7 +206,28 @@ const server = createServer(async (req, res) => {
     });
   if (path === "/ai/catalog")
     return reply(200, { version: "fixture", providers: [] });
-  if (path.endsWith("/share-link")) return reply(404, { message: "not found" });
+  if (path.endsWith("/share-link")) {
+    const [, kind, id] = path.split("/");
+    if (req.method === "POST") {
+      links.set(path, {
+        id,
+        publicUrl: "/share/fixture",
+        createdAt: stamp,
+        updatedAt: stamp,
+        disabledAt: null,
+        permission: "PUBLIC_READ",
+        expiresAt: null,
+        token: "fixture",
+        placeId: kind === "places" ? id : null,
+        routeId: kind === "routes" ? id : null,
+        routeRevisionId: kind === "routes" ? route.currentRevision.id : null,
+      });
+    }
+    const link = links.get(path);
+    if (!link) return reply(404, { message: "not found" });
+    if (req.method === "PATCH") link.disabledAt = body.disabled ? stamp : null;
+    return reply(200, link);
+  }
   return reply(404, { message: "Unexpected fixture endpoint" });
 });
 server.listen(4330, "127.0.0.1", () =>

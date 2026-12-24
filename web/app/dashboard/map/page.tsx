@@ -1,30 +1,22 @@
 'use client';
 
-import { IconButton, TextField } from '@radix-ui/themes';
 import dynamic from 'next/dynamic';
 import { useRouter } from 'next/navigation';
 import { useLocale, useTranslations } from 'next-intl';
-import {
-  type RefObject,
-  useCallback,
-  useEffect,
-  useMemo,
-  useReducer,
-  useRef,
-  useState,
-} from 'react';
+import { useCallback, useEffect, useMemo, useReducer, useRef, useState } from 'react';
 import { IndexCard } from '@/components/cartographer/IndexCard';
 import { KeyboardCheatsheet } from '@/components/cartographer/KeyboardCheatsheet';
-import { ScaleBar } from '@/components/cartographer/ScaleBar';
-import { type MobileWorkspacePanel, Stage } from '@/components/cartographer/Stage';
+import { Stage } from '@/components/cartographer/Stage';
 import { useKeyboardShortcuts } from '@/components/cartographer/useKeyboardShortcuts';
+import { useWorkspacePanels } from '@/components/cartographer/useWorkspacePanels';
+import { type MapKind, readWorkspaceRequest } from '@/components/cartographer/workspace';
 import { useDraftHistoryGuard } from '@/components/DraftHistoryProvider';
-import { AiConfigurationSummary } from '@/components/dashboard/AiConfigurationSummary';
-import { matchesPlaceSearch, matchesRouteSearch } from '@/components/dashboard/librarySearch';
+import LibraryCatalog from '@/components/dashboard/LibraryCatalog';
 import PlaceEditor from '@/components/dashboard/PlaceEditor';
 import { RouteAssistant } from '@/components/dashboard/RouteAssistant';
 import RouteEditor from '@/components/dashboard/RouteEditor';
 import {
+  addRouteWaypoint,
   createRouteDraftState,
   getSelectedWaypointIndex,
   isRouteDraftDirty,
@@ -36,20 +28,14 @@ import {
 } from '@/components/dashboard/routeDraftState';
 import { routeWorkflowReducer } from '@/components/dashboard/routeWorkflow';
 import { useDashboardLibraryData } from '@/components/dashboard/useDashboardLibraryData';
-import {
-  formatCoord,
-  formatMode,
-  formatRouteDistanceFromWaypoints,
-} from '@/components/dashboard/utils';
+
 import { DEFAULT_MAP_CENTER } from '@/components/mapStyle';
-import { isCurrentTabNavigation } from '@/components/navigation';
 import {
   getRouteViewportControlState,
   type RouteMapCapability,
 } from '@/components/routeMapCapability';
-import { CheckIcon, Cross2Icon, MagnifyingGlassIcon, PlusIcon } from '@/components/ui/icons';
-import { Button, ConfirmDialog, TextInput, Toggle, ToggleGroup } from '@/components/ui/radix-ui';
-import { WorkspaceHeader } from '@/components/WorkspaceHeader';
+import { ConfirmDialog } from '@/components/ui/radix-ui';
+import { WorkspaceServices } from '@/components/WorkspaceHeader';
 import { formatRelativeUpdated } from '@/i18n/format';
 import type { Place, PlaceInput, Route, RouteInput, RouteWaypoint } from '@/lib/api';
 import type { AssistantProposal, AssistantSnapshot } from '@/lib/route-assistant';
@@ -66,7 +52,6 @@ const ZoomStack = dynamic(
 
 import { createDraftActionGuard } from './navigationGuard';
 
-type MapKind = 'places' | 'routes';
 type ViewportControls = {
   fit: () => void;
   zoomIn: () => void;
@@ -79,27 +64,29 @@ export default function DashboardMapPage() {
   const t = useTranslations('MapWorkspace');
   const placeT = useTranslations('PlaceEditor');
   const [draftActionGuard] = useState(createDraftActionGuard);
-  const locale = useLocale();
-  const tm = useTranslations('routeModes');
+  const panels = useWorkspacePanels();
+  const { panel, searchRef, openLibrary, openEditor } = panels;
+  const [workbar, setWorkbar] = useState<HTMLDivElement | null>(null);
+  const [isPlaceSaving, setIsPlaceSaving] = useState(false);
+  const libraryData = useDashboardLibraryData();
   const {
     auth,
     error,
     isLoading,
     lastLoadedAt,
     places,
-    placesError,
     refresh,
-    refreshPlaces,
     routes,
-    routesError,
+    removeItem,
+    upsertPlace,
     selectedPlaceId,
     selectedRouteId,
     setSelectedPlaceId,
     setSelectedRouteId,
     upsertRoute,
-  } = useDashboardLibraryData();
+  } = libraryData;
   const router = useRouter();
-  const searchRef = useRef<HTMLInputElement | null>(null);
+
   const pendingDraftRestoreFocusRef = useRef<HTMLElement | null>(null);
   const hasAppliedInitialRequestRef = useRef(false);
   const initialCreationKindRef = useRef<MapKind | null>(null);
@@ -109,11 +96,9 @@ export default function DashboardMapPage() {
   const [isRouteSaving, setIsRouteSaving] = useState(false);
   const [historyNavigationVersion, setHistoryNavigationVersion] = useState(0);
   const [activeKind, setActiveKind] = useState<MapKind>('routes');
-  const [query, setQuery] = useState('');
+
   const [viewportControls, setViewportControls] = useState<ViewportControls | null>(null);
-  const [isLibraryCollapsed, setIsLibraryCollapsed] = useState(false);
-  const [isInspectorCollapsed, setIsInspectorCollapsed] = useState(false);
-  const [mobilePanel, setMobilePanel] = useState<MobileWorkspacePanel>('map');
+
   const [isHelpOpen, setIsHelpOpen] = useState(false);
   const [routeDraftState, setRouteDraftState] = useState<RouteDraftState>(() =>
     createRouteDraftState(null),
@@ -148,7 +133,8 @@ export default function DashboardMapPage() {
   placeDraftIsDirtyRef.current = isPlaceDirty;
   const [isNewPlace, setIsNewPlace] = useState(false);
   const [placeDraftNonce, setPlaceDraftNonce] = useState(0);
-  const [pendingDraftAction, setPendingDraftAction] = useState<(() => void) | null>(null);
+  const [confirmOpen, setConfirmOpen] = useState(false);
+  const confirmOnClose = useRef(false);
 
   const selectedPlace = useMemo(
     () => places.find((place) => place.id === selectedPlaceId) ?? null,
@@ -163,14 +149,7 @@ export default function DashboardMapPage() {
     (selectedPlace == null
       ? DEFAULT_MAP_CENTER
       : { latitude: selectedPlace.latitude, longitude: selectedPlace.longitude });
-  const filteredPlaces = useMemo(
-    () => filterPlaces(places, query, locale),
-    [places, query, locale],
-  );
-  const filteredRoutes = useMemo(
-    () => filterRoutes(routes, query, locale, tm),
-    [query, routes, locale, tm],
-  );
+
   const lastUpdatedLabel = useRelativeUpdatedLabel(lastLoadedAt);
   const isRouteDirty = isRouteDraftDirty(routeDraftState);
   const draftWaypoints = routeDraftState.draft.waypoints;
@@ -184,18 +163,19 @@ export default function DashboardMapPage() {
   }
 
   useEffect(() => {
-    if (!isAddingWaypoint) return;
-    const cancelAdding = (event: KeyboardEvent) => {
-      if (event.key === 'Escape') dispatchWorkflow({ type: 'cancel-add' });
-    };
-    window.addEventListener('keydown', cancelAdding);
-    return () => window.removeEventListener('keydown', cancelAdding);
-  }, [isAddingWaypoint]);
-  useEffect(() => {
     void selectedRouteId;
     dispatchWorkflow({ type: 'cancel-add' });
   }, [selectedRouteId]);
   const hasDirtyDraft = isRouteDirty || isPlaceDirty;
+  const isSaving = isRouteSaving || isPlaceSaving;
+  const selectedId =
+    activeKind === 'routes'
+      ? isNewRoute
+        ? null
+        : selectedRouteId
+      : isNewPlace
+        ? null
+        : selectedPlaceId;
   const resetDraftState = useCallback(() => {
     dispatchWorkflow({ type: 'cancel-add' });
     dispatchWorkflow({ type: 'mode', mode: 'view' });
@@ -209,18 +189,22 @@ export default function DashboardMapPage() {
     setIsNewRoute(false);
     setIsNewPlace(false);
   }, []);
-  useDraftHistoryGuard(hasDirtyDraft || isRouteSaving, (proceed) => requestDraftAction(proceed));
+  useDraftHistoryGuard(hasDirtyDraft || isSaving, (proceed) => requestDraftAction(proceed));
 
   useEffect(() => {
-    void historyNavigationVersion;
     if (isLoading || hasAppliedInitialRequestRef.current) {
       return;
     }
 
-    const params = new URLSearchParams(window.location.search);
-    const requestedKind = params.get('kind') === 'places' ? 'places' : 'routes';
-    const requestedId = params.get('selected');
-    const isNew = params.get('new') === '1';
+    const {
+      kind: requestedKind,
+      selected: requestedId,
+      create: isNew,
+      library,
+    } = readWorkspaceRequest(window.location.search);
+    if (library) panels.setFilter(library);
+    if (isNew) openEditor(true);
+    else if (historyNavigationVersion > 0 && requestedId == null) openLibrary();
 
     hasAppliedInitialRequestRef.current = true;
     setActiveKind(requestedKind);
@@ -232,7 +216,6 @@ export default function DashboardMapPage() {
         setDraftPlaceCoords(DEFAULT_MAP_CENTER);
         setIsNewPlace(true);
         setPlaceDraftNonce((current) => current + 1);
-        setMobilePanel('inspector');
       } else if (places.some((place) => place.id === requestedId)) {
         setSelectedPlaceId(requestedId);
       }
@@ -243,11 +226,20 @@ export default function DashboardMapPage() {
       setRouteDraftState(createRouteDraftState(null));
       setIsNewRoute(true);
       dispatchWorkflow({ type: 'mode', mode: 'edit' });
-      setMobilePanel('inspector');
     } else if (routes.some((route) => route.id === requestedId)) {
       setSelectedRouteId(requestedId);
     }
-  }, [historyNavigationVersion, isLoading, places, routes, setSelectedPlaceId, setSelectedRouteId]);
+  }, [
+    historyNavigationVersion,
+    isLoading,
+    places,
+    routes,
+    setSelectedPlaceId,
+    setSelectedRouteId,
+    openEditor,
+    openLibrary,
+    panels.setFilter,
+  ]);
 
   useEffect(() => {
     const syncHistorySelection = () => {
@@ -312,7 +304,7 @@ export default function DashboardMapPage() {
   }, [isNewPlace, isNewRoute]);
 
   useEffect(() => {
-    if (!hasDirtyDraft) {
+    if (!hasDirtyDraft && !isSaving) {
       return;
     }
 
@@ -323,16 +315,16 @@ export default function DashboardMapPage() {
 
     window.addEventListener('beforeunload', handleBeforeUnload);
     return () => window.removeEventListener('beforeunload', handleBeforeUnload);
-  }, [hasDirtyDraft]);
+  }, [hasDirtyDraft, isSaving]);
 
   useKeyboardShortcuts({
-    onClose: () => setIsHelpOpen(false),
-    onFocusSearch: () => searchRef.current?.focus(),
-    onGoLibrary: () => navigateIfDraftSafe('/dashboard/library'),
-    onGoMap: () => router.push('/dashboard/map'),
-    onGoPlaces: () => navigateIfDraftSafe('/dashboard/library/places'),
-    onGoRoutes: () => navigateIfDraftSafe('/dashboard/library/routes'),
-    onNew: () => (activeKind === 'places' ? startNewPlace() : startNewRoute()),
+    onClose: () => dispatchWorkflow({ type: 'cancel-add' }),
+    onFocusSearch: () => openLibrary(undefined, true),
+    onGoLibrary: () => openLibrary('all'),
+    onGoMap: panels.focusMap,
+    onGoPlaces: () => openLibrary('places'),
+    onGoRoutes: () => openLibrary('routes'),
+    onNew: () => createItem(activeKind),
     onToggleHelp: () => setIsHelpOpen((current) => !current),
   });
 
@@ -350,7 +342,7 @@ export default function DashboardMapPage() {
     setIsRouteSaving(true);
     try {
       const submittedState = routeDraftState;
-      const routeId = selectedRoute?.id ?? selectedRouteId;
+      const routeId = isNewRoute ? null : selectedRouteId;
       const savedRoute =
         routeId == null
           ? await auth.apiRequest<Route>('/routes', {
@@ -369,7 +361,6 @@ export default function DashboardMapPage() {
       upsertRoute(savedRoute);
       setIsNewRoute(false);
       router.replace(`/dashboard/map?kind=routes&selected=${encodeURIComponent(savedRoute.id)}`);
-      await refresh();
     } finally {
       routeSaveInFlightRef.current = false;
       setIsRouteSaving(false);
@@ -388,24 +379,30 @@ export default function DashboardMapPage() {
             method: 'PATCH',
           });
 
+    placeDraftPlaceIdRef.current = savedPlace.id;
+    upsertPlace(savedPlace);
     setIsNewPlace(false);
-    setSelectedPlaceId(savedPlace.id);
     router.replace(`/dashboard/map?kind=places&selected=${encodeURIComponent(savedPlace.id)}`);
-    await refresh();
     return savedPlace;
   }
 
   function requestDraftAction(action: () => void) {
-    if (hasDirtyDraft || routeSaveInFlightRef.current) {
-      const activeElement = document.activeElement;
-      pendingDraftRestoreFocusRef.current =
-        activeElement instanceof HTMLElement && activeElement.closest('.kc-account-popover')
-          ? document.querySelector<HTMLElement>('.kc-user-button')
-          : activeElement instanceof HTMLElement && activeElement !== document.body
-            ? activeElement
-            : document.querySelector<HTMLElement>('.notebook-entry[aria-pressed="true"]');
+    if (hasDirtyDraft || routeSaveInFlightRef.current || isPlaceSaving) {
+      const active = document.activeElement;
+      if (active?.closest('.kc-account-popover')) {
+        pendingDraftRestoreFocusRef.current = document.querySelector(
+          '.workspace-rail .kc-user-button',
+        );
+      } else if (active?.closest('[role=menu]')) {
+        pendingDraftRestoreFocusRef.current = document.querySelector('.rail-new');
+      } else {
+        pendingDraftRestoreFocusRef.current =
+          active instanceof HTMLElement && active !== document.body
+            ? active
+            : document.querySelector('.workspace-rail [aria-expanded=true]');
+      }
       draftActionGuard.request(true, action);
-      setPendingDraftAction(() => () => draftActionGuard.confirm());
+      setConfirmOpen(true);
     } else {
       draftActionGuard.request(false, action);
     }
@@ -415,74 +412,57 @@ export default function DashboardMapPage() {
     requestDraftAction(() => router.push(href));
   }
 
-  function selectMapKind(kind: MapKind) {
-    if (kind === activeKind) {
+  function selectItem(kind: MapKind, id: string) {
+    const href = `/dashboard/map?kind=${kind}&selected=${encodeURIComponent(id)}`;
+    if (kind === activeKind && id === selectedId) {
+      if (window.location.pathname + window.location.search !== href) router.push(href);
       return;
     }
-
     requestDraftAction(() => {
       resetDraftState();
       setActiveKind(kind);
-      setMobilePanel('picker');
-      router.replace(`/dashboard/map?kind=${kind}`);
+      if (kind === 'routes') setSelectedRouteId(id);
+      else setSelectedPlaceId(id);
+      router.push(href);
     });
   }
 
-  function selectRoute(routeId: string) {
-    if (routeId === selectedRouteId && !isNewRoute) {
-      setMobilePanel('inspector');
-      return;
-    }
-
+  function createItem(kind: MapKind) {
     requestDraftAction(() => {
       resetDraftState();
-      setActiveKind('routes');
-      setSelectedRouteId(routeId);
-      setMobilePanel('inspector');
-      router.replace(`/dashboard/map?kind=routes&selected=${encodeURIComponent(routeId)}`);
+      setActiveKind(kind);
+      if (kind === 'routes') {
+        setNewAssistantRouteId(`new:${crypto.randomUUID()}`);
+        dispatchWorkflow({ type: 'mode', mode: 'edit' });
+        setSelectedRouteId(null);
+        routeDraftRouteIdRef.current = null;
+        setRouteDraftState(createRouteDraftState(null));
+        setIsNewRoute(true);
+      } else {
+        setSelectedPlaceId(null);
+        setDraftPlaceCoords(DEFAULT_MAP_CENTER);
+        setIsNewPlace(true);
+      }
+      openEditor(true);
+      router.push(`/dashboard/map?kind=${kind}&new=1`);
     });
   }
 
-  function selectPlace(placeId: string) {
-    if (placeId === selectedPlaceId && !isNewPlace) {
-      setMobilePanel('inspector');
-      return;
-    }
-
-    requestDraftAction(() => {
-      resetDraftState();
-      setActiveKind('places');
-      setSelectedPlaceId(placeId);
-      setMobilePanel('inspector');
-      router.replace(`/dashboard/map?kind=places&selected=${encodeURIComponent(placeId)}`);
-    });
+  function onDeleted(kind: MapKind, id: string) {
+    removeItem(kind, id);
+    if (kind !== activeKind || id !== selectedId) return;
+    resetDraftState();
+    openLibrary();
+    router.replace(`/dashboard/map?kind=${kind}`);
   }
 
-  function startNewRoute() {
-    requestDraftAction(() => {
-      resetDraftState();
-      setNewAssistantRouteId(`new:${crypto.randomUUID()}`);
-      dispatchWorkflow({ type: 'mode', mode: 'edit' });
-      setActiveKind('routes');
-      setSelectedRouteId(null);
-      routeDraftRouteIdRef.current = null;
-      setRouteDraftState(createRouteDraftState(null));
-      setIsNewRoute(true);
-      setMobilePanel('inspector');
-      router.replace('/dashboard/map?kind=routes&new=1');
+  function appendPlace(place: Place) {
+    const next = addRouteWaypoint(routeDraftState, {
+      latitude: place.latitude,
+      longitude: place.longitude,
     });
-  }
-
-  function startNewPlace() {
-    requestDraftAction(() => {
-      resetDraftState();
-      setActiveKind('places');
-      setSelectedPlaceId(null);
-      setDraftPlaceCoords(DEFAULT_MAP_CENTER);
-      setIsNewPlace(true);
-      setMobilePanel('inspector');
-      router.replace('/dashboard/map?kind=places&new=1');
-    });
+    setRouteDraftState(next);
+    setSelectedWaypointId(next.draft.waypoints.at(-1)?.draftId ?? null);
   }
 
   function refreshMapData() {
@@ -506,12 +486,12 @@ export default function DashboardMapPage() {
   const map =
     activeKind === 'places' ? (
       <CartographerPlaceMap
-        draftCoords={activePlaceCoords}
+        draftCoords={isNewPlace || selectedPlace ? activePlaceCoords : null}
         places={places}
         selectedPlaceId={isNewPlace ? null : selectedPlaceId}
         onChangeDraftCoords={setDraftPlaceCoords}
         onReady={setViewportControls}
-        onSelectPlace={selectPlace}
+        onSelectPlace={(id) => selectItem('places', id)}
       />
     ) : (
       <RouteMapEditor
@@ -551,377 +531,202 @@ export default function DashboardMapPage() {
 
   return (
     <Stage
-      isLeftPanelCollapsed={isLibraryCollapsed}
-      isRightPanelCollapsed={isInspectorCollapsed}
-      map={map}
-      mobilePanel={mobilePanel}
+      panel={panel}
       mode={activeKind}
-      selectedItemLabel={selectedLabel}
-      workspace="map"
-      onMobilePanelChange={setMobilePanel}
-      onToggleLeftPanel={() => setIsLibraryCollapsed((current) => !current)}
-      onToggleRightPanel={() => setIsInspectorCollapsed((current) => !current)}
-    >
-      <WorkspaceHeader
-        activeSection="map"
-        isRefreshing={isLoading}
-        statusError={error}
-        statusLabel={lastUpdatedLabel == null ? null : t('updated', { time: lastUpdatedLabel })}
-        username={auth.session.user.username}
-        onBeforeWorkspaceChange={(href) => {
-          navigateIfDraftSafe(href);
-          return false;
-        }}
-        onLogout={() => requestDraftAction(() => void auth.logout())}
-        onRefresh={refreshMapData}
-      />
-      <MapLibraryPanel
-        activeKind={activeKind}
-        filteredPlaces={filteredPlaces}
-        filteredRoutes={filteredRoutes}
-        isLoading={isLoading}
-        itemCount={activeKind === 'places' ? places.length : routes.length}
-        loadError={activeKind === 'places' ? placesError : routesError}
-        query={query}
-        searchRef={searchRef}
-        selectedPlaceId={isNewPlace ? null : selectedPlaceId}
-        selectedRouteId={isNewRoute ? null : selectedRouteId}
-        onNew={activeKind === 'places' ? startNewPlace : startNewRoute}
-        onQueryChange={setQuery}
-        onSelectKind={selectMapKind}
-        onSelectPlace={selectPlace}
-        onSelectRoute={selectRoute}
-      />
-      {activeKind === 'routes' ? (
-        <IndexCard
-          eyebrow={<span>{t('mapRoutes')}</span>}
-          stamp={
-            selectedRoute?.currentRevision == null || isNewRoute
-              ? undefined
-              : t('revision', { count: selectedRoute.currentRevision.revisionNumber })
+      onToggle={panels.toggle}
+      onLibraryFocus={(target) => {
+        panels.lastControl.current = target;
+      }}
+      onNew={createItem}
+      onWorkbar={setWorkbar}
+      map={
+        <>
+          {map}
+          <ZoomStack
+            isMapFocused={panel === 'closed'}
+            viewportDisabled={activeKind === 'routes' && routeViewportControls.viewportDisabled}
+            fitDisabled={activeKind === 'routes' && routeViewportControls.fitDisabled}
+            fitLabel={activeKind === 'routes' ? t('showEntireRoute') : t('fitToAllPins')}
+            onFit={() => {
+              if (activeKind === 'routes') setFitRequest((request) => request + 1);
+              else viewportControls?.fit();
+            }}
+            onToggleMapFocus={panels.toggleMapFocus}
+            onZoomIn={() => viewportControls?.zoomIn()}
+            onZoomOut={() => viewportControls?.zoomOut()}
+          />
+        </>
+      }
+      services={
+        <WorkspaceServices
+          activeSection="map"
+          isRefreshing={isLoading}
+          statusError={error}
+          statusLabel={lastUpdatedLabel == null ? null : t('updated', { time: lastUpdatedLabel })}
+          username={auth.session.user.username}
+          onBeforeWorkspaceChange={(href) => {
+            navigateIfDraftSafe(href);
+            return false;
+          }}
+          onLogout={() => requestDraftAction(() => void auth.logout())}
+          onRefresh={refreshMapData}
+        />
+      }
+      library={
+        <LibraryCatalog
+          data={libraryData}
+          onRetry={refreshMapData}
+          activeKind={activeKind}
+          selectedId={selectedId}
+          filter={panels.filter}
+          onFilterChange={panels.setFilter}
+          searchRef={searchRef}
+          onSelect={selectItem}
+          onAdd={
+            activeKind === 'routes' && isPointEditing && (isNewRoute || selectedRoute != null)
+              ? appendPlace
+              : undefined
           }
-          title={selectedLabel}
-          variant="route"
-        >
-          {selectedRoute == null && !isNewRoute ? (
-            <MapEmptySelection kind="route" />
-          ) : (
-            <RouteEditor
-              key={isNewRoute ? newAssistantRouteId : selectedRoute?.id}
-              assistant={
-                <RouteAssistant
-                  apiRequest={auth.apiRequest}
-                  session={auth.session}
-                  draftState={routeDraftState}
-                  setDraftState={setRouteDraftState}
-                  routeId={
-                    isNewRoute ? newAssistantRouteId : (selectedRoute?.id ?? newAssistantRouteId)
-                  }
-                  viewGeneration={captureViewGeneration}
-                  captureMap={captureMap ?? (() => Promise.reject(new Error('Map unavailable')))}
-                  isSaving={isRouteSaving || routeMapCapability !== 'ready'}
-                  onCandidateChange={setAssistantCandidate}
-                  onNavigateSettings={() => navigateIfDraftSafe('/dashboard/account#ai-assistant')}
-                  onApplied={() => {
-                    setSelectedWaypointId(null);
-                    setFocusTarget(null);
-                    setFitRequest((request) => request + 1);
-                  }}
-                />
-              }
-              configurationSummary={
-                <AiConfigurationSummary
-                  apiRequest={auth.apiRequest}
-                  onNavigate={(event) => {
-                    if (!isCurrentTabNavigation(event)) return;
-                    event.preventDefault();
-                    navigateIfDraftSafe('/dashboard/account#ai-assistant');
-                  }}
-                />
-              }
-              isSaving={isRouteSaving}
-              draftState={routeDraftState}
-              hoveredWaypointIndex={hoveredWaypointIndex}
-              places={places}
-              placesError={placesError}
-              route={isNewRoute ? null : selectedRoute}
-              routeMapCapability={routeMapCapability}
-              selectedWaypointIndex={selectedWaypointIndex}
-              mode={routeMode}
-              onModeChange={(mode) => {
-                dispatchWorkflow({ type: 'mode', mode });
-              }}
-              onShowEntireRoute={() => {
-                setMobilePanel('map');
-                setFitRequest((request) => request + 1);
-              }}
-              isAddingWaypoint={isAddingWaypoint}
-              onAddingWaypointChange={(adding) => {
-                dispatchWorkflow({ type: adding ? 'start-add' : 'cancel-add' });
-                if (adding) setMobilePanel('map');
-              }}
-              onSelectedWaypointIdChange={setSelectedWaypointId}
-              setDraftState={setRouteDraftState}
-              onBeforeNavigateAway={() => {
-                navigateIfDraftSafe('/dashboard/library/places');
-                return false;
-              }}
-              onDelete={
-                selectedRoute == null || isNewRoute
-                  ? undefined
-                  : async () => {
-                      await auth.apiRequest(`/routes/${selectedRoute.id}`, { method: 'DELETE' });
-                      setSelectedRouteId(null);
-                      routeDraftRouteIdRef.current = null;
-                      setRouteDraftState(createRouteDraftState(null));
-                      setIsNewRoute(false);
-                      router.replace('/dashboard/map?kind=routes');
-                      await refresh();
+          onDeleted={onDeleted}
+          disableSelectedDelete={hasDirtyDraft || isSaving}
+        />
+      }
+      editor={
+        activeKind === 'routes' ? (
+          <IndexCard
+            eyebrow={<span>{t('mapRoutes')}</span>}
+            stamp={
+              selectedRoute?.currentRevision == null || isNewRoute
+                ? undefined
+                : t('revision', { count: selectedRoute.currentRevision.revisionNumber })
+            }
+            title={selectedLabel}
+            variant="route"
+          >
+            {selectedRoute == null && !isNewRoute ? (
+              <MapEmptySelection kind="route" />
+            ) : (
+              <RouteEditor
+                workbar={workbar}
+                onRevealEditor={openEditor}
+                key={isNewRoute ? newAssistantRouteId : selectedRoute?.id}
+                assistant={
+                  <RouteAssistant
+                    apiRequest={auth.apiRequest}
+                    session={auth.session}
+                    draftState={routeDraftState}
+                    setDraftState={setRouteDraftState}
+                    routeId={
+                      isNewRoute ? newAssistantRouteId : (selectedRoute?.id ?? newAssistantRouteId)
                     }
-              }
-              onFocusTargetChange={setFocusTarget}
-              onRetryPlaces={() => void refreshPlaces()}
-              onHoverWaypointIndexChange={setHoveredWaypointIndex}
-              onSave={saveRoute}
-              onSelectedWaypointIndexChange={setSelectedWaypointIndex}
-            />
-          )}
-        </IndexCard>
-      ) : (
-        <IndexCard title={isNewPlace ? t('newPlace') : placeT('detailsTitle')} variant="place">
-          {selectedPlace == null && !isNewPlace ? (
-            <MapEmptySelection kind="place" />
-          ) : (
-            <PlaceEditor
-              draftCoords={activePlaceCoords}
-              key={
-                isNewPlace
-                  ? `new-place-${placeDraftNonce}`
-                  : `${selectedPlace?.id ?? 'place'}-${placeDraftNonce}`
-              }
-              onCoordinatesChange={setDraftPlaceCoords}
-              onDirtyChange={setIsPlaceDirty}
-              onDiscard={(coords) => {
-                setDraftPlaceCoords(coords);
-                setIsPlaceDirty(false);
-              }}
-              onSave={savePlace}
-              place={isNewPlace ? null : selectedPlace}
-            />
-          )}
-        </IndexCard>
-      )}
-      <ZoomStack
-        isMapFocused={isLibraryCollapsed && isInspectorCollapsed}
-        viewportDisabled={activeKind === 'routes' && routeViewportControls.viewportDisabled}
-        fitDisabled={activeKind === 'routes' && routeViewportControls.fitDisabled}
-        fitLabel={activeKind === 'routes' ? t('showEntireRoute') : t('fitToAllPins')}
-        onFit={() => {
-          if (activeKind === 'routes') setFitRequest((request) => request + 1);
-          else viewportControls?.fit();
-        }}
-        onToggleMapFocus={() => {
-          const shouldRestorePanels = isLibraryCollapsed && isInspectorCollapsed;
-          setIsLibraryCollapsed(!shouldRestorePanels);
-          setIsInspectorCollapsed(!shouldRestorePanels);
-        }}
-        onZoomIn={() => viewportControls?.zoomIn()}
-        onZoomOut={() => viewportControls?.zoomOut()}
-      />
-      <ScaleBar hidden={activeKind === 'routes' && routeMapCapability !== 'ready'} />
+                    viewGeneration={captureViewGeneration}
+                    captureMap={captureMap ?? (() => Promise.reject(new Error('Map unavailable')))}
+                    isSaving={isRouteSaving || routeMapCapability !== 'ready'}
+                    onCandidateChange={setAssistantCandidate}
+                    onNavigateSettings={() =>
+                      navigateIfDraftSafe('/dashboard/account#ai-assistant')
+                    }
+                    onApplied={() => {
+                      setSelectedWaypointId(null);
+                      setFocusTarget(null);
+                      setFitRequest((request) => request + 1);
+                    }}
+                  />
+                }
+                isSaving={isRouteSaving}
+                draftState={routeDraftState}
+                hoveredWaypointIndex={hoveredWaypointIndex}
+                places={places}
+                route={isNewRoute ? null : selectedRoute}
+                routeMapCapability={routeMapCapability}
+                selectedWaypointIndex={selectedWaypointIndex}
+                mode={routeMode}
+                onModeChange={(mode) => {
+                  dispatchWorkflow({ type: 'mode', mode });
+                }}
+                onShowEntireRoute={() => {
+                  if (window.matchMedia('(max-width: 760px)').matches) panels.focusMap();
+                  setFitRequest((request) => request + 1);
+                }}
+                isAddingWaypoint={isAddingWaypoint}
+                onAddingWaypointChange={(adding) => {
+                  dispatchWorkflow({ type: adding ? 'start-add' : 'cancel-add' });
+                  if (adding && window.matchMedia('(max-width: 760px)').matches) panels.focusMap();
+                }}
+                onSelectedWaypointIdChange={setSelectedWaypointId}
+                setDraftState={setRouteDraftState}
+                onDelete={
+                  selectedRoute == null || isNewRoute
+                    ? undefined
+                    : async () => {
+                        await auth.apiRequest(`/routes/${selectedRoute.id}`, { method: 'DELETE' });
+                        onDeleted('routes', selectedRoute.id);
+                      }
+                }
+                onFocusTargetChange={setFocusTarget}
+                onHoverWaypointIndexChange={setHoveredWaypointIndex}
+                onSave={saveRoute}
+                onSelectedWaypointIndexChange={setSelectedWaypointIndex}
+              />
+            )}
+          </IndexCard>
+        ) : (
+          <IndexCard title={isNewPlace ? t('newPlace') : placeT('detailsTitle')} variant="place">
+            {selectedPlace == null && !isNewPlace ? (
+              <MapEmptySelection kind="place" />
+            ) : (
+              <PlaceEditor
+                draftCoords={activePlaceCoords}
+                workbar={workbar}
+                onRevealEditor={openEditor}
+                onSavingChange={setIsPlaceSaving}
+                key={placeDraftNonce}
+                onCoordinatesChange={setDraftPlaceCoords}
+                onDirtyChange={setIsPlaceDirty}
+                onDiscard={(coords) => {
+                  setDraftPlaceCoords(coords);
+                  setIsPlaceDirty(false);
+                }}
+                onSave={savePlace}
+                place={isNewPlace ? null : selectedPlace}
+              />
+            )}
+          </IndexCard>
+        )
+      }
+    >
       <KeyboardCheatsheet isOpen={isHelpOpen} onClose={() => setIsHelpOpen(false)} />
       <ConfirmDialog
         cancelLabel={t('keepEditing')}
         confirmLabel={t('discardChanges')}
         description={
-          isRouteSaving
-            ? t('waitForTheRouteSaveToFinishBeforeLeavingThis')
-            : t('yourUnsavedMapEditsWillBeLostSaveFirstIf')
+          isPlaceSaving
+            ? placeT('saving')
+            : isRouteSaving
+              ? t('waitForTheRouteSaveToFinishBeforeLeavingThis')
+              : t('yourUnsavedMapEditsWillBeLostSaveFirstIf')
         }
-        disabled={isRouteSaving}
-        open={pendingDraftAction != null}
+        disabled={isSaving}
+        open={confirmOpen}
         restoreFocusElement={pendingDraftRestoreFocusRef.current}
         title={t('discardUnsavedChanges')}
         onConfirm={() => {
-          const action = pendingDraftAction;
-          setPendingDraftAction(null);
-          action?.();
+          confirmOnClose.current = true;
+          setConfirmOpen(false);
         }}
         onOpenChange={(open) => {
-          if (!open) {
-            draftActionGuard.cancel();
-            setPendingDraftAction(null);
-          }
+          if (!open && !confirmOnClose.current) draftActionGuard.cancel();
+          setConfirmOpen(open);
+        }}
+        onCloseAutoFocus={(event) => {
+          if (!confirmOnClose.current) return;
+          // Let the destination take focus after the dialog releases its focus trap.
+          event.preventDefault();
+          confirmOnClose.current = false;
+          draftActionGuard.confirm();
         }}
       />
     </Stage>
-  );
-}
-
-function MapLibraryPanel({
-  activeKind,
-  filteredPlaces,
-  filteredRoutes,
-  isLoading,
-  itemCount,
-  loadError,
-  onNew,
-  onQueryChange,
-  onSelectKind,
-  onSelectPlace,
-  onSelectRoute,
-  query,
-  searchRef,
-  selectedPlaceId,
-  selectedRouteId,
-}: {
-  activeKind: MapKind;
-  filteredPlaces: Place[];
-  filteredRoutes: Route[];
-  isLoading: boolean;
-  itemCount: number;
-  loadError: string | null;
-  onNew: () => void;
-  onQueryChange: (query: string) => void;
-  onSelectKind: (kind: MapKind) => void;
-  onSelectPlace: (placeId: string) => void;
-  onSelectRoute: (routeId: string) => void;
-  query: string;
-  searchRef: RefObject<HTMLInputElement | null>;
-  selectedPlaceId: string | null;
-  selectedRouteId: string | null;
-}) {
-  const t = useTranslations('MapWorkspace');
-  const tm = useTranslations('routeModes');
-  const locale = useLocale();
-  const activeItems = activeKind === 'places' ? filteredPlaces : filteredRoutes;
-  const isSearching = query.trim().length > 0;
-
-  function clearSearch() {
-    onQueryChange('');
-    searchRef.current?.focus();
-  }
-
-  return (
-    <aside className="field-notebook map-library-panel" aria-label={t('mapItemPicker')}>
-      <div aria-hidden className="field-notebook-spine" />
-      <ToggleGroup
-        aria-label={t('mapItemType')}
-        className="sidebar-tabs"
-        type="single"
-        value={activeKind}
-        onValueChange={(nextKind) => {
-          if (nextKind !== '') {
-            onSelectKind(nextKind as MapKind);
-          }
-        }}
-      >
-        <Toggle value="places">{t('places')}</Toggle>
-        <Toggle value="routes">{t('routes')}</Toggle>
-      </ToggleGroup>
-      <div className="map-picker-tools">
-        <label
-          htmlFor="radix-field-app-dashboard-map-page-tsx-1"
-          className="sidebar-search font-mono"
-        >
-          <span className="sr-only">{t('searchMapItems')}</span>
-          <TextInput
-            id="radix-field-app-dashboard-map-page-tsx-1"
-            ref={searchRef}
-            placeholder={t('searchKind', { kind: activeKind })}
-            type="search"
-            value={query}
-            onChange={(event) => onQueryChange(event.target.value)}
-          >
-            <TextField.Slot>
-              <MagnifyingGlassIcon aria-hidden />
-            </TextField.Slot>
-            {query.length === 0 ? null : (
-              <TextField.Slot side="right">
-                <IconButton
-                  aria-label={t('clearMapSearch')}
-                  type="button"
-                  variant="ghost"
-                  onClick={clearSearch}
-                >
-                  <Cross2Icon aria-hidden />
-                </IconButton>
-              </TextField.Slot>
-            )}
-          </TextInput>
-        </label>
-        <Button
-          aria-label={t('newKind', { kind: activeKind })}
-          className="map-picker-new"
-          type="button"
-          variant="soft"
-          onClick={onNew}
-        >
-          <PlusIcon aria-hidden /> {t('newKind', { kind: activeKind })}
-        </Button>
-      </div>
-      <div className="notebook-list" aria-busy={isLoading}>
-        {isLoading && itemCount === 0 ? <NotebookSkeleton /> : null}
-        {activeKind === 'places'
-          ? filteredPlaces.map((place) => (
-              <Button
-                aria-pressed={selectedPlaceId === place.id}
-                className={`notebook-entry${selectedPlaceId === place.id ? ' active' : ''}`}
-                key={place.id}
-                type="button"
-                onClick={() => onSelectPlace(place.id)}
-              >
-                {selectedPlaceId === place.id ? (
-                  <span aria-hidden className="notebook-entry-selected-mark">
-                    <CheckIcon />
-                  </span>
-                ) : null}
-                <strong title={place.name}>{place.name}</strong>
-                <span className="font-mono">
-                  {formatCoord(place.latitude)}, {formatCoord(place.longitude)}
-                </span>
-              </Button>
-            ))
-          : filteredRoutes.map((route) => (
-              <Button
-                aria-pressed={selectedRouteId === route.id}
-                className={`notebook-entry route-notebook-entry${selectedRouteId === route.id ? ' active' : ''}`}
-                key={route.id}
-                type="button"
-                onClick={() => onSelectRoute(route.id)}
-              >
-                {selectedRouteId === route.id ? (
-                  <span aria-hidden className="notebook-entry-selected-mark">
-                    <CheckIcon />
-                  </span>
-                ) : null}
-                <strong className="route-card-title" title={route.name}>
-                  {route.name}
-                </strong>
-                <span className="route-card-meta-line">
-                  {formatRouteDistanceFromWaypoints(route.currentRevision?.waypoints ?? [], locale)}{' '}
-                  · {formatMode(route.mode, tm)}
-                </span>
-              </Button>
-            ))}
-        {activeItems.length === 0 && !isLoading ? (
-          <div className="notebook-empty">
-            <p className="muted no-margin" role="status">
-              {loadError != null
-                ? t('loadFailed', { kind: activeKind })
-                : isSearching
-                  ? t('noMatches', { kind: activeKind })
-                  : t('noneYet', { kind: activeKind })}
-            </p>
-            {isSearching ? (
-              <Button className="secondary" type="button" onClick={clearSearch}>
-                {t('clearSearch')}
-              </Button>
-            ) : null}
-          </div>
-        ) : null}
-      </div>
-    </aside>
   );
 }
 
@@ -935,46 +740,12 @@ function MapEmptySelection({ kind }: { kind: 'place' | 'route' }) {
   );
 }
 
-function filterPlaces(places: Place[], query: string, locale: string): Place[] {
-  const normalizedQuery = query.trim().toLocaleLowerCase(locale);
-
-  return normalizedQuery.length === 0
-    ? places
-    : places.filter((place) => matchesPlaceSearch(place, normalizedQuery, locale));
-}
-
-function filterRoutes(
-  routes: Route[],
-  query: string,
-  locale: string,
-  tm: Parameters<typeof formatMode>[1],
-): Route[] {
-  const normalizedQuery = query.trim().toLocaleLowerCase(locale);
-
-  return normalizedQuery.length === 0
-    ? routes
-    : routes.filter((route) =>
-        matchesRouteSearch(route, normalizedQuery, locale, formatMode(route.mode, tm)),
-      );
-}
-
 function getRouteWaypoints(route: Route | null): RouteWaypoint[] {
   return (
     route?.currentRevision?.waypoints.map((waypoint) => ({
       latitude: waypoint.latitude,
       longitude: waypoint.longitude,
     })) ?? []
-  );
-}
-
-function NotebookSkeleton() {
-  const t = useTranslations('MapWorkspace');
-  return (
-    <div aria-label={t('loadingMapItems')} className="skeleton-list" role="status">
-      <span className="skeleton-line wide" />
-      <span className="skeleton-line" />
-      <span className="skeleton-line short" />
-    </div>
   );
 }
 

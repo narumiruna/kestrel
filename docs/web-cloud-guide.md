@@ -1,9 +1,12 @@
 # Kestrel Cloud route editing
 
-Kestrel Cloud uses two workspaces:
+The map stays open while you work. Select **Library** or **Editor** on the left. Select the same tool again to hide the panel. The bottom bar shows the current item and its save status. Hiding the panel does not stop point addition or change the map zoom.
 
-- **Map** is the canonical place to create and spatially edit Places and Routes.
-- **Library** is for searching, sharing, deleting, and opening saved items on the map.
+- **Library** searches names, notes, tags, and route modes. You can filter by type and sort by name or recent update. Choose a name to open the item, or **…** for details, sharing, or deletion. Opening another item can discard a draft. Choose **Keep editing** to cancel.
+- **Editor** shows the current Place or Route. Switching back to **Library** restores the search, filter, sort order, and list position. Browser Back and Forward apply the filter in the destination URL. If the URL has no filter, the current filter stays active.
+- Use **New** for a Place or Route. The editor opens with the name field focused. Refresh and account controls are at the bottom left.
+
+Outside a text field or dialog, press `/` to search, `N` to create an item of the current type, or `?` for shortcuts. Press `G` then `L`, `P`, or `R` to show all items, Places, or Routes. `G` then `M` hides the panel.
 
 ## Sign in to Android with a QR code
 
@@ -15,7 +18,7 @@ Cancel or create a new code if the device is unexpected, any displayed value dif
 
 ## Create or edit a route
 
-Open **Map → Routes**, then select a saved route or choose **New**.
+Choose **New → New route**, or open a route in **Library** and select **Editor**.
 
 A route draft follows one task sequence:
 
@@ -24,20 +27,20 @@ A route draft follows one task sequence:
 3. **Playback** — preview the route with only its start/end markers; choose the default speed and Once, Loop, or Ping-pong behavior.
 4. Save manually, then play the intended snapshot on Android or share the saved revision.
 
-Route name and compact status stay above the tabs. Switching tabs preserves the draft and Undo/Redo history; Save, Share, and device playback use the existing controls below the panels. Optional description and compatibility visibility remain under **More details**.
+Switching tabs preserves the draft and Undo/Redo history. Use the bottom bar to save. Open **Route details** for the description and visibility setting.
 
-The map is a live preview of the draft. Kestrel does not auto-save routes: nothing is written to the cloud until **Save route** succeeds. A new route says **Not saved yet**, a changed route says **Unsaved changes** or **Not ready to save**, and a clean existing route shows its saved cloud revision without a disabled Save button.
+The map is a live preview of the draft. Kestrel does not auto-save routes: nothing is written to the cloud until **Save route** succeeds. A new route says **Not saved yet**, a changed route says **Unsaved changes** or **Not ready to save**, and a clean route shows its saved revision.
 
 ## Add and edit waypoints
 
 You can build the same path with pointer, touch, or keyboard:
 
-- In **Edit**, enable point addition and click the map to append a waypoint when the route preview is ready.
-- Choose **Saved place** to open a searchable dialog and append a Place from the cloud library.
-- Choose **Coordinates** to add an exact latitude and longitude without using the map.
+- In **Edit**, choose **Add on map** in the bottom bar and click the map to append points. Press Escape to stop adding.
+- Open **Library** and choose **Add** beside a saved Place to append it without leaving the route. Choosing its name opens the Place instead.
+- Choose **Enter coordinates…** to add a point by latitude and longitude. You can also set its speed and pause duration.
 - Drag a numbered map marker to move it.
-- Select a marker to center the map and reveal its selected row in **Manage all waypoints**, then move, edit, or remove it precisely. Numbers thin out as you zoom out, while selected/hovered points and endpoints take priority. Zoom in or use the list to access hidden points. Start is circular and End has a squared flag-like shape in addition to their color difference.
-- Open **Manage all waypoints** to reorder, duplicate, edit, or remove any row.
+- Select a marker or a row in **Waypoints**. At low zoom, some marker labels are hidden. Use the list to select a point precisely.
+- Open **Waypoints** to reorder, duplicate, edit, or remove a point.
 
 Routes require 2–1000 waypoints. Latitude must be from −90 to 90 and longitude from −180 to 180.
 
@@ -63,7 +66,7 @@ This adds a visible return segment instead of letting playback jump directly fro
 
 Manual editing needs no AI setup. It connects ordered waypoints with direct segments, not road snapping. Moving or removing points can cut corners, including after an assistant proposal.
 
-Open the single **Suggest a path** entry in the existing route inspector. It uses the same map and draft; no separate workspace or required mode switch is added.
+In **Editor → Edit**, choose **Suggest a path**. It uses the same map and draft; no separate workspace or required mode switch is added.
 
 1. In personal AI settings, connect your provider and save an image-capable **chat** model and thinking setting. Image-generation, classifier, and text-only models do not qualify. There is no provider approval gate, shared credential, or silent model substitution. The settings link uses existing draft-navigation protection.
 2. Describe a visible path change (up to 2000 characters). Optionally enter a loop target from **0.1 to 20 km**.
@@ -109,7 +112,7 @@ Default speed must be a finite number greater than zero.
 
 These actions intentionally use different snapshots:
 
-- **Save route** writes the current draft as the next cloud revision. The Save action appears for new, changed, saving, or failed states; a clean saved route uses a compact status instead.
+- **Save route** writes the current draft as the next cloud revision. When there are no changes to save, **Edit** shows a disabled Save button.
 - **Share saved revision** exposes the latest successfully saved revision. The dialog warns when unsaved changes are excluded.
 - **Play current draft on device** previews the current unsaved route command before sending it. For a clean route, the action is **Play saved route on device**. The dialog includes waypoint count, distance, speed, mode, target device, and whether it replaces an active mock.
 
@@ -135,8 +138,8 @@ A confirmed API rejection, such as a device conflict, is different from an unkno
 - Internal navigation with unsaved work asks whether to keep editing or discard the draft.
 - **Discard** restores the latest saved route and clears path history.
 - A failed Save keeps the complete draft and shows an actionable error near Save.
-- If Saved places fail to load, route editing remains available and that section offers Retry.
-- **Map unavailable** means MapLibre or its style did not initialize. The map is dimmed and blocked, viewport controls are disabled, and saved places, exact coordinates, and **Manage all waypoints** remain available.
+- If Places fail to load, you can still edit a route. If you save a Place or Route before its list loads successfully, **Library** retries that list. If the retry fails, the saved item stays visible. Use **Try again** to reload the data.
+- **Map unavailable** means MapLibre or its style did not initialize. The map is dimmed and blocked, viewport controls are disabled, and saved places, exact coordinates, and **Waypoints** remain available.
 - **Route preview unavailable** means the basemap loaded but the route line or markers could not be synchronized. Map-based route gestures are disabled, precise inspector editing remains available, and **Retry map** remounts MapLibre.
 - Ordinary recoverable tile errors do not replace the workspace with a fatal alert.
 

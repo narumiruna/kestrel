@@ -44,7 +44,18 @@ export function useKeyboardShortcuts({
     }
 
     function handleKeyDown(event: KeyboardEvent) {
-      if (isEditableTarget(event.target)) {
+      if (
+        event.defaultPrevented ||
+        event.isComposing ||
+        event.ctrlKey ||
+        event.metaKey ||
+        event.altKey ||
+        document.querySelector(
+          '[role="dialog"],[role="alertdialog"],[role="menu"],[role="listbox"]',
+        ) ||
+        isEditableTarget(event.target)
+      ) {
+        clearSequence();
         return;
       }
 

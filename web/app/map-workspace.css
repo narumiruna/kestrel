@@ -952,3 +952,229 @@
     justify-content: center;
   }
 }
+
+/* The panels share one track. Only the map cell changes width when both are hidden. */
+.cartographer-stage.single-workspace {
+  --panel-width: 318px;
+  display: grid;
+  grid-template-columns: 68px var(--panel-width) minmax(0, 1fr);
+  grid-template-rows: minmax(0, 1fr) auto;
+  height: 100dvh;
+  min-height: 0;
+  padding: 0;
+  /* Focusing a distant list row must never scroll the entire tool rail. */
+  overflow: clip;
+}
+
+.single-workspace[data-panel="closed"] {
+  --panel-width: 0px;
+}
+
+.single-workspace > .cartographer-map-layer {
+  grid-area: 1 / 3;
+  position: relative;
+  inset: auto;
+  min-width: 0;
+  min-height: 0;
+  height: auto;
+  width: auto;
+  overflow: hidden;
+}
+
+.single-workspace .cartographer-map-layer .map-control-stack {
+  position: absolute;
+  inset: auto 14px 46px auto;
+  width: auto;
+  display: flex;
+  align-items: flex-end;
+  flex-direction: column;
+  margin: 0;
+  transform: none;
+}
+
+.single-workspace .cartographer-map-layer .maplibregl-ctrl-bottom-right {
+  inset: auto 0 0 auto;
+  max-width: calc(100% - 132px);
+}
+
+.single-workspace .place-marker.maplibregl-marker-draggable {
+  z-index: 1;
+}
+.single-workspace .place-editor-content {
+  align-content: start;
+}
+.single-workspace .maplibregl-ctrl-scale {
+  color: #151c23;
+  background: rgb(255 255 255 / 92%);
+  line-height: 18px;
+  text-align: center;
+  font-weight: 600;
+}
+
+.workspace-workbar {
+  background: var(--bg-surface);
+  border-top: 1px solid var(--border);
+  grid-area: 2 / 2 / 3 / -1;
+  position: relative;
+  min-width: 0;
+  max-height: 40dvh;
+  overflow: auto;
+}
+.workspace-workbar:empty {
+  display: none;
+}
+.workspace-editor,
+.workspace-library {
+  background: var(--bg-surface);
+  border-right: 1px solid var(--border);
+  grid-area: 1 / 2;
+  overflow: hidden;
+  min-height: 0;
+  min-width: 0;
+  z-index: 1;
+}
+.single-workspace > [hidden] {
+  display: none;
+}
+.single-workspace .workspace-editor > .index-card {
+  display: flex;
+  flex-direction: column;
+  position: relative;
+  inset: auto;
+  transform: none;
+  width: 100%;
+  height: 100%;
+  max-height: none;
+  border: none;
+  box-shadow: none;
+  border-radius: 0;
+  margin: 0;
+  padding: 14px;
+  min-height: 0;
+  overflow: auto;
+}
+.single-workspace .workspace-editor .index-card-body {
+  min-height: 0;
+  flex: 1;
+  overflow: auto;
+  overscroll-behavior: contain;
+}
+
+.workspace-rail {
+  display: flex;
+  background: var(--kestrel-canvas);
+  flex-direction: column;
+  align-items: center;
+  padding: 16px 6px 12px;
+  gap: 8px;
+  grid-area: 1 / 1 / -1 / 2;
+  border-right: 1px solid var(--border);
+  min-height: 0;
+  overflow-x: hidden;
+  overflow-y: auto;
+}
+.workspace-rail .kc-brand {
+  margin: 0 0 12px;
+  min-width: 0;
+  padding: 0;
+}
+.workspace-rail .kc-logo {
+  height: 36px;
+  width: 36px;
+}
+.workspace-rail .kc-brand > div,
+.workspace-rail .workspace-sync-status {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+}
+.workspace-rail .workspace-header-actions {
+  margin-top: auto;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 8px;
+  min-width: 0;
+}
+.single-workspace .workspace-rail button {
+  box-sizing: border-box;
+  border: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+  justify-content: center;
+  align-items: center;
+  min-height: 56px;
+  width: 54px;
+  height: auto;
+  margin: 0;
+  padding: 7px 2px;
+  border-radius: 9px;
+  background: transparent;
+  box-shadow: none;
+  font-size: 11px;
+  font-weight: 550;
+  line-height: 1.25;
+  color: var(--text-secondary);
+  white-space: normal;
+  text-align: center;
+  overflow-wrap: anywhere;
+}
+.workspace-rail .workspace-username {
+  display: block;
+  min-width: 0;
+  max-width: 100%;
+  white-space: normal;
+}
+.workspace-rail button svg {
+  width: 18px;
+  height: 18px;
+}
+.workspace-rail .workspace-header-actions .workspace-account-chevron {
+  display: none;
+}
+.single-workspace .workspace-rail button:hover:not(:disabled),
+.single-workspace .editor-bar button:hover:not(:disabled) {
+  transform: none;
+}
+.single-workspace .workspace-rail button:hover:not(:disabled),
+.single-workspace .workspace-rail button[aria-expanded="true"] {
+  color: var(--accent);
+  background: var(--kestrel-primary-soft);
+}
+.single-workspace .workspace-rail .rail-new {
+  margin-bottom: 10px;
+  width: 48px;
+  min-height: 52px;
+  background: var(--accent);
+  color: var(--kestrel-on-primary);
+  box-shadow: var(--shadow-sm);
+}
+.single-workspace .workspace-rail .rail-new:hover:not(:disabled) {
+  background: var(--kestrel-primary-hover);
+  color: var(--kestrel-on-primary);
+}
+.workspace-rail .workspace-refresh-button svg {
+  color: var(--kestrel-success);
+}
+.workspace-rail .is-error + .workspace-refresh-button svg {
+  color: var(--kestrel-danger);
+}
+
+@media (max-width: 760px) {
+  .single-workspace.cartographer-stage {
+    grid-template-columns: 68px minmax(0, 1fr);
+  }
+  .single-workspace > .cartographer-map-layer {
+    grid-area: 1 / 2;
+  }
+  .single-workspace:not([data-panel="closed"]) .cartographer-map-layer {
+    visibility: hidden;
+  }
+  .workspace-editor,
+  .workspace-library {
+    width: 100%;
+  }
+}

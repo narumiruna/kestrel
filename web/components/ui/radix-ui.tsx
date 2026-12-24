@@ -278,6 +278,7 @@ type ConfirmDialogProps = {
   restoreFocusElement?: HTMLElement | null;
   title: ReactNode;
   trigger?: ReactElement;
+  onCloseAutoFocus?: ComponentProps<typeof AlertDialog.Content>['onCloseAutoFocus'];
   onConfirm: () => Promise<void> | void;
   onOpenChange?: (open: boolean) => void;
 };
@@ -289,6 +290,7 @@ export function ConfirmDialog({
   disabled,
   eyebrow,
   isConfirming: controlledIsConfirming,
+  onCloseAutoFocus,
   onConfirm,
   onOpenChange,
   open,
@@ -328,7 +330,8 @@ export function ConfirmDialog({
         className="ui-dialog-popup ui-alert-dialog-popup"
         maxWidth="500px"
         onCloseAutoFocus={(event) => {
-          if (restoreFocusElement != null) {
+          onCloseAutoFocus?.(event);
+          if (!event.defaultPrevented && restoreFocusElement != null) {
             event.preventDefault();
             restoreFocusElement.focus();
           }
@@ -375,6 +378,7 @@ type MenuSurfaceProps = {
   children: ReactNode;
   className?: string;
   side?: ComponentProps<typeof DropdownMenu.Content>['side'];
+  onCloseAutoFocus?: ComponentProps<typeof DropdownMenu.Content>['onCloseAutoFocus'];
   trigger: ReactElement;
 };
 
@@ -383,6 +387,7 @@ export function MenuSurface({
   children,
   className = '',
   side = 'bottom',
+  onCloseAutoFocus,
   trigger,
 }: MenuSurfaceProps) {
   return (
@@ -391,6 +396,7 @@ export function MenuSurface({
       <DropdownMenu.Content
         align={align}
         className={`ui-menu-popup ${className}`.trim()}
+        onCloseAutoFocus={onCloseAutoFocus}
         side={side}
       >
         {children}

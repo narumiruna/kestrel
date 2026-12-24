@@ -264,6 +264,8 @@
     "showDetails": "Ipakita ang mga detalye",
     "hideDetails": "Itago ang mga detalye",
     "inspector": "Tagasuri",
+    "newItem": "Bago",
+    "editor": "Editor",
     "noItemSelected": "Walang napiling item"
   },
   "ZoomStack": {
@@ -285,7 +287,7 @@
     "goPlaces": "Pumunta sa Aklatan / Mga lugar",
     "goRoutes": "Pumunta sa Aklatan / Mga ruta",
     "createEntry": "Gumawa ng bagong entry",
-    "focusSearch": "Ituon sa paghahanap sa talaan",
+    "focusSearch": "Ituon sa paghahanap sa aklatan",
     "toggleHelp": "Ipakita o itago ang gabay na ito",
     "closeOverlays": "Isara ang mga overlay"
   },
@@ -695,6 +697,7 @@
     "viewHelp": "Mode sa pagtingin: pumili ng waypoint sa mapa o sa listahan. Piliin ang I-edit para baguhin ang rutang ito.",
     "addWaypoint": "Magdagdag ng waypoint",
     "onMap": "Sa mapa",
+    "addOnMap": "Idagdag sa mapa",
     "fromPlaces": "Mula sa mga naka-save na lugar…",
     "enterCoordinates": "Maglagay ng mga coordinate…",
     "cancelAdding": "Kanselahin ang pagdagdag",
@@ -737,6 +740,8 @@
     "shareRevision": "Ibahagi ang naka-save na rebisyon",
     "choosePlace": "Pumili ng isang naka-save na lugar na idaragdag sa dulo ng kasalukuyang landas.",
     "waypointLabel": "Waypoint",
+    "waypointSpeed": "Bilis (km/h)",
+    "waypointPause": "Hinto (s)",
     "addFromPlaces": "Magdagdag mula sa mga naka-save na lugar",
     "retryPlaces": "Subukang i-load muli ang mga naka-save na lugar",
     "saveBeforeLink": "I-save ang rutang ito bago gumawa ng pampublikong link.",

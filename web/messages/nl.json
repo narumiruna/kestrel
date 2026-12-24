@@ -264,6 +264,8 @@
     "showDetails": "Details tonen",
     "hideDetails": "Details verbergen",
     "inspector": "Inspecteur",
+    "newItem": "Nieuw",
+    "editor": "Editor",
     "noItemSelected": "Geen item geselecteerd"
   },
   "ZoomStack": {
@@ -285,7 +287,7 @@
     "goPlaces": "Naar Bibliotheek / Plaatsen",
     "goRoutes": "Naar Bibliotheek / Routes",
     "createEntry": "Nieuw item maken",
-    "focusSearch": "Focus op zoeken in notitieboek",
+    "focusSearch": "Focus op zoeken in bibliotheek",
     "toggleHelp": "Dit overzicht tonen of verbergen",
     "closeOverlays": "Overlays sluiten"
   },
@@ -695,6 +697,7 @@
     "viewHelp": "Weergavemodus: selecteer een routepunt op de kaart of in de lijst. Kies Bewerken om deze route te wijzigen.",
     "addWaypoint": "Routepunt toevoegen",
     "onMap": "Op de kaart",
+    "addOnMap": "Toevoegen op kaart",
     "fromPlaces": "Vanuit opgeslagen plaatsen…",
     "enterCoordinates": "Coördinaten invoeren…",
     "cancelAdding": "Toevoegen annuleren",
@@ -737,6 +740,8 @@
     "shareRevision": "Opgeslagen revisie delen",
     "choosePlace": "Kies één opgeslagen plaats om aan het huidige traject toe te voegen.",
     "waypointLabel": "Routepunt",
+    "waypointSpeed": "Snelheid (km/u)",
+    "waypointPause": "Pauze (s)",
     "addFromPlaces": "Toevoegen vanuit opgeslagen plaatsen",
     "retryPlaces": "Opgeslagen plaatsen opnieuw laden",
     "saveBeforeLink": "Sla deze route op voordat je een openbare link maakt.",

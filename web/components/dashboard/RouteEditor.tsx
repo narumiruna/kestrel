@@ -7,11 +7,12 @@ import {
   type ReactNode,
   type SetStateAction,
   useEffect,
+  useId,
   useMemo,
   useRef,
   useState,
 } from 'react';
-import { FavoriteWaypointPicker } from '@/components/dashboard/FavoriteWaypointPicker';
+import { EditorBar } from '@/components/dashboard/EditorBar';
 import { RouteRemoteControlAction } from '@/components/dashboard/RemoteControlPanel';
 import { RouteSharePanel } from '@/components/dashboard/RouteSharePanel';
 import {
@@ -43,14 +44,16 @@ import type { RouteWorkflowMode } from '@/components/dashboard/routeWorkflow';
 import { useRemoteDevices } from '@/components/dashboard/useRemoteDevices';
 import { formatRouteDistanceFromWaypoints } from '@/components/dashboard/utils';
 import {
+  type CoordinateDialogState,
+  WaypointCoordinateDialog,
+} from '@/components/dashboard/WaypointCoordinateDialog';
+import {
   canEditRouteOnMap,
   getRouteMapInstruction,
   type RouteMapCapability,
 } from '@/components/routeMapCapability';
 import {
-  Cross2Icon,
   DotsHorizontalIcon,
-  Pencil1Icon,
   PlusIcon,
   ResetIcon,
   ResumeIcon,
@@ -73,21 +76,15 @@ import {
 import { errorMessage } from '@/i18n/errors';
 import type { Place, Route, RouteInput, RouteMode, RouteWaypoint } from '@/lib/api';
 
-type CoordinateDialogState =
-  | { kind: 'add' }
-  | { draftId: string; index: number; kind: 'edit'; waypoint: RouteDraftWaypoint }
-  | null;
-
 type Props = {
-  configurationSummary?: ReactNode;
   assistant?: ReactNode;
   draftState: RouteDraftState;
   hoveredWaypointIndex?: number | null;
-  onBeforeNavigateAway?: () => boolean;
+  workbar: HTMLElement | null;
+  onRevealEditor: () => void;
   onDelete?: () => Promise<void> | void;
   onFocusTargetChange?: (waypoint: RouteWaypoint | null) => void;
   onHoverWaypointIndexChange?: (index: number | null) => void;
-  onRetryPlaces?: () => void;
   isAddingWaypoint: boolean;
   isSaving: boolean;
   onAddingWaypointChange: (adding: boolean) => void;
@@ -98,7 +95,6 @@ type Props = {
   onSave: (input: RouteInput) => Promise<void> | void;
   onSelectedWaypointIndexChange?: (index: number | null) => void;
   places?: Place[];
-  placesError?: string | null;
   route: Route | null;
   routeMapCapability?: RouteMapCapability;
   selectedWaypointIndex?: number | null;
@@ -106,15 +102,14 @@ type Props = {
 };
 
 export default function RouteEditor({
-  configurationSummary,
   assistant,
   draftState,
   hoveredWaypointIndex = null,
-  onBeforeNavigateAway,
+  onRevealEditor,
+  workbar,
   onDelete,
   onFocusTargetChange,
   onHoverWaypointIndexChange,
-  onRetryPlaces,
   onSave,
   onModeChange,
   mode,
@@ -125,7 +120,6 @@ export default function RouteEditor({
   onSelectedWaypointIdChange,
   onSelectedWaypointIndexChange,
   places = [],
-  placesError = null,
   route,
   routeMapCapability = 'ready',
   selectedWaypointIndex = null,
@@ -144,7 +138,15 @@ export default function RouteEditor({
       : new Intl.NumberFormat(locale).format(route.currentRevision.revisionNumber);
   const { draft } = draftState;
   const isPointEditing = mode === 'edit';
-  const [coordinateDialog, setCoordinateDialogState] = useState<CoordinateDialogState>(null);
+  const formId = useId();
+  const statusId = useId();
+  const nameRef = useRef<HTMLInputElement>(null);
+  const speedRef = useRef<HTMLInputElement>(null);
+  const descriptionRef = useRef<HTMLTextAreaElement>(null);
+  const saveInFlightRef = useRef(false);
+  const deleteAfterMenuClose = useRef(false);
+  const [showInvalid, setShowInvalid] = useState(false);
+  const [coordinateDialog, setCoordinateDialog] = useState<CoordinateDialogState | null>(null);
   const [draggedWaypointIndex, setDraggedWaypointIndex] = useState<number | null>(null);
   const [dragOverWaypointIndex, setDragOverWaypointIndex] = useState<number | null>(null);
   const [error, setError] = useState<{ cause: unknown } | null>(null);
@@ -152,7 +154,6 @@ export default function RouteEditor({
   const [deleteError, setDeleteError] = useState<{ cause: unknown } | null>(null);
   const deleteInFlightRef = useRef(false);
   const [isDiscardOpen, setIsDiscardOpen] = useState(false);
-  const [isFavoritesOpen, setIsFavoritesOpen] = useState(false);
   const [isManageOpen, setIsManageOpen] = useState(true);
   const [isMoreDetailsOpen, setIsMoreDetailsOpen] = useState(false);
   const [isShareDialogOpen, setIsShareDialogOpen] = useState(false);
@@ -163,17 +164,24 @@ export default function RouteEditor({
   const coordinateRestoreFocusRef = useRef<HTMLElement | null>(null);
   const shareTriggerRef = useRef<HTMLButtonElement | null>(null);
   const waypointRowRefs = useRef<Array<HTMLLIElement | null>>([]);
-  const validation = useMemo(() => getRouteValidation(draft, td), [draft, td]);
+  const validation = useMemo(() => {
+    // Keep the first failing field and point alongside its localized reason.
+    let issue = '';
+    let pointIndex = 0;
+    const result = getRouteValidation(draft, (key, values) => {
+      issue = key;
+      pointIndex = (values?.number ?? 1) - 1;
+      return td(key, values);
+    });
+    return { ...result, issue, pointIndex };
+  }, [draft, td]);
+  const invalidName = validation.issue === 'nameRequired' || validation.issue === 'nameLength';
   const changes = useMemo(() => getRouteChangeSummary(draftState, td), [draftState, td]);
   const isDirty = isRouteDraftDirty(draftState);
   const distanceLabel = useMemo(
     () => formatRouteDistanceFromWaypoints(draft.waypoints, locale),
     [draft.waypoints, locale],
   );
-  const selectedWaypoint =
-    selectedWaypointIndex == null ? null : (draft.waypoints[selectedWaypointIndex] ?? null);
-  const selectedIndex = selectedWaypointIndex ?? 0;
-  const selectedWaypointNumber = selectedIndex + 1;
   const canCloseLoop = shouldOfferCloseLoop(draft.mode, draft.waypoints);
   const canUseMap = canEditRouteOnMap(routeMapCapability);
   const mapInstruction = getRouteMapInstruction(routeMapCapability, tm);
@@ -190,39 +198,6 @@ export default function RouteEditor({
     },
     ts,
   );
-  const savePanel = (
-    <div className="route-save-panel">
-      <div
-        className={`route-save-status route-save-status-${savePresentation.status}`}
-        aria-live="polite"
-        role={savePresentation.status === 'error' ? 'alert' : 'status'}
-      >
-        <strong>{savePresentation.title}</strong>
-        {savePresentation.detail == null ? null : <span>{savePresentation.detail}</span>}
-      </div>
-      {savePresentation.showDiscard || savePresentation.showSaveButton ? (
-        <div className="route-editor-save-buttons">
-          {savePresentation.showDiscard ? (
-            <Button
-              ref={discardTriggerRef}
-              className="secondary"
-              disabled={isSaving}
-              type="button"
-              onClick={() => setIsDiscardOpen(true)}
-            >
-              {t('discard')}
-            </Button>
-          ) : null}
-          {savePresentation.showSaveButton ? (
-            <Button disabled={isSaving || !validation.isValid || !isDirty} type="submit">
-              {isSaving ? t('saving') : t('saveRoute')}
-            </Button>
-          ) : null}
-        </div>
-      ) : null}
-    </div>
-  );
-
   useEffect(() => {
     if (selectedWaypointIndex != null && selectedWaypointIndex >= draft.waypoints.length) {
       onSelectedWaypointIndexChange?.(null);
@@ -244,12 +219,10 @@ export default function RouteEditor({
     const revealSelection = () => {
       window.cancelAnimationFrame(frame);
       frame = window.requestAnimationFrame(() => {
-        if (list.clientHeight === 0) return;
+        if (list.clientHeight === 0 || list.contains(document.activeElement)) return;
         const rowBounds = row.getBoundingClientRect();
         const viewport = list.getBoundingClientRect();
-        // Reserve the actual save bar height without moving the page or the map.
-        const footer = list.querySelector('.route-save-footer')?.getBoundingClientRect();
-        const bottom = Math.min(viewport.bottom, footer?.top ?? viewport.bottom) - 12;
+        const bottom = viewport.bottom - 12;
         if (rowBounds.top < viewport.top + 12) {
           list.scrollTop += rowBounds.top - viewport.top - 12;
         } else if (rowBounds.bottom > bottom) {
@@ -259,25 +232,29 @@ export default function RouteEditor({
     };
     const observer = new ResizeObserver(revealSelection);
     observer.observe(list);
-    const footerElement = savePresentation.showStickyBar
-      ? list.querySelector('.route-save-footer')
-      : null;
-    if (footerElement != null) observer.observe(footerElement);
     revealSelection();
     return () => {
       observer.disconnect();
       window.cancelAnimationFrame(frame);
     };
-  }, [isManageOpen, mode, savePresentation.showStickyBar, selectedWaypointIndex]);
+  }, [isManageOpen, mode, selectedWaypointIndex]);
 
-  function setCoordinateDialog(state: CoordinateDialogState) {
-    if (state != null) {
-      coordinateRestoreFocusRef.current =
-        state.kind === 'add'
-          ? addTriggerRef.current
-          : (waypointRowRefs.current[state.index]?.querySelector('button') ?? null);
+  function revealInvalid() {
+    setShowInvalid(true);
+    onRevealEditor();
+    const targetMode = validation.issue === 'speed' ? 'playback' : 'edit';
+    if (mode !== targetMode) onModeChange(targetMode);
+    if (validation.issue === 'descriptionLength') setIsMoreDetailsOpen(true);
+    if (!invalidName && validation.issue !== 'descriptionLength' && targetMode === 'edit') {
+      setIsManageOpen(true);
     }
-    setCoordinateDialogState(state);
+    window.requestAnimationFrame(() => {
+      if (invalidName) nameRef.current?.focus();
+      else if (validation.issue === 'descriptionLength') descriptionRef.current?.focus();
+      else if (validation.issue === 'speed') speedRef.current?.focus();
+      else if (validation.issue === 'moreWaypoints') addTriggerRef.current?.focus();
+      else waypointRowRefs.current[validation.pointIndex]?.querySelector('button')?.focus();
+    });
   }
 
   function updateState(
@@ -294,31 +271,30 @@ export default function RouteEditor({
 
   async function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
-    if (isSaving || !isDirty) return;
+    if (saveInFlightRef.current || isSaving) return;
     setError(null);
     setSaveNotice(null);
-    if (!validation.isValid) return;
+    if (!validation.isValid) {
+      revealInvalid();
+      return;
+    }
+    if (!isDirty) return;
 
+    setShowInvalid(false);
+    saveInFlightRef.current = true;
     try {
       await onSave(toRouteInput(draft));
       setSaveNotice('savedNow');
     } catch (nextError) {
       setError({ cause: nextError });
+    } finally {
+      saveInFlightRef.current = false;
     }
-  }
-
-  function addFavoriteWaypoint(place: Place) {
-    updateState(
-      (state) => addRouteWaypoint(state, { latitude: place.latitude, longitude: place.longitude }),
-      draft.waypoints.length,
-    );
-    onFocusTargetChange?.({ latitude: place.latitude, longitude: place.longitude });
-    setIsFavoritesOpen(false);
   }
 
   function selectWaypoint(waypoint: RouteDraftWaypoint, index: number) {
     onSelectedWaypointIndexChange?.(index);
-    onFocusTargetChange?.(waypoint);
+    if (canUseMap) onFocusTargetChange?.(waypoint);
   }
 
   function moveWaypoint(fromIndex: number, toIndex: number) {
@@ -334,7 +310,12 @@ export default function RouteEditor({
   }
 
   return (
-    <form className="panel route-editor route-editor-redesign" onSubmit={submit}>
+    <form
+      id={formId}
+      className="panel route-editor route-editor-redesign"
+      noValidate
+      onSubmit={submit}
+    >
       <div className="route-editor-content">
         <section className="route-identity-section" aria-labelledby="route-identity-heading">
           <div className="route-editor-title-row">
@@ -342,6 +323,10 @@ export default function RouteEditor({
               <span id="route-identity-heading">{t('routeName')}</span>
               <TextInput
                 id="route-name"
+                data-draft-name=""
+                ref={nameRef}
+                aria-invalid={(showInvalid && invalidName) || undefined}
+                aria-describedby={showInvalid && invalidName ? statusId : undefined}
                 readOnly={mode !== 'edit'}
                 maxLength={128}
                 required
@@ -352,6 +337,13 @@ export default function RouteEditor({
               />
             </label>
             <MenuSurface
+              onCloseAutoFocus={(event) => {
+                if (deleteAfterMenuClose.current) {
+                  event.preventDefault();
+                  deleteAfterMenuClose.current = false;
+                  setIsDeleteOpen(true);
+                }
+              }}
               trigger={
                 <Button
                   ref={moreTriggerRef}
@@ -365,18 +357,29 @@ export default function RouteEditor({
             >
               <Menu.Item
                 className="ui-menu-item"
-                disabled={isSaving || !isPointEditing || draft.waypoints.length < 2}
-                onClick={() => updateState(reverseRoute)}
+                disabled={!canUseMap || draft.waypoints.length === 0}
+                onSelect={onShowEntireRoute}
               >
-                {t('reverse')}
+                {t('showEntire')}
               </Menu.Item>
+              {isPointEditing ? (
+                <Menu.Item
+                  className="ui-menu-item"
+                  disabled={isSaving || draft.waypoints.length < 2}
+                  onSelect={() => updateState(reverseRoute)}
+                >
+                  {t('reverse')}
+                </Menu.Item>
+              ) : null}
               {onDelete == null ? null : (
                 <>
                   <Menu.Separator className="ui-menu-separator" />
                   <Menu.Item
                     className="ui-menu-item danger"
-                    disabled={isSaving}
-                    onSelect={() => window.setTimeout(() => setIsDeleteOpen(true), 100)}
+                    disabled={isSaving || isDirty}
+                    onSelect={() => {
+                      deleteAfterMenuClose.current = true;
+                    }}
                   >
                     {t('deleteAction')}
                   </Menu.Item>
@@ -388,173 +391,26 @@ export default function RouteEditor({
             <strong>{t('waypointCount', { count: draft.waypoints.length })}</strong>
             <span>{distanceLabel}</span>
           </section>
-          {configurationSummary}
         </section>
 
-        <Button
-          className="secondary route-fit-action"
-          type="button"
-          disabled={!canUseMap || draft.waypoints.length === 0}
-          onClick={onShowEntireRoute}
-        >
-          {t('showEntire')}
-        </Button>
         <Tabs.Root value={mode} onValueChange={(value) => onModeChange(value as RouteWorkflowMode)}>
           <Tabs.List aria-label={t('workflow')} className="route-settings-tabs">
             <Tabs.Trigger value="view">{t('view')}</Tabs.Trigger>
             <Tabs.Trigger value="edit">{t('edit')}</Tabs.Trigger>
             <Tabs.Trigger value="playback">{t('playback')}</Tabs.Trigger>
           </Tabs.List>
-          {assistant}
+          <div hidden={!isPointEditing}>{assistant}</div>
           {(['view', 'edit'] as const).map((panelMode) => (
             <Tabs.Content key={panelMode} value={panelMode}>
               <section className="route-path-section" aria-labelledby="route-path-heading">
-                <div className="route-section-heading">
-                  <div>
-                    <h3 id="route-path-heading" className="sr-only">
-                      {t('path')}
-                    </h3>
-                    <p className="muted no-margin">
-                      {isAddingWaypoint
-                        ? t('addingHelp')
-                        : canUseMap
-                          ? isPointEditing
-                            ? t('editHelp')
-                            : t('viewHelp')
-                          : mapInstruction}
-                    </p>
-                  </div>
-                </div>
-                {isPointEditing ? (
-                  <div className="route-path-toolbar">
-                    <fieldset className="route-path-action-group route-path-add-actions">
-                      <legend className="sr-only">{t('addWaypoint')}</legend>
-                      <MenuSurface
-                        trigger={
-                          <Button ref={addTriggerRef} type="button">
-                            <PlusIcon /> {t('addWaypoint')}
-                          </Button>
-                        }
-                      >
-                        <Menu.Item
-                          className="ui-menu-item"
-                          disabled={!canUseMap}
-                          onSelect={() => onAddingWaypointChange(true)}
-                        >
-                          {t('onMap')}
-                        </Menu.Item>
-                        <Menu.Item
-                          className="ui-menu-item"
-                          onSelect={() => {
-                            onAddingWaypointChange(false);
-                            window.setTimeout(() => setIsFavoritesOpen(true), 100);
-                          }}
-                        >
-                          {t('fromPlaces')}
-                        </Menu.Item>
-                        <Menu.Item
-                          className="ui-menu-item"
-                          onSelect={() => {
-                            onAddingWaypointChange(false);
-                            window.setTimeout(() => setCoordinateDialog({ kind: 'add' }), 100);
-                          }}
-                        >
-                          {t('enterCoordinates')}
-                        </Menu.Item>
-                      </MenuSurface>
-                      {isAddingWaypoint ? (
-                        <Button
-                          className="secondary"
-                          type="button"
-                          onClick={() => onAddingWaypointChange(false)}
-                        >
-                          <Cross2Icon /> {t('cancelAdding')}
-                        </Button>
-                      ) : null}
-                    </fieldset>
-                    <fieldset className="route-path-action-group route-path-history-actions">
-                      <legend className="sr-only">{t('history')}</legend>
-                      <Button
-                        aria-label={t('undoLabel')}
-                        className="secondary"
-                        disabled={draftState.pastPaths.length === 0}
-                        type="button"
-                        onClick={() => updateState(undoRoutePath)}
-                      >
-                        <ResetIcon /> {t('undo')}
-                      </Button>
-                      <Button
-                        aria-label={t('redoLabel')}
-                        className="secondary"
-                        disabled={draftState.futurePaths.length === 0}
-                        type="button"
-                        onClick={() => updateState(redoRoutePath)}
-                      >
-                        <ResumeIcon /> {t('redo')}
-                      </Button>
-                    </fieldset>
-                  </div>
+                <h3 id="route-path-heading" className="sr-only">
+                  {t('path')}
+                </h3>
+                {!canUseMap ? (
+                  <p className="muted no-margin">{mapInstruction}</p>
+                ) : isPointEditing && !isAddingWaypoint && draft.waypoints.length === 0 ? (
+                  <p className="muted no-margin">{t('firstMapHelp')}</p>
                 ) : null}
-
-                <RoutePathGuidance
-                  canUseMap={canUseMap}
-                  places={places}
-                  waypoints={draft.waypoints}
-                />
-
-                {selectedWaypoint == null ? (
-                  <div className="selected-waypoint-empty">
-                    <strong>{draft.waypoints.length === 0 ? t('build') : t('explore')}</strong>
-                    <span className="muted">
-                      {draft.waypoints.length === 0
-                        ? isPointEditing
-                          ? t('chooseSource')
-                          : t('chooseEdit')
-                        : t('selectHelp')}
-                    </span>
-                  </div>
-                ) : (
-                  <section
-                    className="selected-waypoint-card"
-                    aria-label={t('selectedWaypoint', { number: selectedWaypointNumber })}
-                  >
-                    <div>
-                      <span
-                        className={getWaypointBadgeClassName(selectedIndex, draft.waypoints.length)}
-                      >
-                        {new Intl.NumberFormat(locale).format(selectedWaypointNumber)}
-                      </span>
-                      <span>
-                        <strong>
-                          {formatWaypointName(
-                            selectedWaypoint,
-                            places,
-                            t('waypoint', { number: selectedWaypointNumber }),
-                          )}
-                        </strong>
-                        <small className="mono">{formatWaypointCoords(selectedWaypoint)}</small>
-                      </span>
-                    </div>
-                    {isPointEditing ? (
-                      <div className="selected-waypoint-actions">
-                        <Button
-                          className="secondary"
-                          type="button"
-                          onClick={() =>
-                            setCoordinateDialog({
-                              draftId: selectedWaypoint.draftId,
-                              index: selectedIndex,
-                              kind: 'edit',
-                              waypoint: selectedWaypoint,
-                            })
-                          }
-                        >
-                          <Pencil1Icon /> {t('edit')}
-                        </Button>
-                      </div>
-                    ) : null}
-                  </section>
-                )}
 
                 {isPointEditing && canCloseLoop ? (
                   <div className="close-loop-callout">
@@ -587,14 +443,12 @@ export default function RouteEditor({
                       setDragOverWaypointIndex={setDragOverWaypointIndex}
                       waypointRowRefs={waypointRowRefs}
                       waypoints={draft.waypoints}
-                      onEdit={(waypoint, index) =>
-                        setCoordinateDialog({
-                          draftId: waypoint.draftId,
-                          index,
-                          kind: 'edit',
-                          waypoint,
-                        })
-                      }
+                      onEdit={(waypoint, index) => {
+                        coordinateRestoreFocusRef.current =
+                          waypointRowRefs.current[index]?.querySelector('.waypoint-menu-trigger') ??
+                          null;
+                        setCoordinateDialog({ index, kind: 'edit', waypoint });
+                      }}
                       onHover={onHoverWaypointIndexChange}
                       onInsert={insertAfter}
                       onMove={moveWaypoint}
@@ -618,6 +472,11 @@ export default function RouteEditor({
                 {t('speed')}
                 <TextInput
                   id="route-speed"
+                  ref={speedRef}
+                  aria-invalid={(showInvalid && validation.issue === 'speed') || undefined}
+                  aria-describedby={
+                    showInvalid && validation.issue === 'speed' ? statusId : undefined
+                  }
                   inputMode="decimal"
                   required
                   value={draft.defaultSpeedKmh}
@@ -660,12 +519,7 @@ export default function RouteEditor({
           <Disclosure
             className="route-editor-collapsible route-more-details-disclosure"
             open={isMoreDetailsOpen}
-            summary={
-              <>
-                <span>{t('details')}</span>
-                <span className="muted">{t('descriptionVisibility')}</span>
-              </>
-            }
+            summary={t('details')}
             onOpenChange={setIsMoreDetailsOpen}
           >
             <div className="route-editor-collapsible-content">
@@ -673,6 +527,13 @@ export default function RouteEditor({
                 {t('description')}
                 <TextArea
                   id="route-description"
+                  ref={descriptionRef}
+                  aria-invalid={
+                    (showInvalid && validation.issue === 'descriptionLength') || undefined
+                  }
+                  aria-describedby={
+                    showInvalid && validation.issue === 'descriptionLength' ? statusId : undefined
+                  }
                   maxLength={1024}
                   value={draft.description}
                   onChange={(event) =>
@@ -696,24 +557,20 @@ export default function RouteEditor({
         ) : null}
 
         <section className="route-save-use-section" aria-labelledby="route-save-use-heading">
-          <div>
-            <h3 id="route-save-use-heading">
-              {mode === 'playback' ? t('saveUse') : t('saveShare')}
-            </h3>
-            <p className="muted no-margin">
-              {mode === 'playback' ? t('savePlaybackHelp') : t('saveHelp')}
-            </p>
-          </div>
-          {savePresentation.showStickyBar ? null : savePanel}
+          <h3 className="sr-only" id="route-save-use-heading">
+            {mode === 'playback' ? t('saveUse') : t('saveShare')}
+          </h3>
           {route == null ? (
             <p className="route-use-note no-margin">{t('saveFirst')}</p>
           ) : (
             <div className="route-use-panel">
-              <p className="route-use-note no-margin">
-                {isDirty
-                  ? t('draftRevision', { revision: revisionLabel })
-                  : t('savedRevision', { revision: revisionLabel })}
-              </p>
+              {mode === 'playback' || isDirty ? (
+                <p className="route-use-note no-margin">
+                  {isDirty
+                    ? t('draftRevision', { revision: revisionLabel })
+                    : t('savedRevision', { revision: revisionLabel })}
+                </p>
+              ) : null}
               <div className="route-use-actions">
                 {mode === 'playback' ? (
                   <RouteRemoteControlAction
@@ -740,35 +597,92 @@ export default function RouteEditor({
         </section>
       </div>
 
-      {savePresentation.showStickyBar ? (
-        <footer className="route-save-footer">{savePanel}</footer>
-      ) : null}
-
-      <DialogFrame
-        className="place-action-dialog-card"
-        description={t('choosePlace')}
-        eyebrow={t('waypointLabel')}
-        open={isFavoritesOpen}
-        restoreFocusElement={addTriggerRef.current}
-        title={t('addFromPlaces')}
-        onOpenChange={setIsFavoritesOpen}
+      <EditorBar
+        workbar={workbar}
+        kind="route"
+        name={draft.name || route?.name || ''}
+        formId={formId}
+        statusId={statusId}
+        status={showInvalid && !validation.isValid ? 'error' : savePresentation.status}
+        title={savePresentation.title}
+        detail={savePresentation.detail}
+        saveLabel={
+          isPointEditing || savePresentation.showSaveButton
+            ? isSaving
+              ? t('saving')
+              : t('saveRoute')
+            : null
+        }
+        saveDisabled={isSaving || (!isDirty && route != null)}
       >
-        {placesError == null ? null : (
-          <div className="route-partial-error" role="alert">
-            <span>{placesError}</span>
-            <Button className="secondary" type="button" onClick={onRetryPlaces}>
-              {t('retryPlaces')}
-            </Button>
-          </div>
-        )}
-        <FavoriteWaypointPicker
-          mode={draft.waypoints.length === 0 ? 'start' : 'append'}
-          places={places}
-          showHeading={false}
-          onBeforeNavigate={onBeforeNavigateAway}
-          onSelect={addFavoriteWaypoint}
-        />
-      </DialogFrame>
+        {isPointEditing ? (
+          <>
+            <fieldset>
+              <legend className="sr-only">{t('addWaypoint')}</legend>
+              <Button
+                className="secondary"
+                type="button"
+                aria-pressed={isAddingWaypoint}
+                disabled={!canUseMap}
+                title={
+                  !canUseMap
+                    ? mapInstruction
+                    : isAddingWaypoint
+                      ? t('cancelAdding')
+                      : t('addingHelp')
+                }
+                onClick={() => onAddingWaypointChange(!isAddingWaypoint)}
+              >
+                <PlusIcon /> {t('addOnMap')}
+              </Button>
+              <Button
+                ref={addTriggerRef}
+                className="secondary"
+                type="button"
+                aria-haspopup="dialog"
+                onClick={() => {
+                  coordinateRestoreFocusRef.current = addTriggerRef.current;
+                  setCoordinateDialog({ kind: 'add', index: draft.waypoints.length });
+                }}
+              >
+                {t('enterCoordinates')}
+              </Button>
+            </fieldset>
+            <fieldset>
+              <legend className="sr-only">{t('history')}</legend>
+              <Button
+                aria-label={t('undoLabel')}
+                className="secondary"
+                disabled={draftState.pastPaths.length === 0}
+                type="button"
+                onClick={() => updateState(undoRoutePath)}
+              >
+                <ResetIcon /> {t('undo')}
+              </Button>
+              <Button
+                aria-label={t('redoLabel')}
+                className="secondary"
+                disabled={draftState.futurePaths.length === 0}
+                type="button"
+                onClick={() => updateState(redoRoutePath)}
+              >
+                <ResumeIcon /> {t('redo')}
+              </Button>
+            </fieldset>
+          </>
+        ) : null}
+        {savePresentation.showDiscard ? (
+          <Button
+            ref={discardTriggerRef}
+            className="secondary"
+            disabled={isSaving}
+            type="button"
+            onClick={() => setIsDiscardOpen(true)}
+          >
+            {t('discard')}
+          </Button>
+        ) : null}
+      </EditorBar>
 
       <DialogFrame
         className="place-action-dialog-card"
@@ -799,13 +713,13 @@ export default function RouteEditor({
         onSave={(nextWaypoint) => {
           if (coordinateDialog?.kind === 'edit') {
             updateState((state) =>
-              updateRouteWaypoint(state, coordinateDialog.draftId, nextWaypoint),
+              updateRouteWaypoint(state, coordinateDialog.waypoint.draftId, nextWaypoint),
             );
-            onSelectedWaypointIdChange(coordinateDialog.draftId);
+            onSelectedWaypointIdChange(coordinateDialog.waypoint.draftId);
           } else {
             updateState((state) => addRouteWaypoint(state, nextWaypoint), draft.waypoints.length);
           }
-          onFocusTargetChange?.(nextWaypoint);
+          if (canUseMap) onFocusTargetChange?.(nextWaypoint);
           setCoordinateDialog(null);
         }}
       />
@@ -823,6 +737,7 @@ export default function RouteEditor({
           onAddingWaypointChange(false);
           setError(null);
           setSaveNotice(null);
+          setShowInvalid(false);
           setIsDiscardOpen(false);
         }}
         onOpenChange={setIsDiscardOpen}
@@ -863,49 +778,6 @@ export default function RouteEditor({
   );
 }
 
-function RoutePathGuidance({
-  canUseMap,
-  places,
-  waypoints,
-}: {
-  canUseMap: boolean;
-  places: Place[];
-  waypoints: RouteDraftWaypoint[];
-}) {
-  const t = useTranslations('routeEditor');
-  const first = waypoints[0];
-
-  if (first == null) {
-    return (
-      <div className="route-path-guidance">
-        <span className="route-rail-node is-start" />
-        <span>
-          <strong>{t('firstWaypoint')}</strong>
-          <small>{canUseMap ? t('firstMapHelp') : t('firstNoMapHelp')}</small>
-        </span>
-      </div>
-    );
-  }
-
-  if (waypoints.length === 1) {
-    return (
-      <div className="route-path-guidance">
-        <span className="route-rail-node is-start" />
-        <span>
-          <strong>
-            {t('startName', {
-              name: formatWaypointName(first, places, t('waypoint', { number: 1 })),
-            })}
-          </strong>
-          <small>{t('oneMore')}</small>
-        </span>
-      </div>
-    );
-  }
-
-  return null;
-}
-
 function WaypointList({
   isEditing,
   draggedWaypointIndex,
@@ -943,6 +815,7 @@ function WaypointList({
 }) {
   const t = useTranslations('routeEditor');
   const locale = useLocale();
+  const editAfterMenuClose = useRef<string | null>(null);
   if (waypoints.length === 0) {
     return <p className="muted no-margin">{t('noWaypoints')}</p>;
   }
@@ -1016,6 +889,13 @@ function WaypointList({
             {isEditing ? (
               <MenuSurface
                 className="waypoint-menu-content"
+                onCloseAutoFocus={(event) => {
+                  if (editAfterMenuClose.current === waypoint.draftId) {
+                    event.preventDefault();
+                    editAfterMenuClose.current = null;
+                    onEdit(waypoint, index);
+                  }
+                }}
                 trigger={
                   <Button
                     aria-label={t('moreOptions', { name })}
@@ -1043,7 +923,12 @@ function WaypointList({
                 <Menu.Item className="ui-menu-item" onClick={() => onInsert(waypoint, index)}>
                   {t('duplicateAfter')}
                 </Menu.Item>
-                <Menu.Item className="ui-menu-item" onClick={() => onEdit(waypoint, index)}>
+                <Menu.Item
+                  className="ui-menu-item"
+                  onSelect={() => {
+                    editAfterMenuClose.current = waypoint.draftId;
+                  }}
+                >
                   {t('editCoordinates')}
                 </Menu.Item>
                 <Menu.Separator className="ui-menu-separator" />
@@ -1059,112 +944,6 @@ function WaypointList({
         );
       })}
     </ul>
-  );
-}
-
-function WaypointCoordinateDialog({
-  onOpenChange,
-  onSave,
-  restoreFocusElement,
-  state,
-}: {
-  restoreFocusElement: HTMLElement | null;
-  onOpenChange: (open: boolean) => void;
-  onSave: (waypoint: RouteWaypoint) => void;
-  state: CoordinateDialogState;
-}) {
-  const t = useTranslations('routeEditor');
-  const [latitude, setLatitude] = useState('');
-  const [longitude, setLongitude] = useState('');
-  const [error, setError] = useState<'latitudeError' | 'longitudeError' | null>(null);
-
-  useEffect(() => {
-    if (state == null) {
-      return;
-    }
-    setLatitude(state.kind === 'edit' ? state.waypoint.latitude.toFixed(6) : '');
-    setLongitude(state.kind === 'edit' ? state.waypoint.longitude.toFixed(6) : '');
-    setError(null);
-  }, [state]);
-
-  function submit(event: FormEvent<HTMLFormElement>) {
-    event.preventDefault();
-    event.stopPropagation();
-    const nextLatitude = Number(latitude.trim());
-    const nextLongitude = Number(longitude.trim());
-    if (
-      !latitude.trim() ||
-      !Number.isFinite(nextLatitude) ||
-      nextLatitude < -90 ||
-      nextLatitude > 90
-    ) {
-      setError('latitudeError');
-      return;
-    }
-    if (
-      !longitude.trim() ||
-      !Number.isFinite(nextLongitude) ||
-      nextLongitude < -180 ||
-      nextLongitude > 180
-    ) {
-      setError('longitudeError');
-      return;
-    }
-    onSave({ latitude: nextLatitude, longitude: nextLongitude });
-  }
-
-  return (
-    <DialogFrame
-      description={t('coordinatesHelp')}
-      eyebrow={t('waypointLabel')}
-      open={state != null}
-      restoreFocusElement={restoreFocusElement}
-      title={
-        state?.kind === 'edit'
-          ? t('editWaypoint', { number: state.index + 1 })
-          : t('addCoordinates')
-      }
-      onOpenChange={onOpenChange}
-    >
-      <form className="stack" onSubmit={submit}>
-        {error == null ? null : (
-          <div className="error" role="alert">
-            {t(error)}
-          </div>
-        )}
-        <div className="split">
-          <label htmlFor="waypoint-latitude">
-            {t('latitude')}
-            <TextInput
-              id="waypoint-latitude"
-              autoFocus
-              inputMode="decimal"
-              required
-              value={latitude}
-              onChange={(event) => setLatitude(event.target.value)}
-            />
-          </label>
-          <label htmlFor="waypoint-longitude">
-            {t('longitude')}
-            <TextInput
-              id="waypoint-longitude"
-              inputMode="decimal"
-              required
-              value={longitude}
-              onChange={(event) => setLongitude(event.target.value)}
-            />
-          </label>
-        </div>
-        <div className="ui-dialog-actions">
-          <Button className="secondary" type="button" onClick={() => onOpenChange(false)}>
-            {t('cancel')}
-          </Button>
-          <Button type="submit">
-            {state?.kind === 'edit' ? t('saveCoordinates') : t('addWaypoint')}
-          </Button>
-        </div>
-      </form>
-    </DialogFrame>
   );
 }
 

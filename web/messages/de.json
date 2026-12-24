@@ -267,6 +267,8 @@
     "showDetails": "Details anzeigen",
     "hideDetails": "Details ausblenden",
     "inspector": "Detailansicht",
+    "newItem": "Neu",
+    "editor": "Editor",
     "noItemSelected": "Kein Eintrag ausgewählt"
   },
   "ZoomStack": {
@@ -288,7 +290,7 @@
     "goPlaces": "Zur Bibliothek / Orte",
     "goRoutes": "Zur Bibliothek / Routen",
     "createEntry": "Neuen Eintrag erstellen",
-    "focusSearch": "Suche im Notizbuch fokussieren",
+    "focusSearch": "Bibliothek durchsuchen",
     "toggleHelp": "Diese Übersicht ein- oder ausblenden",
     "closeOverlays": "Überlagerungen schließen"
   },
@@ -698,6 +700,7 @@
     "viewHelp": "Ansichtsmodus: Wähle einen Wegpunkt auf der Karte oder in der Liste. Wähle Bearbeiten, um diese Route zu ändern.",
     "addWaypoint": "Wegpunkt hinzufügen",
     "onMap": "Auf der Karte",
+    "addOnMap": "Auf Karte hinzufügen",
     "fromPlaces": "Aus gespeicherten Orten…",
     "enterCoordinates": "Koordinaten eingeben…",
     "cancelAdding": "Hinzufügen beenden",
@@ -740,6 +743,8 @@
     "shareRevision": "Gespeicherte Revision teilen",
     "choosePlace": "Wähle einen gespeicherten Ort, um ihn an die aktuelle Strecke anzuhängen.",
     "waypointLabel": "Wegpunkt",
+    "waypointSpeed": "Geschwindigkeit (km/h)",
+    "waypointPause": "Pause (s)",
     "addFromPlaces": "Aus gespeicherten Orten hinzufügen",
     "retryPlaces": "Gespeicherte Orte erneut laden",
     "saveBeforeLink": "Speichere diese Route, bevor du einen öffentlichen Link erstellst.",

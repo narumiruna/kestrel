@@ -300,6 +300,8 @@
     "showDetails": "詳細を表示",
     "hideDetails": "詳細を隠す",
     "inspector": "詳細パネル",
+    "newItem": "新規",
+    "editor": "編集",
     "noItemSelected": "項目が選択されていません"
   },
   "ZoomStack": {
@@ -321,7 +323,7 @@
     "goPlaces": "ライブラリ / 場所へ移動",
     "goRoutes": "ライブラリ / ルートへ移動",
     "createEntry": "新しい項目を作成",
-    "focusSearch": "ノートの検索にフォーカス",
+    "focusSearch": "ライブラリの検索欄にフォーカス",
     "toggleHelp": "このガイドを表示または非表示",
     "closeOverlays": "オーバーレイを閉じる"
   },
@@ -731,6 +733,7 @@
     "viewHelp": "表示モード：地図またはリストで経由地を選択します。ルートを変更するには「編集」を選んでください。",
     "addWaypoint": "経由地を追加",
     "onMap": "地図上で",
+    "addOnMap": "地図で追加",
     "fromPlaces": "保存した場所から…",
     "enterCoordinates": "座標を入力…",
     "cancelAdding": "追加をキャンセル",
@@ -773,6 +776,8 @@
     "shareRevision": "保存済みのリビジョンを共有",
     "choosePlace": "現在の経路に追加する保存済みの場所を 1 つ選んでください。",
     "waypointLabel": "経由地",
+    "waypointSpeed": "速度 (km/h)",
+    "waypointPause": "停止時間 (秒)",
     "addFromPlaces": "保存した場所から追加",
     "retryPlaces": "保存した場所を再読み込み",
     "saveBeforeLink": "公開リンクを作成する前に、このルートを保存してください。",

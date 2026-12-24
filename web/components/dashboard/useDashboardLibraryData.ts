@@ -65,5 +65,7 @@ export function useDashboardLibraryData() {
     setSelectedPlaceId,
     setSelectedRouteId,
     upsertRoute,
+    removeItem: loader.removeItem,
+    upsertPlace: loader.upsertPlace,
   };
 }

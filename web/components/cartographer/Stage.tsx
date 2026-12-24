@@ -1,118 +1,118 @@
 'use client';
 
 import { useTranslations } from 'next-intl';
-import type { ReactNode } from 'react';
-import { ArrowLeftIcon, ArrowRightIcon } from '@/components/ui/icons';
-import { Button, Hint, Toggle, ToggleGroup } from '@/components/ui/radix-ui';
-
-export type MobileWorkspacePanel = 'inspector' | 'map' | 'picker';
+import { type ReactNode, useRef } from 'react';
+import { BrandMark } from '@/components/BrandMark';
+import { LayersIcon, Pencil1Icon, PlusIcon } from '@/components/ui/icons';
+import { Button, Menu, MenuSurface } from '@/components/ui/radix-ui';
+import type { MapKind, PanelTool } from './workspace';
 
 type StageProps = {
   children: ReactNode;
-  isLeftPanelCollapsed?: boolean;
-  isRightPanelCollapsed?: boolean;
+  mode: MapKind;
+  panel: PanelTool | 'closed';
+  services: ReactNode;
   map: ReactNode;
-  mobilePanel?: MobileWorkspacePanel;
-  mode: 'places' | 'routes';
-  selectedItemLabel?: string;
-  workspace?: 'library' | 'map';
-  onMobilePanelChange?: (panel: MobileWorkspacePanel) => void;
-  onToggleLeftPanel?: () => void;
-  onToggleRightPanel?: () => void;
+  library: ReactNode;
+  editor: ReactNode;
+  onLibraryFocus: (target: HTMLElement) => void;
+  onToggle: (tool: PanelTool) => void;
+  onNew: (kind: MapKind) => void;
+  onWorkbar: (bar: HTMLDivElement | null) => void;
 };
 
 export function Stage({
   children,
-  isLeftPanelCollapsed = false,
-  isRightPanelCollapsed = false,
-  map,
-  mobilePanel = 'map',
   mode,
-  onMobilePanelChange,
-  onToggleLeftPanel,
-  onToggleRightPanel,
-  selectedItemLabel,
-  workspace = 'library',
+  panel,
+  services,
+  map,
+  library,
+  editor,
+  onLibraryFocus,
+  onToggle,
+  onNew,
+  onWorkbar,
 }: StageProps) {
   const t = useTranslations('Stage');
-  const className = [
-    'cartographer-stage',
-    `cartographer-stage-${mode}`,
-    `cartographer-stage-${workspace}`,
-    `cartographer-stage-mobile-${mobilePanel}`,
-    isLeftPanelCollapsed ? 'cartographer-stage-left-collapsed' : '',
-    isRightPanelCollapsed ? 'cartographer-stage-right-collapsed' : '',
-  ]
-    .filter(Boolean)
-    .join(' ');
+  const tm = useTranslations('MapWorkspace');
+  const tabs = useTranslations('WorkspaceTabs');
+  const creating = useRef(false);
+
+  function create(kind: MapKind) {
+    creating.current = true;
+    onNew(kind);
+  }
+
   return (
-    <main className={className}>
+    <main
+      className={`cartographer-stage cartographer-stage-${mode} cartographer-stage-map single-workspace`}
+      data-panel={panel}
+    >
+      <nav className="workspace-rail" aria-label={t('mapWorkspacePanels')}>
+        <BrandMark titleAs="h1" subtitle={t('mapWorkspacePanels')} />
+        <MenuSurface
+          align="start"
+          side="right"
+          onCloseAutoFocus={(event) => {
+            if (creating.current) event.preventDefault();
+            creating.current = false;
+          }}
+          trigger={
+            <Button type="button" className="rail-new">
+              <PlusIcon aria-hidden />
+              {t('newItem')}
+            </Button>
+          }
+        >
+          <Menu.Item className="ui-menu-item" onSelect={() => create('routes')}>
+            {tm('newRoute')}
+          </Menu.Item>
+          <Menu.Item className="ui-menu-item" onSelect={() => create('places')}>
+            {tm('newPlace')}
+          </Menu.Item>
+        </MenuSurface>
+        <Button
+          type="button"
+          variant="ghost"
+          aria-expanded={panel === 'library'}
+          aria-controls="workspace-library"
+          onClick={() => onToggle('library')}
+        >
+          <LayersIcon aria-hidden />
+          {tabs('library')}
+        </Button>
+        <Button
+          type="button"
+          variant="ghost"
+          aria-expanded={panel === 'editor'}
+          aria-controls="workspace-editor"
+          onClick={() => onToggle('editor')}
+        >
+          <Pencil1Icon aria-hidden />
+          {t('editor')}
+        </Button>
+        {services}
+      </nav>
+      <aside
+        onFocusCapture={(e) => onLibraryFocus(e.target)}
+        id="workspace-library"
+        className="workspace-library"
+        aria-label={tabs('library')}
+        hidden={panel !== 'library'}
+      >
+        {library}
+      </aside>
+      <aside
+        id="workspace-editor"
+        className="workspace-editor"
+        aria-label={t('editor')}
+        hidden={panel !== 'editor'}
+      >
+        {editor}
+      </aside>
       <div className="cartographer-map-layer">{map}</div>
-      <div aria-hidden className="cartographer-paper-vignette" />
-      {onMobilePanelChange == null ? null : (
-        <nav aria-label={t('mapWorkspacePanels')} className="mobile-workspace-bar">
-          <span
-            className="mobile-workspace-selection"
-            title={selectedItemLabel ?? t('noItemSelected')}
-          >
-            {selectedItemLabel ?? t('noItemSelected')}
-          </span>
-          <ToggleGroup
-            aria-label={t('mapPanelView')}
-            className="mobile-workspace-actions"
-            type="single"
-            value={mobilePanel}
-            onValueChange={(nextPanel) => {
-              if (nextPanel !== '') {
-                onMobilePanelChange(nextPanel as MobileWorkspacePanel);
-              }
-            }}
-          >
-            <Toggle value="map">{t('map')}</Toggle>
-            <Toggle value="picker">{t('choose')}</Toggle>
-            <Toggle value="inspector">{t('details')}</Toggle>
-          </ToggleGroup>
-        </nav>
-      )}
-      {onToggleLeftPanel == null && onToggleRightPanel == null ? null : (
-        <fieldset className="map-panel-controls map-panel-icon-controls">
-          <legend className="sr-only">{t('mapPanelControls')}</legend>
-          {onToggleLeftPanel == null ? null : (
-            <Hint label={isLeftPanelCollapsed ? t('showItemPicker') : t('hideItemPicker')}>
-              <Button
-                aria-expanded={!isLeftPanelCollapsed}
-                aria-label={isLeftPanelCollapsed ? t('showItemPicker') : t('hideItemPicker')}
-                className={`map-panel-control map-panel-control-library ${
-                  isLeftPanelCollapsed ? 'is-restore' : 'is-collapse'
-                }`}
-                data-label={t('itemPicker')}
-                title={isLeftPanelCollapsed ? t('showItemPicker') : t('hideItemPicker')}
-                type="button"
-                onClick={onToggleLeftPanel}
-              >
-                {isLeftPanelCollapsed ? <ArrowRightIcon /> : <ArrowLeftIcon />}
-              </Button>
-            </Hint>
-          )}
-          {onToggleRightPanel == null ? null : (
-            <Hint label={isRightPanelCollapsed ? t('showDetails') : t('hideDetails')}>
-              <Button
-                aria-expanded={!isRightPanelCollapsed}
-                aria-label={isRightPanelCollapsed ? t('showDetails') : t('hideDetails')}
-                className={`map-panel-control map-panel-control-editor ${
-                  isRightPanelCollapsed ? 'is-restore' : 'is-collapse'
-                }`}
-                data-label={t('inspector')}
-                title={isRightPanelCollapsed ? t('showDetails') : t('hideDetails')}
-                type="button"
-                onClick={onToggleRightPanel}
-              >
-                {isRightPanelCollapsed ? <ArrowLeftIcon /> : <ArrowRightIcon />}
-              </Button>
-            </Hint>
-          )}
-        </fieldset>
-      )}
+      <div className="workspace-workbar" ref={onWorkbar} />
       {children}
     </main>
   );

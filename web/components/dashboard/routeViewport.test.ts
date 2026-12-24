@@ -59,6 +59,30 @@ test('desktop panels outside the actual map reserve no extra camera space', () =
   });
 });
 
+test('the single panel and workbar touch the grid cell but only live controls inset it', () => {
+  const map = { left: 386, top: 0, right: 1440, bottom: 839 };
+  const controls = [
+    { left: 68, top: 0, right: 386, bottom: 839 },
+    { left: 68, top: 839, right: 1440, bottom: 900 },
+    { left: 396, top: 809, right: 480, bottom: 829 },
+    { left: 1190, top: 807, right: 1430, bottom: 829 },
+    { left: 1150, top: 741, right: 1424, bottom: 781 },
+  ];
+  assert.deepEqual(getRouteViewportPadding(map, controls), {
+    left: 48,
+    right: 48,
+    top: 48,
+    bottom: 146,
+  });
+});
+
+test('a zoom stack midway down the right edge does not reserve half the map height', () => {
+  const padding = getRouteViewportPadding({ left: 386, top: 0, right: 1440, bottom: 839 }, [
+    { left: 1380, top: 360, right: 1424, bottom: 480 },
+  ]);
+  assert.deepEqual(padding, { left: 48, right: 108, top: 48, bottom: 48 });
+});
+
 test('overlapping panels and map tools reserve their occupied edges', () => {
   const padding = getRouteViewportPadding({ left: 0, top: 0, right: 1440, bottom: 900 }, [
     { left: 16, top: 80, right: 276, bottom: 884 },

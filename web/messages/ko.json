@@ -300,6 +300,8 @@
     "showDetails": "세부 정보 표시",
     "hideDetails": "세부 정보 숨기기",
     "inspector": "세부 정보 패널",
+    "newItem": "새 항목",
+    "editor": "편집기",
     "noItemSelected": "선택한 항목 없음"
   },
   "ZoomStack": {
@@ -321,7 +323,7 @@
     "goPlaces": "라이브러리 / 장소로 이동",
     "goRoutes": "라이브러리 / 경로로 이동",
     "createEntry": "새 항목 만들기",
-    "focusSearch": "노트 검색에 초점",
+    "focusSearch": "라이브러리 검색에 초점",
     "toggleHelp": "이 안내 표시 또는 숨기기",
     "closeOverlays": "오버레이 닫기"
   },
@@ -731,6 +733,7 @@
     "viewHelp": "보기 모드: 지도나 목록에서 경유지를 선택하세요. 경로를 변경하려면 편집을 선택하세요.",
     "addWaypoint": "경유지 추가",
     "onMap": "지도에서",
+    "addOnMap": "지도에서 추가",
     "fromPlaces": "저장된 장소에서…",
     "enterCoordinates": "좌표 입력…",
     "cancelAdding": "추가 취소",
@@ -773,6 +776,8 @@
     "shareRevision": "저장된 리비전 공유",
     "choosePlace": "현재 경로에 추가할 저장된 장소를 하나 선택하세요.",
     "waypointLabel": "경유지",
+    "waypointSpeed": "속도(km/h)",
+    "waypointPause": "정지 시간(초)",
     "addFromPlaces": "저장된 장소에서 추가",
     "retryPlaces": "저장된 장소 다시 불러오기",
     "saveBeforeLink": "공개 링크를 만들기 전에 이 경로를 저장하세요.",

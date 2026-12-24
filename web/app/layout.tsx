@@ -18,6 +18,8 @@ import './radix-ui.css';
 import './account-ui.css';
 import './workspace-ux.css';
 import './route-assistant.css';
+import './library-panel.css';
+import './editor-bar.css';
 import type { Metadata } from 'next';
 import { Inter, JetBrains_Mono } from 'next/font/google';
 import Script from 'next/script';

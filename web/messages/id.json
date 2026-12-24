@@ -261,6 +261,8 @@
     "showDetails": "Tampilkan detail",
     "hideDetails": "Sembunyikan detail",
     "inspector": "Inspektur",
+    "newItem": "Baru",
+    "editor": "Editor",
     "noItemSelected": "Tidak ada item dipilih"
   },
   "ZoomStack": {
@@ -282,7 +284,7 @@
     "goPlaces": "Buka Pustaka / Tempat",
     "goRoutes": "Buka Pustaka / Rute",
     "createEntry": "Buat entri baru",
-    "focusSearch": "Fokuskan pencarian buku catatan",
+    "focusSearch": "Fokuskan pencarian pustaka",
     "toggleHelp": "Tampilkan atau sembunyikan lembar ini",
     "closeOverlays": "Tutup lapisan tambahan"
   },
@@ -692,6 +694,7 @@
     "viewHelp": "Mode lihat: pilih titik rute di peta atau daftar. Pilih Edit untuk mengubah rute ini.",
     "addWaypoint": "Tambah titik rute",
     "onMap": "Di peta",
+    "addOnMap": "Tambah di peta",
     "fromPlaces": "Dari tempat tersimpan…",
     "enterCoordinates": "Masukkan koordinat…",
     "cancelAdding": "Batalkan penambahan",
@@ -734,6 +737,8 @@
     "shareRevision": "Bagikan revisi tersimpan",
     "choosePlace": "Pilih satu tempat tersimpan untuk ditambahkan di akhir jalur saat ini.",
     "waypointLabel": "Titik rute",
+    "waypointSpeed": "Kecepatan (km/jam)",
+    "waypointPause": "Jeda (detik)",
     "addFromPlaces": "Tambah dari tempat tersimpan",
     "retryPlaces": "Coba muat tempat tersimpan lagi",
     "saveBeforeLink": "Simpan rute ini sebelum membuat tautan publik.",
