@@ -103,7 +103,6 @@
   },
   "WorkspaceHeader": {
     "routesAndPlacesWorkspace": "Area di lavoro per percorsi e luoghi",
-    "accountControls": "Controlli account",
     "account": "Account",
     "appearance": "Aspetto",
     "darkMode": "Modalità scura",
@@ -111,9 +110,9 @@
     "off": "Disattiva",
     "accountSettings": "Impostazioni account",
     "logout": "Esci",
+    "refresh": "Aggiorna",
     "refreshWorkspace": "Aggiorna area di lavoro",
     "refreshStatus": "Aggiorna · {status}",
-    "openAccountMenu": "Apri menu account di {username}",
     "darkModeStatus": "Modalità scura, {enabled, select, on {attiva} other {disattiva}}"
   },
   "WorkspaceTabs": {
@@ -492,7 +491,9 @@
   },
   "Account": {
     "title": "Impostazioni account",
-    "description": "Gestisci lingua, aspetto e sicurezza dell’account.",
+    "preferencesHint": "Lingua e aspetto",
+    "assistantHint": "Fornitori, modelli e connessioni",
+    "securityHint": "Accesso, sessioni e dispositivi",
     "loading": "Caricamento impostazioni account…",
     "back": "Torna all’area di lavoro",
     "sections": "Sezioni impostazioni account",

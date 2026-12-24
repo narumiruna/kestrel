@@ -103,7 +103,6 @@
   },
   "WorkspaceHeader": {
     "routesAndPlacesWorkspace": "Ruang kerja rute dan tempat",
-    "accountControls": "Kontrol akun",
     "account": "Akun",
     "appearance": "Tampilan",
     "darkMode": "Mode gelap",
@@ -111,9 +110,9 @@
     "off": "Nonaktif",
     "accountSettings": "Pengaturan akun",
     "logout": "Keluar",
+    "refresh": "Muat ulang",
     "refreshWorkspace": "Muat ulang ruang kerja",
     "refreshStatus": "Muat ulang · {status}",
-    "openAccountMenu": "Buka menu akun untuk {username}",
     "darkModeStatus": "Mode gelap, {enabled, select, on {aktif} other {nonaktif}}"
   },
   "WorkspaceTabs": {
@@ -492,7 +491,9 @@
   },
   "Account": {
     "title": "Pengaturan akun",
-    "description": "Kelola bahasa, tampilan, dan keamanan akun.",
+    "preferencesHint": "Bahasa dan tampilan",
+    "assistantHint": "Penyedia, model, dan koneksi",
+    "securityHint": "Login, sesi, dan perangkat",
     "loading": "Memuat pengaturan akun…",
     "back": "Kembali ke ruang kerja",
     "sections": "Bagian pengaturan akun",

@@ -106,7 +106,6 @@
   },
   "WorkspaceHeader": {
     "routesAndPlacesWorkspace": "Workspace ng mga ruta at lugar",
-    "accountControls": "Mga kontrol ng account",
     "account": "Account",
     "appearance": "Hitsura",
     "darkMode": "Madilim na mode",
@@ -114,9 +113,9 @@
     "off": "Naka-off",
     "accountSettings": "Mga setting ng account",
     "logout": "Mag-sign out",
+    "refresh": "I-refresh",
     "refreshWorkspace": "I-refresh ang workspace",
     "refreshStatus": "I-refresh · {status}",
-    "openAccountMenu": "Buksan ang menu ng account para kay {username}",
     "darkModeStatus": "Madilim na mode, {enabled, select, on {naka-on} other {naka-off}}"
   },
   "WorkspaceTabs": {
@@ -495,7 +494,9 @@
   },
   "Account": {
     "title": "Mga setting ng account",
-    "description": "Pamahalaan ang wika, hitsura, at seguridad ng account.",
+    "preferencesHint": "Wika at hitsura",
+    "assistantHint": "Mga provider, modelo at koneksyon",
+    "securityHint": "Pag-sign in, mga session at device",
     "loading": "Nilo-load ang mga setting ng account…",
     "back": "Bumalik sa workspace",
     "sections": "Mga seksyon ng mga setting ng account",

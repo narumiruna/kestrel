@@ -332,7 +332,6 @@ export function AiAssistantSettings({
 
   return (
     <Flex direction="column" gap="4" aria-label={t('title')}>
-      <Heading size="4">{t('title')}</Heading>
       <Text>{t('accountHelp')}</Text>
       <Text>{t('serverAccessWarning')}</Text>
       <Text>{t('billingWarning')}</Text>
@@ -753,7 +752,9 @@ export function AiAssistantSettings({
           {t('cancelAuthorization')}
         </Button>
       )}
-      <Heading size="3">{t('connections')}</Heading>
+      <Heading as="h3" size="3">
+        {t('connections')}
+      </Heading>
       {settings?.connections.length === 0 && <Text>{t('noConnections')}</Text>}
       {settings?.connections.map((connection) => (
         <Flex

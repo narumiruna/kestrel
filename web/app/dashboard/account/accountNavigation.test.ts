@@ -25,6 +25,21 @@ test('AI assistant links select the AI section and preserve their target', () =>
   assert.equal(linked.target, 'security');
 });
 
+test('changing the account section keeps the map return context separate from the hash', () => {
+  for (const hash of ['#preferences', '#security', '#ai-assistant', '#devices-heading']) {
+    const url = new URL(
+      `${base}?panel=editor&kind=places&selected=place%2F1&library=places${hash}`,
+    );
+    assert.deepEqual(resolveAccountNavigation(url).workspace, {
+      panel: 'editor',
+      kind: 'places',
+      selected: 'place/1',
+      library: 'places',
+      create: false,
+    });
+  }
+});
+
 test('legacy security links resolve to Security before scrolling to the heading', () => {
   for (const target of ['sign-in-heading', 'sessions-heading', 'devices-heading']) {
     const navigation = resolveAccountNavigation(new URL(`${base}#${target}`));

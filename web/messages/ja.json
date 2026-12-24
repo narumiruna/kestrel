@@ -142,7 +142,6 @@
   },
   "WorkspaceHeader": {
     "routesAndPlacesWorkspace": "ルートと場所のワークスペース",
-    "accountControls": "アカウント操作",
     "account": "アカウント",
     "appearance": "外観",
     "darkMode": "ダークモード",
@@ -150,9 +149,9 @@
     "off": "オフ",
     "accountSettings": "アカウント設定",
     "logout": "ログアウト",
+    "refresh": "更新",
     "refreshWorkspace": "ワークスペースを更新",
     "refreshStatus": "更新 · {status}",
-    "openAccountMenu": "{username} のアカウントメニューを開く",
     "darkModeStatus": "ダークモード、{enabled, select, on {オン} other {オフ}}"
   },
   "WorkspaceTabs": {
@@ -531,7 +530,9 @@
   },
   "Account": {
     "title": "アカウント設定",
-    "description": "言語、外観、アカウントのセキュリティを管理します。",
+    "preferencesHint": "言語と外観",
+    "assistantHint": "プロバイダー、モデル、接続",
+    "securityHint": "ログイン方法、セッション、デバイス",
     "loading": "アカウント設定を読み込み中…",
     "back": "ワークスペースに戻る",
     "sections": "アカウント設定の項目",

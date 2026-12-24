@@ -9,7 +9,12 @@ import { KeyboardCheatsheet } from '@/components/cartographer/KeyboardCheatsheet
 import { Stage } from '@/components/cartographer/Stage';
 import { useKeyboardShortcuts } from '@/components/cartographer/useKeyboardShortcuts';
 import { useWorkspacePanels } from '@/components/cartographer/useWorkspacePanels';
-import { type MapKind, readWorkspaceRequest } from '@/components/cartographer/workspace';
+import { WorkspaceRail } from '@/components/cartographer/WorkspaceRail';
+import {
+  type MapKind,
+  readWorkspaceRequest,
+  workspaceHref,
+} from '@/components/cartographer/workspace';
 import { useDraftHistoryGuard } from '@/components/DraftHistoryProvider';
 import LibraryCatalog from '@/components/dashboard/LibraryCatalog';
 import PlaceEditor from '@/components/dashboard/PlaceEditor';
@@ -35,7 +40,6 @@ import {
   type RouteMapCapability,
 } from '@/components/routeMapCapability';
 import { ConfirmDialog } from '@/components/ui/radix-ui';
-import { WorkspaceServices } from '@/components/WorkspaceHeader';
 import { formatRelativeUpdated } from '@/i18n/format';
 import type { Place, PlaceInput, Route, RouteInput, RouteWaypoint } from '@/lib/api';
 import type { AssistantProposal, AssistantSnapshot } from '@/lib/route-assistant';
@@ -200,10 +204,13 @@ export default function DashboardMapPage() {
       kind: requestedKind,
       selected: requestedId,
       create: isNew,
+      panel: requestedPanel,
       library,
     } = readWorkspaceRequest(window.location.search);
     if (library) panels.setFilter(library);
     if (isNew) openEditor(true);
+    else if (requestedPanel === 'editor') openEditor();
+    else if (requestedPanel === 'closed') panels.focusMap();
     else if (historyNavigationVersion > 0 && requestedId == null) openLibrary();
 
     hasAppliedInitialRequestRef.current = true;
@@ -239,6 +246,7 @@ export default function DashboardMapPage() {
     openEditor,
     openLibrary,
     panels.setFilter,
+    panels.focusMap,
   ]);
 
   useEffect(() => {
@@ -389,11 +397,7 @@ export default function DashboardMapPage() {
   function requestDraftAction(action: () => void) {
     if (hasDirtyDraft || routeSaveInFlightRef.current || isPlaceSaving) {
       const active = document.activeElement;
-      if (active?.closest('.kc-account-popover')) {
-        pendingDraftRestoreFocusRef.current = document.querySelector(
-          '.workspace-rail .kc-user-button',
-        );
-      } else if (active?.closest('[role=menu]')) {
+      if (active?.closest('[role=menu]')) {
         pendingDraftRestoreFocusRef.current = document.querySelector('.rail-new');
       } else {
         pendingDraftRestoreFocusRef.current =
@@ -529,15 +533,20 @@ export default function DashboardMapPage() {
         ? t('newRoute')
         : (selectedRoute?.name ?? t('chooseRoute'));
 
+  const accountHref = workspaceHref('account', {
+    kind: activeKind,
+    selected: selectedId,
+    library: panels.filter,
+    panel,
+  });
+
   return (
     <Stage
       panel={panel}
       mode={activeKind}
-      onToggle={panels.toggle}
       onLibraryFocus={(target) => {
         panels.lastControl.current = target;
       }}
-      onNew={createItem}
       onWorkbar={setWorkbar}
       map={
         <>
@@ -557,18 +566,17 @@ export default function DashboardMapPage() {
           />
         </>
       }
-      services={
-        <WorkspaceServices
-          activeSection="map"
+      rail={
+        <WorkspaceRail
+          panel={panel}
+          onToggle={panels.toggle}
+          onNew={createItem}
           isRefreshing={isLoading}
           statusError={error}
           statusLabel={lastUpdatedLabel == null ? null : t('updated', { time: lastUpdatedLabel })}
           username={auth.session.user.username}
-          onBeforeWorkspaceChange={(href) => {
-            navigateIfDraftSafe(href);
-            return false;
-          }}
-          onLogout={() => requestDraftAction(() => void auth.logout())}
+          accountHref={accountHref}
+          onNavigateAccount={navigateIfDraftSafe}
           onRefresh={refreshMapData}
         />
       }
@@ -623,9 +631,7 @@ export default function DashboardMapPage() {
                     captureMap={captureMap ?? (() => Promise.reject(new Error('Map unavailable')))}
                     isSaving={isRouteSaving || routeMapCapability !== 'ready'}
                     onCandidateChange={setAssistantCandidate}
-                    onNavigateSettings={() =>
-                      navigateIfDraftSafe('/dashboard/account#ai-assistant')
-                    }
+                    onNavigateSettings={() => navigateIfDraftSafe(`${accountHref}#ai-assistant`)}
                     onApplied={() => {
                       setSelectedWaypointId(null);
                       setFocusTarget(null);

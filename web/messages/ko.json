@@ -142,7 +142,6 @@
   },
   "WorkspaceHeader": {
     "routesAndPlacesWorkspace": "경로 및 장소 작업 공간",
-    "accountControls": "계정 제어",
     "account": "계정",
     "appearance": "모양",
     "darkMode": "다크 모드",
@@ -150,9 +149,9 @@
     "off": "꺼짐",
     "accountSettings": "계정 설정",
     "logout": "로그아웃",
+    "refresh": "새로고침",
     "refreshWorkspace": "작업 공간 새로고침",
     "refreshStatus": "새로고침 · {status}",
-    "openAccountMenu": "{username} 계정 메뉴 열기",
     "darkModeStatus": "다크 모드, {enabled, select, on {켜짐} other {꺼짐}}"
   },
   "WorkspaceTabs": {
@@ -531,7 +530,9 @@
   },
   "Account": {
     "title": "계정 설정",
-    "description": "언어, 외관 및 계정 보안을 관리합니다.",
+    "preferencesHint": "언어 및 외관",
+    "assistantHint": "제공업체, 모델 및 연결",
+    "securityHint": "로그인, 세션 및 기기",
     "loading": "계정 설정 불러오는 중…",
     "back": "작업 공간으로 돌아가기",
     "sections": "계정 설정 섹션",

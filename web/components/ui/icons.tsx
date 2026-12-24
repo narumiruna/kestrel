@@ -15,11 +15,13 @@ import {
   ExitIcon as RadixExitIcon,
   EyeClosedIcon as RadixEyeClosedIcon,
   EyeOpenIcon as RadixEyeOpenIcon,
-  GearIcon as RadixGearIcon,
+  GlobeIcon as RadixGlobeIcon,
   LayersIcon as RadixLayersIcon,
   LockClosedIcon as RadixLockClosedIcon,
+  MagicWandIcon as RadixMagicWandIcon,
   MagnifyingGlassIcon as RadixMagnifyingGlassIcon,
   MinusIcon as RadixMinusIcon,
+  MixerHorizontalIcon as RadixMixerHorizontalIcon,
   MoonIcon as RadixMoonIcon,
   Pencil1Icon as RadixPencil1Icon,
   PlayIcon as RadixPlayIcon,
@@ -61,10 +63,12 @@ export const EyeOpenIcon = createIcon(RadixEyeOpenIcon);
 export const EnterFullScreenIcon = createIcon(RadixEnterFullScreenIcon);
 export const ExitIcon = createIcon(RadixExitIcon);
 export const ExitFullScreenIcon = createIcon(RadixExitFullScreenIcon);
-export const GearIcon = createIcon(RadixGearIcon);
+export const GlobeIcon = createIcon(RadixGlobeIcon);
 export const LayersIcon = createIcon(RadixLayersIcon);
 export const LockClosedIcon = createIcon(RadixLockClosedIcon);
+export const MagicWandIcon = createIcon(RadixMagicWandIcon);
 export const MagnifyingGlassIcon = createIcon(RadixMagnifyingGlassIcon);
+export const MixerHorizontalIcon = createIcon(RadixMixerHorizontalIcon);
 export const MinusIcon = createIcon(RadixMinusIcon);
 export const MoonIcon = createIcon(RadixMoonIcon);
 export const Pencil1Icon = createIcon(RadixPencil1Icon);

@@ -1,8 +1,10 @@
 'use client';
 
-import Link from 'next/link';
+import { useRouter } from 'next/navigation';
 import { useLocale, useTranslations } from 'next-intl';
 import { type FormEvent, useCallback, useEffect, useRef, useState } from 'react';
+import { WorkspaceRail } from '@/components/cartographer/WorkspaceRail';
+import { readWorkspaceRequest, workspaceHref } from '@/components/cartographer/workspace';
 import { AiAssistantSettings } from '@/components/dashboard/AiAssistantSettings';
 import { AndroidQrLoginPanel } from '@/components/dashboard/AndroidQrLoginPanel';
 import { ChangePasswordForm } from '@/components/dashboard/ChangePasswordForm';
@@ -12,9 +14,7 @@ import {
   saveOidcLinkAttempt,
 } from '@/components/dashboard/oidcLinkState';
 import { useDashboardAuth } from '@/components/dashboard/useDashboardAuth';
-import { ArrowLeftIcon, GearIcon, LockClosedIcon } from '@/components/ui/icons';
 import { Button, ConfirmDialog, DialogFrame, TextInput } from '@/components/ui/radix-ui';
-import { WorkspaceHeader } from '@/components/WorkspaceHeader';
 import { errorMessage } from '@/i18n/errors';
 import type {
   AuthMethods,
@@ -26,6 +26,7 @@ import type {
   RemoteDevicesResponse,
 } from '@/lib/api';
 import { AccountPreferences } from './AccountPreferences';
+import { AccountSidebar } from './AccountSidebar';
 import { resolveAccountNavigation } from './accountNavigation';
 import { describeSession, formatDate } from './accountPresentation';
 
@@ -51,6 +52,7 @@ export default function AccountSettingsPage() {
   const t = useTranslations('Account');
   const errorT = useTranslations('Errors');
   const aiT = useTranslations('AiAssistant');
+  const router = useRouter();
   const locale = useLocale();
   const previousLocaleRef = useRef(locale);
   const auth = useDashboardAuth();
@@ -67,6 +69,8 @@ export default function AccountSettingsPage() {
     null,
   );
   const section = navigation?.section ?? 'preferences';
+  const workspace = navigation?.workspace ?? readWorkspaceRequest('');
+  const backHref = workspaceHref('map', workspace);
   const [pendingAction, setPendingAction] = useState<PendingAction | null>(null);
   const [currentPassword, setCurrentPassword] = useState('');
   const [isSubmitting, setIsSubmitting] = useState(false);
@@ -77,6 +81,7 @@ export default function AccountSettingsPage() {
   const [isOidcLinkOpen, setIsOidcLinkOpen] = useState(false);
   const [oidcCurrentPassword, setOidcCurrentPassword] = useState('');
   const loadGenerationRef = useRef(0);
+  const signOutTriggerRef = useRef<HTMLButtonElement>(null);
   const passwordTriggerRef = useRef<HTMLButtonElement | null>(null);
   const shouldRestorePasswordFocusRef = useRef(false);
 
@@ -223,11 +228,30 @@ export default function AccountSettingsPage() {
     return () => window.cancelAnimationFrame(frame);
   }, [auth.isAuthenticated, navigation]);
 
+  useEffect(() => {
+    function closeSettings(event: KeyboardEvent) {
+      if (event.key !== 'Escape' || event.defaultPrevented || event.isComposing) return;
+      const target = event.target;
+      if (!(target instanceof HTMLElement)) return;
+      if (target !== document.body && !target.closest('.kc-shell-account')) return;
+      if (target.closest('input, textarea, select, [contenteditable], [aria-expanded=true]'))
+        return;
+      router.push(backHref);
+    }
+    window.addEventListener('keydown', closeSettings);
+    return () => window.removeEventListener('keydown', closeSettings);
+  }, [backHref, router]);
+
   async function changePassword(input: ChangePasswordInput) {
     await auth.apiRequest('/auth/password/change', {
       body: JSON.stringify(input),
       method: 'POST',
     });
+  }
+
+  function requestSignOut(trigger: HTMLButtonElement) {
+    signOutTriggerRef.current = trigger;
+    setIsSignOutOpen(true);
   }
 
   async function revokeCurrentSession() {
@@ -313,53 +337,25 @@ export default function AccountSettingsPage() {
   const hiddenSessionCount = sessions.length - visibleSessions.length;
 
   return (
-    <main className="shell kc-shell kc-shell-account">
-      <WorkspaceHeader
-        activeSection="account"
+    <main className="single-workspace kc-shell-account">
+      <WorkspaceRail
+        panel="account"
         isRefreshing={areSessionsLoading || areDevicesLoading || isOidcLinkStatusLoading}
         username={auth.session.user.username}
-        onLogout={() => setIsSignOutOpen(true)}
+        accountHref={backHref}
+        onToggle={(panel) => router.push(workspaceHref('map', { ...workspace, panel }))}
+        onNew={(kind) => router.push(`/dashboard/map?kind=${kind}&new=1`)}
         onRefresh={loadSecurityData}
       />
       <div className="account-security-shell">
-        <Link className="account-security-back" href="/dashboard/map">
-          <ArrowLeftIcon aria-hidden /> {t('back')}
-        </Link>
-        <header className="account-security-header">
-          <div>
-            <h1>{t('title')}</h1>
-            <p className="muted no-margin">{t('description')}</p>
-          </div>
-        </header>
-
         <div className="account-settings-layout">
-          <nav className="account-settings-nav" aria-label={t('sections')}>
-            <a
-              href="#preferences"
-              aria-current={section === 'preferences' ? 'location' : undefined}
-            >
-              <GearIcon /> {t('preferences')}
-            </a>
-            <a
-              href="#ai-assistant"
-              aria-current={section === 'ai-assistant' ? 'location' : undefined}
-            >
-              <GearIcon /> {aiT('title')}
-            </a>
-            <a href="#security" aria-current={section === 'security' ? 'location' : undefined}>
-              <LockClosedIcon /> {t('security')}
-              {error == null ? null : (
-                <span
-                  className="account-settings-error"
-                  role="img"
-                  aria-label={t('securityError')}
-                  title={t('securityError')}
-                >
-                  !
-                </span>
-              )}
-            </a>
-          </nav>
+          <AccountSidebar
+            backHref={backHref}
+            section={section}
+            securityError={error != null}
+            username={auth.session.user.username}
+            onSignOut={requestSignOut}
+          />
           <div className="account-settings-content">
             <div id="preferences" hidden={section !== 'preferences'}>
               <AccountPreferences />
@@ -367,16 +363,28 @@ export default function AccountSettingsPage() {
             <section
               id="ai-assistant"
               hidden={section !== 'ai-assistant'}
-              aria-label={aiT('title')}
+              aria-labelledby="assistant-heading"
             >
-              <AiAssistantSettings
-                key={auth.session.session.id}
-                apiRequest={auth.apiRequest}
-                active={section === 'ai-assistant'}
-              />
+              <h2 className="account-section-title" id="assistant-heading">
+                {aiT('title')}
+              </h2>
+              <div className="panel account-security-panel">
+                <AiAssistantSettings
+                  key={auth.session.session.id}
+                  apiRequest={auth.apiRequest}
+                  active={section === 'ai-assistant'}
+                />
+              </div>
             </section>
             {/* Keep Security mounted: category changes must not reset password or QR state. */}
-            <section id="security" hidden={section !== 'security'} aria-label={t('security')}>
+            <section
+              id="security"
+              hidden={section !== 'security'}
+              aria-labelledby="security-heading"
+            >
+              <h2 className="account-section-title" id="security-heading">
+                {t('security')}
+              </h2>
               {error == null ? null : (
                 <div className="error account-security-feedback" role="alert">
                   {error.cause == null
@@ -403,7 +411,7 @@ export default function AccountSettingsPage() {
                 >
                   <div className="account-security-section-header">
                     <div>
-                      <h2 id="sign-in-heading">{t('signIn')}</h2>
+                      <h3 id="sign-in-heading">{t('signIn')}</h3>
                     </div>
                     {oidcLinkStatus?.linked ? (
                       <span className="chip remote-chip-online">{t('linked')}</span>
@@ -436,7 +444,7 @@ export default function AccountSettingsPage() {
                   )}
                   <div className="account-password-row">
                     <div>
-                      <h3>{t('password')}</h3>
+                      <h4>{t('password')}</h4>
                       <p className="muted no-margin">{t('passwordHelp')}</p>
                     </div>
                     <Button
@@ -483,7 +491,7 @@ export default function AccountSettingsPage() {
                 >
                   <div className="account-security-section-header">
                     <div>
-                      <h2 id="sessions-heading">{t('sessions')}</h2>
+                      <h3 id="sessions-heading">{t('sessions')}</h3>
                     </div>
                     <Button
                       className="secondary"
@@ -504,9 +512,9 @@ export default function AccountSettingsPage() {
                         key={session.id}
                         session={session}
                         disabled={areSessionsLoading || isSubmitting}
-                        onRevoke={() => {
+                        onRevoke={(trigger) => {
                           if (session.isCurrent) {
-                            setIsSignOutOpen(true);
+                            requestSignOut(trigger);
                           } else {
                             setPendingAction({
                               id: session.id,
@@ -541,7 +549,7 @@ export default function AccountSettingsPage() {
                 <section className="panel account-security-panel" aria-labelledby="devices-heading">
                   <div className="account-security-section-header">
                     <div>
-                      <h2 id="devices-heading">{t('devices')}</h2>
+                      <h3 id="devices-heading">{t('devices')}</h3>
                     </div>
                   </div>
                   <p className="muted">{t('deviceRevokeHelp')}</p>
@@ -618,6 +626,7 @@ export default function AccountSettingsPage() {
           confirmLabel={t('signOut')}
           description={t('signOutDescription')}
           open={isSignOutOpen}
+          restoreFocusElement={signOutTriggerRef.current}
           title={t('signOutTitle')}
           onConfirm={revokeCurrentSession}
           onOpenChange={setIsSignOutOpen}
@@ -678,7 +687,7 @@ function SessionRow({
   session,
 }: {
   disabled: boolean;
-  onRevoke: () => void;
+  onRevoke: (trigger: HTMLButtonElement) => void;
   session: AuthSessionSummary;
 }) {
   const t = useTranslations('Account');
@@ -706,7 +715,12 @@ function SessionRow({
               })}
         </p>
       </div>
-      <Button className="danger secondary" disabled={disabled} type="button" onClick={onRevoke}>
+      <Button
+        className="danger secondary"
+        disabled={disabled}
+        type="button"
+        onClick={(event) => onRevoke(event.currentTarget)}
+      >
         {session.isCurrent ? t('signOut') : t('revoke')}
       </Button>
     </article>

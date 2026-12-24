@@ -142,7 +142,6 @@
   },
   "WorkspaceHeader": {
     "routesAndPlacesWorkspace": "路線與地點工作區",
-    "accountControls": "帳號控制項",
     "account": "帳號",
     "appearance": "外觀",
     "darkMode": "深色模式",
@@ -150,9 +149,9 @@
     "off": "關閉",
     "accountSettings": "帳號設定",
     "logout": "登出",
+    "refresh": "重新整理",
     "refreshWorkspace": "重新整理工作區",
     "refreshStatus": "重新整理 · {status}",
-    "openAccountMenu": "開啟 {username} 的帳號選單",
     "darkModeStatus": "深色模式，{enabled, select, on {開啟} other {關閉}}"
   },
   "WorkspaceTabs": {
@@ -531,7 +530,9 @@
   },
   "Account": {
     "title": "帳號設定",
-    "description": "管理語言、外觀與帳號安全性。",
+    "preferencesHint": "語言與外觀",
+    "assistantHint": "供應商、模型與連線",
+    "securityHint": "登入方式、工作階段與裝置",
     "loading": "載入帳號設定中…",
     "back": "返回工作區",
     "sections": "帳號設定區段",

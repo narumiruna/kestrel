@@ -106,7 +106,6 @@
   },
   "WorkspaceHeader": {
     "routesAndPlacesWorkspace": "Rotalar ve yerler çalışma alanı",
-    "accountControls": "Hesap kontrolleri",
     "account": "Hesap",
     "appearance": "Görünüm",
     "darkMode": "Koyu mod",
@@ -114,9 +113,9 @@
     "off": "Kapalı",
     "accountSettings": "Hesap ayarları",
     "logout": "Çıkış yap",
+    "refresh": "Yenile",
     "refreshWorkspace": "Çalışma alanını yenile",
     "refreshStatus": "Yenile · {status}",
-    "openAccountMenu": "{username} için hesap menüsünü aç",
     "darkModeStatus": "Koyu mod, {enabled, select, on {açık} other {kapalı}}"
   },
   "WorkspaceTabs": {
@@ -495,7 +494,9 @@
   },
   "Account": {
     "title": "Hesap ayarları",
-    "description": "Dili, görünümü ve hesap güvenliğini yönet.",
+    "preferencesHint": "Dil ve görünüm",
+    "assistantHint": "Sağlayıcılar, modeller ve bağlantılar",
+    "securityHint": "Oturum açma, oturumlar ve cihazlar",
     "loading": "Hesap ayarları yükleniyor…",
     "back": "Çalışma alanına dön",
     "sections": "Hesap ayarları bölümleri",

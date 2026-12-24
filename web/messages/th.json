@@ -142,7 +142,6 @@
   },
   "WorkspaceHeader": {
     "routesAndPlacesWorkspace": "พื้นที่ทำงานเส้นทางและสถานที่",
-    "accountControls": "ส่วนควบคุมบัญชี",
     "account": "บัญชี",
     "appearance": "ลักษณะที่แสดง",
     "darkMode": "โหมดมืด",
@@ -150,9 +149,9 @@
     "off": "ปิด",
     "accountSettings": "การตั้งค่าบัญชี",
     "logout": "ออกจากระบบ",
+    "refresh": "รีเฟรช",
     "refreshWorkspace": "รีเฟรชพื้นที่ทำงาน",
     "refreshStatus": "รีเฟรช · {status}",
-    "openAccountMenu": "เปิดเมนูบัญชีของ {username}",
     "darkModeStatus": "โหมดมืด {enabled, select, on {เปิด} other {ปิด}}"
   },
   "WorkspaceTabs": {
@@ -531,7 +530,9 @@
   },
   "Account": {
     "title": "การตั้งค่าบัญชี",
-    "description": "จัดการภาษา รูปลักษณ์ และความปลอดภัยของบัญชี",
+    "preferencesHint": "ภาษาและรูปลักษณ์",
+    "assistantHint": "ผู้ให้บริการ โมเดล และการเชื่อมต่อ",
+    "securityHint": "การลงชื่อเข้าใช้ เซสชัน และอุปกรณ์",
     "loading": "กำลังโหลดการตั้งค่าบัญชี…",
     "back": "กลับไปยังพื้นที่ทำงาน",
     "sections": "ส่วนต่าง ๆ ของการตั้งค่าบัญชี",

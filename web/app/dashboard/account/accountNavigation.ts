@@ -1,3 +1,5 @@
+import { readWorkspaceRequest } from '../../../components/cartographer/workspace.ts';
+
 export type AccountSection = 'preferences' | 'security' | 'ai-assistant';
 
 const SECURITY_TARGETS = new Set([
@@ -21,6 +23,7 @@ export function resolveAccountNavigation(location: URL) {
       ? 'ai-assistant'
       : 'preferences';
   return {
+    workspace: readWorkspaceRequest(url.search),
     section,
     linked,
     target: SECURITY_TARGETS.has(target) ? target : section,

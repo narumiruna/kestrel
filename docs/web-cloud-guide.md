@@ -8,9 +8,19 @@ The map stays open while you work. Select **Library** or **Editor** on the left.
 
 Outside a text field or dialog, press `/` to search, `N` to create an item of the current type, or `?` for shortcuts. Press `G` then `L`, `P`, or `R` to show all items, Places, or Routes. `G` then `M` hides the panel.
 
+## Account settings
+
+Select **Account** at the bottom left to open settings directly. If a draft is unsaved, choose **Keep editing** to stay on the map or **Discard changes** to continue. The workspace rail stays on the left. The settings sidebar replaces the Library or Editor panel.
+
+- **Preferences** changes the language and shows previews of the light and dark themes.
+- **AI assistant** manages the provider, model and connections.
+- **Security** manages sign-in methods, sessions and Android devices.
+
+Select **×** or **Account** again to return to the previous map panel. Select **Library** or **Editor** to open that panel instead. To end the current session, select **Sign out** beside your username at the bottom of the settings sidebar, then confirm.
+
 ## Sign in to Android with a QR code
 
-When the server enables Android QR login, open **Account → Sign in with a QR code** and choose **Create Android login code**. The code lasts five minutes and requires a Web session created within the previous ten minutes; sign in again through the normal login page when prompted.
+When the server enables Android QR login, open **Account → Security → Sign in with a QR code** and choose **Create Android login code**. The code lasts five minutes and requires a Web session created within the previous ten minutes; sign in again through the normal login page when prompted.
 
 Scan the code from the signed-out Android app. Before approving, compare the username, server, Android device label, and six-digit matching code on both screens. Only the same active Web session that created the attempt can approve or cancel it. The completed Android session appears under **Active sessions** and can be revoked independently. QR login starts cloud sync but does not enable Web remote control.
 

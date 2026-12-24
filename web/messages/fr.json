@@ -106,7 +106,6 @@
   },
   "WorkspaceHeader": {
     "routesAndPlacesWorkspace": "Espace de travail des itinéraires et des lieux",
-    "accountControls": "Commandes du compte",
     "account": "Compte",
     "appearance": "Apparence",
     "darkMode": "Mode sombre",
@@ -114,9 +113,9 @@
     "off": "Désactivé",
     "accountSettings": "Paramètres du compte",
     "logout": "Déconnexion",
+    "refresh": "Actualiser",
     "refreshWorkspace": "Actualiser l’espace de travail",
     "refreshStatus": "Actualiser · {status}",
-    "openAccountMenu": "Ouvrir le menu du compte de {username}",
     "darkModeStatus": "Mode sombre, {enabled, select, on {activé} other {désactivé}}"
   },
   "WorkspaceTabs": {
@@ -495,7 +494,9 @@
   },
   "Account": {
     "title": "Paramètres du compte",
-    "description": "Gérez la langue, l’apparence et la sécurité du compte.",
+    "preferencesHint": "Langue et apparence",
+    "assistantHint": "Fournisseurs, modèles et connexions",
+    "securityHint": "Connexion, sessions et appareils",
     "loading": "Chargement des paramètres du compte…",
     "back": "Retour à l’espace de travail",
     "sections": "Sections des paramètres du compte",

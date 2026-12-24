@@ -23,6 +23,8 @@ export function useWorkspacePanels() {
     setFocus(isNew ? 'name' : null);
   }, []);
 
+  const focusMap = useCallback(() => setState((current) => ({ ...current, open: false })), []);
+
   function toggle(tool: PanelTool) {
     const next = togglePanel(state, tool);
     setState(next);
@@ -60,6 +62,6 @@ export function useWorkspacePanels() {
     openLibrary,
     openEditor,
     toggleMapFocus: () => toggle(state.tool),
-    focusMap: () => setState((current) => ({ ...current, open: false })),
+    focusMap,
   };
 }
