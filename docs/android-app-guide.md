@@ -104,7 +104,7 @@ Sign in with username, password, and then an authenticator or recovery code. Whe
 
 When the server enables **Sign in from Kestrel Web**, a signed-out Android app can also use a five-minute QR code:
 
-1. On Kestrel Web, open **Account → Sign in with a QR code** and explicitly create a code. If Web asks for recent authentication, sign in again normally first.
+1. On Kestrel Web, open **Account → Security → Sign in with a QR code** and explicitly create a code. If Web asks for recent authentication, sign in again normally first.
 2. In Android **Settings → Cloud sync**, choose **Scan Web login QR code**. Google Code Scanner may download its scanner module. Kestrel itself does not request camera permission.
 3. Compare the server, username, Android device label, and matching code on both screens. Cancel if any value differs.
 4. Confirm on Android, then approve from the same Web session that created the code. Android waits for approval, stores its new independent session encrypted, and starts sync.

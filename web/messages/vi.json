@@ -145,7 +145,6 @@
   },
   "WorkspaceHeader": {
     "routesAndPlacesWorkspace": "Không gian làm việc tuyến đường và địa điểm",
-    "accountControls": "Điều khiển tài khoản",
     "account": "Tài khoản",
     "appearance": "Giao diện",
     "darkMode": "Chế độ tối",
@@ -153,9 +152,9 @@
     "off": "Tắt",
     "accountSettings": "Cài đặt tài khoản",
     "logout": "Đăng xuất",
+    "refresh": "Làm mới",
     "refreshWorkspace": "Làm mới không gian làm việc",
     "refreshStatus": "Làm mới · {status}",
-    "openAccountMenu": "Mở trình đơn tài khoản cho {username}",
     "darkModeStatus": "Chế độ tối, {enabled, select, on {bật} other {tắt}}"
   },
   "WorkspaceTabs": {
@@ -534,7 +533,9 @@
   },
   "Account": {
     "title": "Cài đặt tài khoản",
-    "description": "Quản lý ngôn ngữ, giao diện và bảo mật tài khoản.",
+    "preferencesHint": "Ngôn ngữ và giao diện",
+    "assistantHint": "Nhà cung cấp, mô hình và kết nối",
+    "securityHint": "Đăng nhập, phiên và thiết bị",
     "loading": "Đang tải cài đặt tài khoản…",
     "back": "Quay lại không gian làm việc",
     "sections": "Các phần cài đặt tài khoản",

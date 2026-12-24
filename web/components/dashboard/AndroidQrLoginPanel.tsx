@@ -164,7 +164,7 @@ export function AndroidQrLoginPanel({ apiRequest, enabled, username }: AndroidQr
       <div className="account-security-section-header">
         <div>
           <p className="eyebrow">{t('eyebrow')}</p>
-          <h2 id="android-login-heading">{t('title')}</h2>
+          <h3 id="android-login-heading">{t('title')}</h3>
         </div>
         {status == null ? null : <span className="chip">{t(`status.${status}`)}</span>}
       </div>

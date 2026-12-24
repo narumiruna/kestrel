@@ -103,7 +103,6 @@
   },
   "WorkspaceHeader": {
     "routesAndPlacesWorkspace": "Ruang kerja laluan dan tempat",
-    "accountControls": "Kawalan akaun",
     "account": "Akaun",
     "appearance": "Rupa",
     "darkMode": "Mod gelap",
@@ -111,9 +110,9 @@
     "off": "Mati",
     "accountSettings": "Tetapan akaun",
     "logout": "Log keluar",
+    "refresh": "Muat semula",
     "refreshWorkspace": "Muat semula ruang kerja",
     "refreshStatus": "Muat semula · {status}",
-    "openAccountMenu": "Buka menu akaun untuk {username}",
     "darkModeStatus": "Mod gelap, {enabled, select, on {hidup} other {mati}}"
   },
   "WorkspaceTabs": {
@@ -492,7 +491,9 @@
   },
   "Account": {
     "title": "Tetapan akaun",
-    "description": "Urus bahasa, penampilan dan keselamatan akaun.",
+    "preferencesHint": "Bahasa dan penampilan",
+    "assistantHint": "Penyedia, model dan sambungan",
+    "securityHint": "Log masuk, sesi dan peranti",
     "loading": "Memuatkan tetapan akaun…",
     "back": "Kembali ke ruang kerja",
     "sections": "Bahagian tetapan akaun",

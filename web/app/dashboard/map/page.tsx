@@ -9,7 +9,12 @@ import { KeyboardCheatsheet } from '@/components/cartographer/KeyboardCheatsheet
 import { Stage } from '@/components/cartographer/Stage';
 import { useKeyboardShortcuts } from '@/components/cartographer/useKeyboardShortcuts';
 import { useWorkspacePanels } from '@/components/cartographer/useWorkspacePanels';
-import { type MapKind, readWorkspaceRequest } from '@/components/cartographer/workspace';
+import { WorkspaceRail } from '@/components/cartographer/WorkspaceRail';
+import {
+  type MapKind,
+  readWorkspaceRequest,
+  workspaceHref,
+} from '@/components/cartographer/workspace';
 import { useDraftHistoryGuard } from '@/components/DraftHistoryProvider';
 import LibraryCatalog from '@/components/dashboard/LibraryCatalog';
 import PlaceEditor from '@/components/dashboard/PlaceEditor';
@@ -35,7 +40,6 @@ import {
   type RouteMapCapability,
 } from '@/components/routeMapCapability';
 import { ConfirmDialog } from '@/components/ui/radix-ui';
-import { WorkspaceServices } from '@/components/WorkspaceHeader';
 import { formatRelativeUpdated } from '@/i18n/format';
 import type { Place, PlaceInput, Route, RouteInput, RouteWaypoint } from '@/lib/api';
 import type { AssistantProposal, AssistantSnapshot } from '@/lib/route-assistant';
@@ -75,12 +79,12 @@ export default function DashboardMapPage() {
     isLoading,
     lastLoadedAt,
     places,
+    placesError,
     refresh,
     routes,
+    routesError,
     removeItem,
     upsertPlace,
-    selectedPlaceId,
-    selectedRouteId,
     setSelectedPlaceId,
     setSelectedRouteId,
     upsertRoute,
@@ -88,13 +92,23 @@ export default function DashboardMapPage() {
   const router = useRouter();
 
   const pendingDraftRestoreFocusRef = useRef<HTMLElement | null>(null);
-  const hasAppliedInitialRequestRef = useRef(false);
+  const [pendingRequest, setPendingRequest] = useState<ReturnType<
+    typeof readWorkspaceRequest
+  > | null>(null);
+  // Do not expose the loader's first item while a specific selection is pending.
+  const selectedPlaceId =
+    pendingRequest?.kind === 'places'
+      ? (pendingRequest.selected ?? libraryData.selectedPlaceId)
+      : libraryData.selectedPlaceId;
+  const selectedRouteId =
+    pendingRequest?.kind === 'routes'
+      ? (pendingRequest.selected ?? libraryData.selectedRouteId)
+      : libraryData.selectedRouteId;
   const initialCreationKindRef = useRef<MapKind | null>(null);
   const routeDraftRouteIdRef = useRef<string | null>(null);
   const placeDraftPlaceIdRef = useRef<string | null>(null);
   const routeSaveInFlightRef = useRef(false);
   const [isRouteSaving, setIsRouteSaving] = useState(false);
-  const [historyNavigationVersion, setHistoryNavigationVersion] = useState(0);
   const [activeKind, setActiveKind] = useState<MapKind>('routes');
 
   const [viewportControls, setViewportControls] = useState<ViewportControls | null>(null);
@@ -192,65 +206,77 @@ export default function DashboardMapPage() {
   useDraftHistoryGuard(hasDirtyDraft || isSaving, (proceed) => requestDraftAction(proceed));
 
   useEffect(() => {
-    if (isLoading || hasAppliedInitialRequestRef.current) {
-      return;
+    function readRequest() {
+      const request = readWorkspaceRequest(window.location.search);
+      setPendingRequest(request);
+      setActiveKind(request.kind);
+      if (request.library) panels.setFilter(request.library);
     }
+    function syncHistorySelection() {
+      if (window.location.pathname !== '/dashboard/map') return;
+      resetDraftState();
+      readRequest();
+    }
+    readRequest();
+    window.addEventListener('popstate', syncHistorySelection);
+    return () => window.removeEventListener('popstate', syncHistorySelection);
+  }, [resetDraftState, panels.setFilter]);
 
+  useEffect(() => {
+    if (isLoading || !pendingRequest) return;
     const {
       kind: requestedKind,
       selected: requestedId,
       create: isNew,
-      library,
-    } = readWorkspaceRequest(window.location.search);
-    if (library) panels.setFilter(library);
-    if (isNew) openEditor(true);
-    else if (historyNavigationVersion > 0 && requestedId == null) openLibrary();
+      panel: requestedPanel,
+      closedTool,
+    } = pendingRequest;
+    const isPlace = requestedKind === 'places';
+    if (requestedId && (isPlace ? placesError : routesError)) return;
 
-    hasAppliedInitialRequestRef.current = true;
-    setActiveKind(requestedKind);
-
-    if (requestedKind === 'places') {
-      if (isNew) {
-        initialCreationKindRef.current = 'places';
-        setSelectedPlaceId(null);
-        setDraftPlaceCoords(DEFAULT_MAP_CENTER);
-        setIsNewPlace(true);
-        setPlaceDraftNonce((current) => current + 1);
-      } else if (places.some((place) => place.id === requestedId)) {
-        setSelectedPlaceId(requestedId);
+    setPendingRequest(null);
+    if (requestedId) {
+      const found = (isPlace ? places : routes).some((item) => item.id === requestedId);
+      const select = isPlace ? setSelectedPlaceId : setSelectedRouteId;
+      select(found ? requestedId : null);
+      if (!found) {
+        openLibrary();
+        return;
       }
-    } else if (isNew) {
-      initialCreationKindRef.current = 'routes';
+    }
+    if (isNew) openEditor(true);
+    else if (requestedPanel === 'editor') openEditor();
+    else if (requestedPanel === 'closed') panels.focusMap(closedTool ?? 'library');
+    else if (panel !== 'library') openLibrary();
+
+    if (!isNew) return;
+    initialCreationKindRef.current = requestedKind;
+    if (isPlace) {
+      setSelectedPlaceId(null);
+      setDraftPlaceCoords(DEFAULT_MAP_CENTER);
+      setIsNewPlace(true);
+      setPlaceDraftNonce((current) => current + 1);
+    } else {
       setSelectedRouteId(null);
       routeDraftRouteIdRef.current = null;
       setRouteDraftState(createRouteDraftState(null));
       setIsNewRoute(true);
       dispatchWorkflow({ type: 'mode', mode: 'edit' });
-    } else if (routes.some((route) => route.id === requestedId)) {
-      setSelectedRouteId(requestedId);
     }
   }, [
-    historyNavigationVersion,
+    pendingRequest,
+    panel,
     isLoading,
     places,
+    placesError,
     routes,
+    routesError,
     setSelectedPlaceId,
     setSelectedRouteId,
     openEditor,
     openLibrary,
-    panels.setFilter,
+    panels.focusMap,
   ]);
-
-  useEffect(() => {
-    const syncHistorySelection = () => {
-      if (window.location.pathname !== '/dashboard/map') return;
-      resetDraftState();
-      hasAppliedInitialRequestRef.current = false;
-      setHistoryNavigationVersion((version) => version + 1);
-    };
-    window.addEventListener('popstate', syncHistorySelection);
-    return () => window.removeEventListener('popstate', syncHistorySelection);
-  }, [resetDraftState]);
 
   useEffect(() => {
     if (isNewRoute || initialCreationKindRef.current === 'routes') {
@@ -389,11 +415,7 @@ export default function DashboardMapPage() {
   function requestDraftAction(action: () => void) {
     if (hasDirtyDraft || routeSaveInFlightRef.current || isPlaceSaving) {
       const active = document.activeElement;
-      if (active?.closest('.kc-account-popover')) {
-        pendingDraftRestoreFocusRef.current = document.querySelector(
-          '.workspace-rail .kc-user-button',
-        );
-      } else if (active?.closest('[role=menu]')) {
+      if (active?.closest('[role=menu]')) {
         pendingDraftRestoreFocusRef.current = document.querySelector('.rail-new');
       } else {
         pendingDraftRestoreFocusRef.current =
@@ -419,6 +441,7 @@ export default function DashboardMapPage() {
       return;
     }
     requestDraftAction(() => {
+      setPendingRequest(null);
       resetDraftState();
       setActiveKind(kind);
       if (kind === 'routes') setSelectedRouteId(id);
@@ -429,6 +452,7 @@ export default function DashboardMapPage() {
 
   function createItem(kind: MapKind) {
     requestDraftAction(() => {
+      setPendingRequest(null);
       resetDraftState();
       setActiveKind(kind);
       if (kind === 'routes') {
@@ -529,15 +553,21 @@ export default function DashboardMapPage() {
         ? t('newRoute')
         : (selectedRoute?.name ?? t('chooseRoute'));
 
+  const accountHref = workspaceHref('account', {
+    kind: activeKind,
+    selected: selectedId,
+    library: panels.filter,
+    panel,
+    closedTool: panels.tool,
+  });
+
   return (
     <Stage
       panel={panel}
       mode={activeKind}
-      onToggle={panels.toggle}
       onLibraryFocus={(target) => {
         panels.lastControl.current = target;
       }}
-      onNew={createItem}
       onWorkbar={setWorkbar}
       map={
         <>
@@ -557,18 +587,17 @@ export default function DashboardMapPage() {
           />
         </>
       }
-      services={
-        <WorkspaceServices
-          activeSection="map"
+      rail={
+        <WorkspaceRail
+          panel={panel}
+          onToggle={panels.toggle}
+          onNew={createItem}
           isRefreshing={isLoading}
           statusError={error}
           statusLabel={lastUpdatedLabel == null ? null : t('updated', { time: lastUpdatedLabel })}
           username={auth.session.user.username}
-          onBeforeWorkspaceChange={(href) => {
-            navigateIfDraftSafe(href);
-            return false;
-          }}
-          onLogout={() => requestDraftAction(() => void auth.logout())}
+          accountHref={accountHref}
+          onNavigateAccount={navigateIfDraftSafe}
           onRefresh={refreshMapData}
         />
       }
@@ -623,9 +652,7 @@ export default function DashboardMapPage() {
                     captureMap={captureMap ?? (() => Promise.reject(new Error('Map unavailable')))}
                     isSaving={isRouteSaving || routeMapCapability !== 'ready'}
                     onCandidateChange={setAssistantCandidate}
-                    onNavigateSettings={() =>
-                      navigateIfDraftSafe('/dashboard/account#ai-assistant')
-                    }
+                    onNavigateSettings={() => navigateIfDraftSafe(`${accountHref}#ai-assistant`)}
                     onApplied={() => {
                       setSelectedWaypointId(null);
                       setFocusTarget(null);

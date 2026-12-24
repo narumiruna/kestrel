@@ -20,9 +20,11 @@ import type { AuthenticatedApiRequest } from '@/lib/api';
 export function AiAssistantSettings({
   apiRequest,
   active,
+  onDeparture,
 }: {
   apiRequest: AuthenticatedApiRequest;
   active: boolean;
+  onDeparture: (id: string) => void;
 }) {
   const t = useTranslations('AiAssistant');
   const id = useId();
@@ -332,7 +334,6 @@ export function AiAssistantSettings({
 
   return (
     <Flex direction="column" gap="4" aria-label={t('title')}>
-      <Heading size="4">{t('title')}</Heading>
       <Text>{t('accountHelp')}</Text>
       <Text>{t('serverAccessWarning')}</Text>
       <Text>{t('billingWarning')}</Text>
@@ -642,7 +643,10 @@ export function AiAssistantSettings({
       {departure && (
         <Button
           disabled={working || Date.parse(departure.expiresAt) <= Date.now()}
-          onClick={() => window.location.assign(departure.authorizationUrl)}
+          onClick={() => {
+            onDeparture(departure.id);
+            window.location.assign(departure.authorizationUrl);
+          }}
         >
           {t('leaveForAuthorization')}
         </Button>
@@ -753,7 +757,9 @@ export function AiAssistantSettings({
           {t('cancelAuthorization')}
         </Button>
       )}
-      <Heading size="3">{t('connections')}</Heading>
+      <Heading as="h3" size="3">
+        {t('connections')}
+      </Heading>
       {settings?.connections.length === 0 && <Text>{t('noConnections')}</Text>}
       {settings?.connections.map((connection) => (
         <Flex

@@ -6,6 +6,7 @@ import { useTranslations } from 'next-intl';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { useAuth } from '@/components/AuthProvider';
 import { BrandMark } from '@/components/BrandMark';
+import { readWorkspaceRequest, type WorkspaceLocation } from '@/components/cartographer/workspace';
 import {
   clearOidcLinkState,
   type PendingOidcLinkExchange,
@@ -17,6 +18,7 @@ import {
 import { Button } from '@/components/ui/radix-ui';
 import { errorMessage } from '@/i18n/errors';
 import { ApiError } from '@/lib/api';
+import { oidcAccountHref } from '../accountNavigation';
 
 type CallbackError = {
   key: 'sessionExpired' | 'cancelled' | 'failed' | 'saveFailed' | 'incomplete' | 'exchangeFailed';
@@ -33,8 +35,12 @@ export default function OidcLinkCallbackPage() {
   const [isCompleting, setIsCompleting] = useState(true);
   const [pendingExchange, setPendingExchange] = useState<PendingOidcLinkExchange | null>(null);
 
+  const [returnWorkspace, setReturnWorkspace] = useState<WorkspaceLocation>(() =>
+    readWorkspaceRequest(''),
+  );
+
   const completeExchange = useCallback(
-    async (pending: PendingOidcLinkExchange) => {
+    async (pending: PendingOidcLinkExchange, workspace: WorkspaceLocation) => {
       setError(null);
       setIsCompleting(true);
       try {
@@ -47,7 +53,7 @@ export default function OidcLinkCallbackPage() {
         });
         clearOidcLinkState();
         setPendingExchange(null);
-        router.replace('/dashboard/account?oidc=linked');
+        router.replace(oidcAccountHref(workspace, true));
       } catch (nextError) {
         if (isDefinitiveExchangeError(nextError)) {
           clearOidcLinkState();
@@ -75,8 +81,12 @@ export default function OidcLinkCallbackPage() {
         return;
       }
 
-      const clientNonce = readOidcLinkAttempt();
+      const attempt = readOidcLinkAttempt();
+      const clientNonce = attempt?.clientNonce ?? null;
       const callback = await parseOidcLinkCallback(window.location.hash, clientNonce);
+      if (attempt && (callback.type === 'error' || callback.type === 'success')) {
+        setReturnWorkspace(attempt.workspace);
+      }
       if (callback.type === 'error') {
         window.history.replaceState(null, '', window.location.pathname);
         clearOidcLinkState();
@@ -84,8 +94,11 @@ export default function OidcLinkCallbackPage() {
         setIsCompleting(false);
         return;
       }
-      if (callback.type === 'success' && clientNonce != null) {
-        const pending = { clientNonce, exchangeTicket: callback.exchangeTicket };
+      if (callback.type === 'success' && attempt) {
+        const pending = {
+          clientNonce: attempt.clientNonce,
+          exchangeTicket: callback.exchangeTicket,
+        };
         if (!saveOidcLinkExchange(pending)) {
           setError({ key: 'saveFailed' });
           setIsCompleting(false);
@@ -93,14 +106,15 @@ export default function OidcLinkCallbackPage() {
         }
         window.history.replaceState(null, '', window.location.pathname);
         setPendingExchange(pending);
-        await completeExchange(pending);
+        await completeExchange(pending, attempt.workspace);
         return;
       }
       if (callback.type === 'none') {
         const pending = readOidcLinkExchange();
-        if (pending != null && pending.clientNonce === clientNonce) {
+        if (attempt && pending?.clientNonce === attempt.clientNonce) {
+          setReturnWorkspace(attempt.workspace);
           setPendingExchange(pending);
-          await completeExchange(pending);
+          await completeExchange(pending, attempt.workspace);
           return;
         }
       }
@@ -132,13 +146,13 @@ export default function OidcLinkCallbackPage() {
             {pendingExchange != null ? (
               <Button
                 disabled={isCompleting}
-                onClick={() => void completeExchange(pendingExchange)}
+                onClick={() => void completeExchange(pendingExchange, returnWorkspace)}
               >
                 {t('retry')}
               </Button>
             ) : null}
             <Button asChild className="secondary">
-              <Link href="/dashboard/account" onClick={clearOidcLinkState}>
+              <Link href={oidcAccountHref(returnWorkspace, false)} onClick={clearOidcLinkState}>
                 {t('back')}
               </Link>
             </Button>

@@ -481,27 +481,25 @@ try {
       `document.querySelector(${JSON.stringify(placeInput)})?.value==='Unsaved place'`,
     ),
   );
-  // Guard Sign out; cancellation must preserve session and focus.
-  await p.click('document.querySelector(".kc-user-button")');
-  await p.wait(
-    'document.querySelector(".account-menu-logout")',
-    "account menu",
-  );
-  await p.click('document.querySelector(".account-menu-logout")');
+  // The rail link now guards draft exit before sign-out is even available.
+  const account = 'document.querySelector(".rail-account")';
+  const signOut = 'document.querySelector(".account-identity button")';
+  await p.click(account);
   await p.wait(
     'document.querySelector("[role=alertdialog]")',
-    "Sign out confirmation",
+    "Account draft confirmation",
   );
   await p.click(dialogButton("Keep editing"));
   await p.wait(
     '!document.querySelector("[role=alertdialog]")',
-    "Sign out cancel",
+    "Account exit cancelled",
   );
   await delay(300);
   check(
-    "Sign out cancel retains session and stable menu focus",
+    "cancelled Account exit keeps the draft, session and rail focus",
     await p.evaluate(
-      '!!localStorage.getItem("kestrel.web.session")&&document.activeElement?.classList.contains("kc-user-button")',
+      `!!localStorage.getItem("kestrel.web.session") && document.activeElement === ${account} &&
+       document.querySelector(${JSON.stringify(placeInput)})?.value === 'Unsaved place'`,
     ),
   );
   // Existing Place Save must clear dirty state only for saved fields.
@@ -599,14 +597,32 @@ try {
     "valid public login still forwards",
     valid.status === 200 && (await metrics()).loginCalls === loginBefore + 1,
   );
-  // Exercise the real AuthProvider through Account's password form.
-  await p.click('document.querySelector(".kc-user-button")');
-  await p.wait('document.querySelector(".account-menu-link")', "account link");
-  await p.click('document.querySelector(".account-menu-link")');
+  const railPosition = `JSON.stringify([${account}.getBoundingClientRect().x, ${account}.getBoundingClientRect().bottom])`;
+  const mapRail = await p.evaluate(railPosition);
+  await p.click(account);
   await p.wait(
-    `document.querySelector('a[href="#security"]')`,
-    "account navigation",
+    'document.querySelector("#preferences:not([hidden]) .account-appearance-options")',
+    "direct Account entry",
   );
+  check(
+    "Account uses the map rail and sidebar without a popup or top bar",
+    (await p.evaluate(railPosition)) === mapRail &&
+      (await p.evaluate(
+        `${account}.getAttribute('aria-current') === 'page' &&
+         !document.querySelector('.kc-account-popover, .workspace-topbar') &&
+         document.querySelector('.account-sidebar').getBoundingClientRect().right === 386 &&
+         document.querySelectorAll('.account-theme-preview').length === 2 &&
+         document.querySelector('.account-identity strong').textContent === 'fixtureuser'`,
+      )),
+  );
+  const preferences = await p.call("Page.captureScreenshot", { format: "png" });
+  await writeFile(join(output, "account.png"), Buffer.from(preferences.data, "base64"));
+  await p.click(`document.querySelector('a[href="#ai-assistant"]')`);
+  await p.wait(
+    'document.querySelector("#ai-assistant:not([hidden])")',
+    "AI assistant section",
+  );
+  // Exercise the real AuthProvider through Account's password form.
   await p.click(`document.querySelector('a[href="#security"]')`);
   await p.wait(
     'document.querySelector("#security:not([hidden])")',
@@ -633,23 +649,42 @@ try {
     'document.querySelector("#route-name")',
     "Map return after native hash",
   );
-  await p.field("#route-name", "Sign out draft");
-  await p.click('document.querySelector(".kc-user-button")');
-  await p.wait(
-    'document.querySelector(".account-menu-logout")',
-    "Sign out menu",
+  check(
+    "closing Account restores Editor without restarting a new draft",
+    await p.evaluate(
+      `!document.querySelector("#workspace-editor").hidden && !new URLSearchParams(location.search).has("new")`,
+    ),
   );
-  await p.click('document.querySelector(".account-menu-logout")');
+  await p.field("#route-name", "Account exit draft");
+  await p.click(account);
   await p.wait(
     'document.querySelector("[role=alertdialog]")',
-    "Sign out discard confirmation",
+    "Account discard confirmation",
   );
   await p.click(dialogButton("Discard changes"));
+  await p.wait(signOut, "Account sidebar sign out");
+  await p.click(signOut);
+  await p.wait(dialogButton("Sign out"), "Sign out confirmation");
+  await p.click(dialogButton("Cancel"));
+  await p.wait(
+    '!document.querySelector("[role=alertdialog]")',
+    "Sign out cancelled",
+  );
+  await p.wait(`document.activeElement === ${signOut}`, "restore Sign out focus");
+  check(
+    "cancelled sign out stays in Account",
+    await p.evaluate(
+      'location.pathname === "/dashboard/account" && !!localStorage.getItem("kestrel.web.session")',
+    ),
+  );
+  await p.click(signOut);
+  await p.wait(dialogButton("Sign out"), "confirm Sign out");
+  await p.click(dialogButton("Sign out"));
   await p.wait(
     'location.pathname === "/login" && !localStorage.getItem("kestrel.web.session")',
     "confirmed Sign out",
   );
-  check("confirmed Sign out clears the session and leaves Map", true);
+  check("confirmed Sign out clears the session and leaves Account", true);
   console.log("RUNTIME ERRORS", JSON.stringify(sessions.map((s) => s.errors)));
   check(
     "no application runtime exceptions",

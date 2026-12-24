@@ -142,7 +142,6 @@
   },
   "WorkspaceHeader": {
     "routesAndPlacesWorkspace": "मार्ग और स्थान कार्यक्षेत्र",
-    "accountControls": "खाते के नियंत्रण",
     "account": "खाता",
     "appearance": "दिखावट",
     "darkMode": "डार्क मोड",
@@ -150,9 +149,9 @@
     "off": "बंद",
     "accountSettings": "खाते की सेटिंग",
     "logout": "साइन आउट करें",
+    "refresh": "रीफ़्रेश करें",
     "refreshWorkspace": "कार्यक्षेत्र रीफ़्रेश करें",
     "refreshStatus": "रीफ़्रेश करें · {status}",
-    "openAccountMenu": "{username} के लिए खाता मेन्यू खोलें",
     "darkModeStatus": "डार्क मोड, {enabled, select, on {चालू} other {बंद}}"
   },
   "WorkspaceTabs": {
@@ -531,7 +530,9 @@
   },
   "Account": {
     "title": "खाते की सेटिंग",
-    "description": "भाषा, रूप और खाते की सुरक्षा प्रबंधित करें।",
+    "preferencesHint": "भाषा और रूप-रंग",
+    "assistantHint": "प्रदाता, मॉडल और कनेक्शन",
+    "securityHint": "साइन इन, सेशन और डिवाइस",
     "loading": "खाते की सेटिंग लोड हो रही है…",
     "back": "कार्यक्षेत्र पर वापस जाएँ",
     "sections": "खाते की सेटिंग के अनुभाग",

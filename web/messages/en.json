@@ -103,7 +103,6 @@
   },
   "WorkspaceHeader": {
     "routesAndPlacesWorkspace": "Routes and places workspace",
-    "accountControls": "Account controls",
     "account": "Account",
     "appearance": "Appearance ",
     "darkMode": "Dark mode",
@@ -111,9 +110,9 @@
     "off": "Off",
     "accountSettings": "Account settings",
     "logout": "Logout",
+    "refresh": "Refresh",
     "refreshWorkspace": "Refresh workspace",
     "refreshStatus": "Refresh · {status}",
-    "openAccountMenu": "Open account menu for {username}",
     "darkModeStatus": "Dark mode, {enabled, select, on {on} other {off}}"
   },
   "WorkspaceTabs": {
@@ -492,7 +491,9 @@
   },
   "Account": {
     "title": "Account settings",
-    "description": "Manage language, appearance, and account security.",
+    "preferencesHint": "Language and appearance",
+    "assistantHint": "Providers, models, and connections",
+    "securityHint": "Sign-in, sessions, and devices",
     "loading": "Loading account settings…",
     "back": "Back to workspace",
     "sections": "Account settings sections",

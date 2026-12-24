@@ -50,6 +50,8 @@ let refreshes = 0,
   routeWrites = 0,
   deleteCalls = 0,
   failPlaces = false,
+  failRoutes = false,
+  extraRoute = false,
   failDelete = false,
   failRoute = false,
   holdRouteSave = false,
@@ -88,6 +90,8 @@ const server = createServer(async (req, res) => {
   if (path === "/__fixture" && req.method === "POST") {
     if (body.holdRoutes) holdRoutes = true;
     if (body.failPlaces) failPlaces = true;
+    if (body.failRoutes) failRoutes = true;
+    if (typeof body.extraRoute === "boolean") extraRoute = body.extraRoute;
     if (body.failDelete) failDelete = true;
     if (body.failRoute) failRoute = true;
     if (body.holdRouteSave) holdRouteSave = true;
@@ -172,6 +176,16 @@ const server = createServer(async (req, res) => {
     );
   }
   if (path === "/routes" && req.method === "GET") {
+    if (failRoutes) {
+      failRoutes = false;
+      return reply(503, { message: "Try again" });
+    }
+    if (extraRoute) {
+      return reply(200, [
+        route,
+        { ...route, id: "66666666-6666-4666-8666-666666666666", name: "Return route" },
+      ]);
+    }
     if (holdRoutes) {
       holdRoutes = false;
       held.push(() => reply(200, [route]));

@@ -106,7 +106,6 @@
   },
   "WorkspaceHeader": {
     "routesAndPlacesWorkspace": "Obszar roboczy tras i miejsc",
-    "accountControls": "Zarządzanie kontem",
     "account": "Konto",
     "appearance": "Wygląd",
     "darkMode": "Tryb ciemny",
@@ -114,9 +113,9 @@
     "off": "Wyłączony",
     "accountSettings": "Ustawienia konta",
     "logout": "Wyloguj się",
+    "refresh": "Odśwież",
     "refreshWorkspace": "Odśwież obszar roboczy",
     "refreshStatus": "Odśwież · {status}",
-    "openAccountMenu": "Otwórz menu konta dla {username}",
     "darkModeStatus": "Tryb ciemny, {enabled, select, on {włączony} other {wyłączony}}"
   },
   "WorkspaceTabs": {
@@ -495,7 +494,9 @@
   },
   "Account": {
     "title": "Ustawienia konta",
-    "description": "Zarządzaj językiem, wyglądem i bezpieczeństwem konta.",
+    "preferencesHint": "Język i wygląd",
+    "assistantHint": "Dostawcy, modele i połączenia",
+    "securityHint": "Logowanie, sesje i urządzenia",
     "loading": "Wczytywanie ustawień konta…",
     "back": "Powrót do obszaru roboczego",
     "sections": "Sekcje ustawień konta",

@@ -44,7 +44,7 @@ function media(query: string) {
   return account.slice(open + 1, end - 1);
 }
 
-test('Account selectors have one stylesheet owner; shared header and controls stay separate', () => {
+test('Account selectors have one stylesheet owner; shared rail and controls stay separate', () => {
   const dedicated =
     /\.(?:account-[\w-]+|kc-account-popover|kc-shell-account|android-qr-login[\w-]*|password-field|password-visibility|change-password[\w-]*)\b/;
   for (const name of [
@@ -57,49 +57,47 @@ test('Account selectors have one stylesheet owner; shared header and controls st
   ]) {
     assert.doesNotMatch(readStyle(name), dedicated, `${name}.css owns an Account rule`);
   }
-  assert.match(readStyle('workspace-theme'), /\.workspace-account-chevron\s*\{/);
+  assert.match(readStyle('map-workspace'), /\.workspace-rail \.rail-account\[aria-current\]/);
   assert.match(readStyle('radix-ui'), /\.rt-TextFieldRoot\s*\{/);
   assert.match(readStyle('globals'), /\.button-link\s*\{/);
 });
 
-test('Account panels retain the final workspace geometry instead of earlier overrides', () => {
-  assert.deepEqual(declarations('.account-security-shell .account-security-panel'), {
-    'border-radius': 'var(--workspace-radius)',
-    'box-shadow': 'none',
-    padding: '20px',
-  });
-  const shell = declarations('.account-security-shell');
-  assert.equal(shell['min-height'], '0');
-  assert.equal(shell.padding, '16px clamp(16px, 4vw, 48px) 64px');
-  assert.equal(declarations('.kc-shell-account').background, 'var(--workspace-canvas)');
+test('Account and Map share the same rail and panel tracks', () => {
+  const workspace = readStyle('map-workspace');
+  const tracks = declarations('.single-workspace', workspace);
+  assert.equal(tracks['--rail-width'], '68px');
+  assert.equal(tracks['--panel-width'], '318px');
+  assert.equal(
+    declarations('.cartographer-stage.single-workspace', workspace)['grid-template-columns'],
+    'var(--rail-width) var(--panel-width) minmax(0, 1fr)',
+  );
+  assert.equal(
+    declarations('.kc-shell-account')['grid-template-columns'],
+    'var(--rail-width) minmax(0, 1fr)',
+  );
+  const desktop = account.split('@media')[0];
+  assert.equal(
+    declarations('.account-settings-layout', desktop)['grid-template-columns'],
+    'var(--panel-width) minmax(0, 1fr)',
+  );
+  assert.equal(declarations('.account-sidebar', desktop).overflow, 'auto');
+  assert.equal(declarations('.account-settings-content', desktop).overflow, 'auto');
+  assert.equal(declarations('.account-identity')['margin-top'], 'auto');
   assert.equal(declarations('.account-security-list').gap, '0');
   assert.equal(declarations('.account-security-row').padding, '12px 0');
   assert.equal(declarations('.account-security-row')['border-top'], '1px solid var(--border)');
-  assert.equal(declarations('.account-security-back')['margin-bottom'], '8px');
-  assert.equal(
-    declarations('.account-security-grid .account-security-sign-in')['grid-column'],
-    'auto',
-  );
-  assert.equal(
-    declarations('.account-security-grid .account-security-android-login')['grid-column'],
-    'auto',
-  );
 });
 
-test('Account popover retains the Radix positioning and surface overrides', () => {
-  const popup = declarations('.ui-popover-popup.kc-account-popover');
-  assert.equal(popup.background, 'var(--paper-card)');
-  assert.equal(popup.border, '1px solid var(--border-strong)');
-  assert.equal(popup.position, 'relative');
-  assert.equal(popup.right, 'auto');
-  assert.equal(popup.top, 'auto');
-  assert.equal(popup['z-index'], 'auto');
-  assert.equal(popup.width, 'min(320px, calc(100vw - 32px))');
-  assert.equal(
-    declarations('.kc-account-popover', media('prefers-color-scheme: dark'))['border-color'],
-    'var(--border)',
+test('Account opens directly and the old popup no longer owns sign-out', () => {
+  const rail = readFileSync(new URL('./cartographer/WorkspaceRail.tsx', import.meta.url), 'utf8');
+  const sidebar = readFileSync(
+    new URL('../app/dashboard/account/AccountSidebar.tsx', import.meta.url),
+    'utf8',
   );
-  assert.equal(declarations('.kc-account-popover', media('max-width: 639px')).right, '-10px');
+  assert.match(rail, /<Link\s+className="rail-account"/);
+  assert.doesNotMatch(rail, /PopoverFrame|onLogout/);
+  assert.doesNotMatch(account, /kc-account-popover|account-menu-/);
+  assert.match(sidebar, /onSignOut\(event\.currentTarget\)/);
 });
 
 test('Account responsive rules retain their breakpoints and final narrow-screen values', () => {
@@ -119,7 +117,11 @@ test('Account responsive rules retain their breakpoints and final narrow-screen 
   assert.equal(declarations('.account-security-row button', narrow).width, '100%');
   assert.doesNotMatch(narrow, /\.account-security-shell\s*\{/);
   assert.equal(
-    declarations('.account-settings-layout', media('max-width: 640px'))['grid-template-columns'],
+    declarations('.account-appearance-options', media('max-width: 640px'))['grid-template-columns'],
+    'minmax(0, 1fr)',
+  );
+  assert.equal(
+    declarations('.account-settings-layout', media('max-width: 960px'))['grid-template-columns'],
     'minmax(0, 1fr)',
   );
 });

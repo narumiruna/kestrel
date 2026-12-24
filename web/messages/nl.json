@@ -106,7 +106,6 @@
   },
   "WorkspaceHeader": {
     "routesAndPlacesWorkspace": "Werkruimte voor routes en plaatsen",
-    "accountControls": "Accountbediening",
     "account": "Account",
     "appearance": "Weergave",
     "darkMode": "Donkere modus",
@@ -114,9 +113,9 @@
     "off": "Uit",
     "accountSettings": "Accountinstellingen",
     "logout": "Uitloggen",
+    "refresh": "Vernieuwen",
     "refreshWorkspace": "Werkruimte vernieuwen",
     "refreshStatus": "Vernieuwen · {status}",
-    "openAccountMenu": "Accountmenu voor {username} openen",
     "darkModeStatus": "Donkere modus, {enabled, select, on {aan} other {uit}}"
   },
   "WorkspaceTabs": {
@@ -495,7 +494,9 @@
   },
   "Account": {
     "title": "Accountinstellingen",
-    "description": "Beheer taal, uiterlijk en accountbeveiliging.",
+    "preferencesHint": "Taal en uiterlijk",
+    "assistantHint": "Providers, modellen en verbindingen",
+    "securityHint": "Inloggen, sessies en apparaten",
     "loading": "Accountinstellingen laden…",
     "back": "Terug naar werkruimte",
     "sections": "Secties voor accountinstellingen",

@@ -134,31 +134,6 @@
   padding: 0 0 24px;
 }
 
-.kc-topbar.workspace-topbar,
-.cartographer-stage-map .workspace-topbar {
-  border: 0;
-  border-bottom: 1px solid var(--workspace-border);
-  border-radius: 0;
-  box-shadow: none;
-  height: var(--cloud-topbar-height);
-  left: 0;
-  min-height: var(--cloud-topbar-height);
-  padding-inline: var(--workspace-gap);
-  right: 0;
-  top: 0;
-}
-
-.workspace-topbar .kc-icon-button.secondary,
-.workspace-topbar .kc-user-button.secondary,
-.workspace-header-start .workspace-tabs a {
-  min-height: 44px;
-}
-
-.workspace-topbar .kc-icon-button.secondary {
-  height: 44px;
-  width: 44px;
-}
-
 .cartographer-paper-vignette,
 .field-notebook-spine {
   display: none;
@@ -211,7 +186,6 @@
   filter: drop-shadow(0 0 3px var(--text-primary));
 }
 
-.workspace-topbar .kc-avatar,
 .cartographer-stage-map .notebook-entry-selected-mark {
   color: var(--kestrel-on-primary);
 }
@@ -354,7 +328,6 @@
   white-space: normal;
   overflow-wrap: anywhere;
 }
-.cartographer-stage-map .workspace-tabs a.active,
 .cartographer-stage-map .route-settings-tabs [data-state="active"],
 .cartographer-stage-map
   :where(.sidebar-tabs, .mobile-workspace-actions, .route-mode-choice)

@@ -109,7 +109,6 @@
   },
   "WorkspaceHeader": {
     "routesAndPlacesWorkspace": "Arbeitsbereich für Routen und Orte",
-    "accountControls": "Kontosteuerung",
     "account": "Konto",
     "appearance": "Darstellung",
     "darkMode": "Dunkelmodus",
@@ -117,9 +116,9 @@
     "off": "Aus",
     "accountSettings": "Kontoeinstellungen",
     "logout": "Abmelden",
+    "refresh": "Aktualisieren",
     "refreshWorkspace": "Arbeitsbereich aktualisieren",
     "refreshStatus": "Aktualisieren · {status}",
-    "openAccountMenu": "Kontomenü für {username} öffnen",
     "darkModeStatus": "Dunkelmodus, {enabled, select, on {ein} other {aus}}"
   },
   "WorkspaceTabs": {
@@ -498,7 +497,9 @@
   },
   "Account": {
     "title": "Kontoeinstellungen",
-    "description": "Sprache, Erscheinungsbild und Kontosicherheit verwalten.",
+    "preferencesHint": "Sprache und Erscheinungsbild",
+    "assistantHint": "Anbieter, Modelle und Verbindungen",
+    "securityHint": "Anmeldung, Sitzungen und Geräte",
     "loading": "Kontoeinstellungen werden geladen…",
     "back": "Zurück zum Arbeitsbereich",
     "sections": "Bereiche der Kontoeinstellungen",
