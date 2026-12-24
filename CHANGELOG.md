@@ -1,5 +1,19 @@
 # Changelog
 
+## 0.12.0
+
+### Minor Changes
+
+- Open Web account settings in one click from the map. The workspace rail stays in place while you switch between Preferences, AI assistant and Security. Preview light and dark themes, return to your map panel, or sign out beside your username at the bottom of the settings sidebar.
+
+- Search and manage Places and Routes without leaving the Web map. Add saved Places directly to a route, switch between Library and Editor, and keep editing or saving with the side panel closed. Back and Forward restore the filter in a Library link. Saving an item retries its list if the first load did not finish successfully.
+
+### Patch Changes
+
+- Focus the name when creating a Web draft. Keep keyboard shortcuts out of dialogs and return focus to the control that opened coordinate entry.
+
+- Fix dragging a saved Place, keep the map zoom stable when panels move, and show a dynamic scale without covering map attribution.
+
 ## 0.11.0
 
 ### Minor Changes
