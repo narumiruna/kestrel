@@ -300,6 +300,8 @@
     "showDetails": "顯示詳細資料",
     "hideDetails": "隱藏詳細資料",
     "inspector": "詳細資料面板",
+    "newItem": "新增",
+    "editor": "編輯器",
     "noItemSelected": "尚未選取項目"
   },
   "ZoomStack": {
@@ -321,7 +323,7 @@
     "goPlaces": "前往資料庫／地點",
     "goRoutes": "前往資料庫／路線",
     "createEntry": "建立新項目",
-    "focusSearch": "聚焦筆記本搜尋",
+    "focusSearch": "聚焦資料庫搜尋",
     "toggleHelp": "顯示或隱藏此說明",
     "closeOverlays": "關閉浮層"
   },
@@ -731,6 +733,7 @@
     "viewHelp": "檢視模式：在地圖或清單中選取航點。選擇「編輯」以變更此路線。",
     "addWaypoint": "加入航點",
     "onMap": "在地圖上",
+    "addOnMap": "地圖加點",
     "fromPlaces": "從已儲存地點…",
     "enterCoordinates": "輸入座標…",
     "cancelAdding": "取消加入",
@@ -773,6 +776,8 @@
     "shareRevision": "分享已儲存修訂版",
     "choosePlace": "選擇一個已儲存地點以加入目前路徑。",
     "waypointLabel": "航點",
+    "waypointSpeed": "速度（公里／小時）",
+    "waypointPause": "停留時間（秒）",
     "addFromPlaces": "從已儲存地點加入",
     "retryPlaces": "重新載入已儲存地點",
     "saveBeforeLink": "請先儲存此路線，再建立公開連結。",

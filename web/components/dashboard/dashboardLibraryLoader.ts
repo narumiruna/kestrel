@@ -89,6 +89,27 @@ export function createDashboardLibraryLoader(apiRequest: AuthenticatedApiRequest
     refreshRoutes,
     setSelectedPlaceId,
     setSelectedRouteId,
+    removeItem: (resource: Resource, id: string) => {
+      generations[resource] += 1;
+      pending[resource] = false;
+      const selectedKey = resource === 'places' ? 'selectedPlaceId' : 'selectedRouteId';
+      update({
+        [resource]: state[resource].filter((item) => item.id !== id),
+        [selectedKey]: state[selectedKey] === id ? null : state[selectedKey],
+        isLoading: loading(),
+      });
+    },
+    upsertPlace: (place: Place) => {
+      generations.places += 1;
+      pending.places = false;
+      update({
+        places: [place, ...state.places.filter((item) => item.id !== place.id)],
+        selectedPlaceId: place.id,
+        placesFailure: null,
+        isLoading: loading(),
+        lastLoadedAt: new Date(),
+      });
+    },
     upsertRoute: (route: Route) => {
       // A saved route is newer than every route read already in flight.
       generations.routes += 1;

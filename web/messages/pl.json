@@ -264,6 +264,8 @@
     "showDetails": "Pokaż szczegóły",
     "hideDetails": "Ukryj szczegóły",
     "inspector": "Inspektor",
+    "newItem": "Nowy",
+    "editor": "Edytor",
     "noItemSelected": "Nie wybrano elementu"
   },
   "ZoomStack": {
@@ -285,7 +287,7 @@
     "goPlaces": "Przejdź do Biblioteki / Miejsc",
     "goRoutes": "Przejdź do Biblioteki / Tras",
     "createEntry": "Utwórz nowy wpis",
-    "focusSearch": "Przejdź do wyszukiwania w notatniku",
+    "focusSearch": "Przejdź do wyszukiwania w bibliotece",
     "toggleHelp": "Pokaż lub ukryj tę ściągawkę",
     "closeOverlays": "Zamknij nakładki"
   },
@@ -695,6 +697,7 @@
     "viewHelp": "Tryb widoku: wybierz punkt trasy na mapie lub na liście. Wybierz Edytuj, aby zmienić tę trasę.",
     "addWaypoint": "Dodaj punkt trasy",
     "onMap": "Na mapie",
+    "addOnMap": "Dodaj na mapie",
     "fromPlaces": "Z zapisanych miejsc…",
     "enterCoordinates": "Wprowadź współrzędne…",
     "cancelAdding": "Anuluj dodawanie",
@@ -737,6 +740,8 @@
     "shareRevision": "Udostępnij zapisaną wersję",
     "choosePlace": "Wybierz jedno zapisane miejsce, aby dołączyć je do bieżącego przebiegu.",
     "waypointLabel": "Punkt trasy",
+    "waypointSpeed": "Prędkość (km/h)",
+    "waypointPause": "Postój (s)",
     "addFromPlaces": "Dodaj z zapisanych miejsc",
     "retryPlaces": "Ponów wczytywanie zapisanych miejsc",
     "saveBeforeLink": "Zapisz tę trasę przed utworzeniem publicznego linku.",

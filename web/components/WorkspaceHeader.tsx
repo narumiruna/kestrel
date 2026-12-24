@@ -26,7 +26,23 @@ type WorkspaceHeaderProps = {
   username: string;
 };
 
-export function WorkspaceHeader({
+export function WorkspaceHeader(props: WorkspaceHeaderProps) {
+  const t = useTranslations('WorkspaceHeader');
+  return (
+    <header className="kc-topbar workspace-topbar">
+      <div className="workspace-header-start">
+        <BrandMark subtitle={t('routesAndPlacesWorkspace')} />
+        <WorkspaceTabs
+          activeSection={props.activeSection}
+          onBeforeChange={props.onBeforeWorkspaceChange}
+        />
+      </div>
+      <WorkspaceServices {...props} />
+    </header>
+  );
+}
+
+export function WorkspaceServices({
   activeSection,
   isRefreshing = false,
   onBeforeWorkspaceChange,
@@ -43,78 +59,79 @@ export function WorkspaceHeader({
     statusLabel == null ? t('refreshWorkspace') : t('refreshStatus', { status: statusLabel });
 
   return (
-    <header className="kc-topbar workspace-topbar">
-      <div className="workspace-header-start">
-        <BrandMark subtitle={t('routesAndPlacesWorkspace')} />
-        <WorkspaceTabs activeSection={activeSection} onBeforeChange={onBeforeWorkspaceChange} />
-      </div>
-      <div className="kc-topbar-actions workspace-header-actions">
-        {statusLabel == null && statusError == null ? null : (
-          <span
-            className={`workspace-sync-status${statusError == null ? '' : ' is-error'}`}
-            role={statusError == null ? undefined : 'alert'}
-            title={statusError ?? statusLabel ?? undefined}
-          >
-            <span aria-hidden className="workspace-sync-dot" />
-            <span>{statusError ?? statusLabel}</span>
+    <div className="kc-topbar-actions workspace-header-actions">
+      {statusLabel == null && statusError == null ? null : (
+        <span
+          className={`workspace-sync-status${statusError == null ? '' : ' is-error'}`}
+          role={statusError == null ? undefined : 'alert'}
+          title={statusError ?? statusLabel ?? undefined}
+        >
+          <span aria-hidden className="workspace-sync-dot" />
+          <span>{statusError ?? statusLabel}</span>
+        </span>
+      )}
+      <Button
+        aria-busy={isRefreshing}
+        aria-label={refreshLabel}
+        className="secondary kc-icon-button workspace-refresh-button"
+        disabled={isRefreshing}
+        title={refreshLabel}
+        type="button"
+        onClick={onRefresh}
+      >
+        <ReloadIcon aria-hidden />
+        {activeSection === 'map' && (
+          <span>
+            {statusError ? t('refreshWorkspace') : (statusLabel ?? t('refreshWorkspace'))}
           </span>
         )}
-        <Button
-          aria-busy={isRefreshing}
-          aria-label={refreshLabel}
-          className="secondary kc-icon-button workspace-refresh-button"
-          disabled={isRefreshing}
-          title={refreshLabel}
-          type="button"
-          onClick={onRefresh}
+      </Button>
+      <div className="kc-user-menu">
+        <PopoverFrame
+          className="kc-account-popover"
+          open={isAccountOpen}
+          title={t('accountControls')}
+          trigger={
+            <Button
+              aria-label={t('openAccountMenu', { username })}
+              className="secondary kc-user-button"
+              type="button"
+            >
+              <span aria-hidden className="kc-avatar">
+                {username.slice(0, 1).toUpperCase()}
+              </span>
+              <span className="workspace-username">
+                {activeSection === 'map' ? t('account') : username}
+              </span>
+              <ChevronDownIcon aria-hidden className="workspace-account-chevron" />
+            </Button>
+          }
+          onOpenChange={setIsAccountOpen}
+          onOpenAutoFocus={(event) => {
+            event.preventDefault();
+            settingsLinkRef.current?.focus();
+          }}
         >
-          <ReloadIcon aria-hidden />
-        </Button>
-        <div className="kc-user-menu">
-          <PopoverFrame
-            className="kc-account-popover"
-            open={isAccountOpen}
-            title={t('accountControls')}
-            trigger={
-              <Button
-                aria-label={t('openAccountMenu', { username })}
-                className="secondary kc-user-button"
-                type="button"
-              >
-                <span aria-hidden className="kc-avatar">
-                  {username.slice(0, 1).toUpperCase()}
-                </span>
-                <span className="workspace-username">{username}</span>
-                <ChevronDownIcon aria-hidden className="workspace-account-chevron" />
-              </Button>
-            }
-            onOpenChange={setIsAccountOpen}
-            onOpenAutoFocus={(event) => {
-              event.preventDefault();
-              settingsLinkRef.current?.focus();
+          <AccountMenu
+            username={username}
+            settingsLinkRef={settingsLinkRef}
+            onSettingsClick={(event) => {
+              setIsAccountOpen(false);
+              if (!isCurrentTabNavigation(event)) return;
+              if (onBeforeWorkspaceChange?.('/dashboard/account') === false) {
+                event.preventDefault();
+                return;
+              }
+              if (activeSection === 'account') {
+                event.preventDefault();
+                window.location.hash = 'preferences';
+              }
             }}
-          >
-            <AccountMenu
-              username={username}
-              settingsLinkRef={settingsLinkRef}
-              onSettingsClick={(event) => {
-                setIsAccountOpen(false);
-                if (!isCurrentTabNavigation(event)) return;
-                if (onBeforeWorkspaceChange?.('/dashboard/account') === false) {
-                  event.preventDefault();
-                  return;
-                }
-                if (activeSection === 'account') {
-                  event.preventDefault();
-                  window.location.hash = 'preferences';
-                }
-              }}
-              onLogout={onLogout}
-            />
-          </PopoverFrame>
-        </div>
+            onLogout={onLogout}
+          />
+        </PopoverFrame>
       </div>
-    </header>
+    </div>
   );
 }
 

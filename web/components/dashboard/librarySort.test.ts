@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import { type LibraryEntry, sortLibraryEntries } from './librarySort.ts';
+import { duplicateNameNumbers, type LibraryEntry, sortLibraryEntries } from './librarySort.ts';
 
 const entry = (kind: LibraryEntry['kind'], id: string, name: string, updatedAt = '2026-10-01') =>
   ({ kind, item: { id, name, updatedAt } }) as LibraryEntry;
@@ -32,6 +32,42 @@ test('recent sorting uses saved timestamps and stable name/identity tie breakers
     sortLibraryEntries(entries, 'updated').map((e) => e.item.id),
     ['new', 'a', 'b', 'r'],
   );
+});
+
+test('namesake labels depend on stable IDs, not list order, query results or timestamps', () => {
+  const entries = [
+    entry('places', '2', 'Café', '2026-11-01'),
+    entry('places', '3', 'Cafe\u0301'),
+    entry('places', '1', ' CAFÉ '),
+    entry('places', '4', 'Different'),
+  ];
+  for (const sort of ['updated', 'name'] as const) {
+    const sorted = sortLibraryEntries(entries, sort);
+    const numbers = duplicateNameNumbers(
+      sorted.map(({ item }) => item),
+      'en',
+    );
+    assert.deepEqual(
+      [...numbers],
+      [
+        ['1', 1],
+        ['2', 2],
+        ['3', 3],
+      ],
+    );
+    assert.equal(numbers.get('2'), 2);
+    assert.equal(numbers.has('4'), false);
+  }
+});
+
+test('same names are grouped within each kind, using the workspace locale', () => {
+  const places = [
+    { id: 'same-id', name: 'İzmir' },
+    { id: 'other', name: 'izmir' },
+  ];
+  const routes = [{ id: 'same-id', name: 'İzmir' }];
+  assert.equal(duplicateNameNumbers(places, 'tr').get('same-id'), 2);
+  assert.equal(duplicateNameNumbers(routes, 'tr').size, 0);
 });
 
 test('malformed timestamps sort after every valid date independently of input order', () => {

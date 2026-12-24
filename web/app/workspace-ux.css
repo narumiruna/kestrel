@@ -402,12 +402,6 @@
   display: none;
 }
 
-.cartographer-stage-map .maplibregl-ctrl-bottom-right {
-  bottom: 8px;
-  left: 8px;
-  right: auto;
-  max-width: calc(100% - 16px);
-}
 .route-map-add-notice {
   align-items: center;
   background: var(--bg-surface);
@@ -517,112 +511,6 @@ button.route-marker.selected::after {
 .route-editor-redesign .waypoint-menu-trigger {
   min-height: 44px;
   width: 44px;
-}
-
-@media (min-width: 1024px) {
-  .cartographer-stage-map {
-    --cloud-sidebar-width: 260px;
-    --cloud-editor-width: 350px;
-  }
-
-  .cartographer-stage-map.cartographer-stage-left-collapsed .field-notebook,
-  .cartographer-stage-map.cartographer-stage-right-collapsed .index-card {
-    visibility: hidden;
-  }
-
-  .cartographer-stage-map .cartographer-map-layer {
-    bottom: 0;
-    left: calc(var(--cloud-sidebar-width) + 32px);
-    right: calc(var(--cloud-editor-width) + 32px);
-    top: var(--cloud-topbar-height);
-  }
-
-  .cartographer-stage-map.cartographer-stage-left-collapsed .cartographer-map-layer {
-    left: 0;
-  }
-
-  .cartographer-stage-map.cartographer-stage-right-collapsed .cartographer-map-layer {
-    right: 0;
-  }
-
-  .library-column-headings,
-  .library-item-list .library-item-row {
-    grid-template-columns: 38px minmax(0, 1fr) 180px;
-  }
-
-  .library-columns,
-  .library-item-main.library-columns {
-    grid-template-columns: minmax(0, 1fr) 56px minmax(0, 1fr) 106px;
-  }
-}
-
-@media (min-width: 1024px) and (max-width: 1150px) {
-  .cartographer-stage-map {
-    --cloud-sidebar-width: 240px;
-    --cloud-editor-width: 320px;
-  }
-}
-
-@media (max-width: 1023px) {
-  .cartographer-stage-map {
-    grid-template-rows: minmax(140px, 22dvh) auto minmax(0, 1fr);
-    height: 100dvh;
-    min-height: 0;
-    overflow: hidden;
-    padding: calc(var(--cloud-topbar-height) + 8px) 10px 10px;
-  }
-
-  .cartographer-stage-map.cartographer-stage-mobile-map {
-    grid-template-rows: minmax(0, 1fr) auto;
-  }
-
-  .cartographer-stage-map .cartographer-map-layer,
-  .cartographer-stage-map .map-control-stack {
-    grid-row: 1;
-  }
-
-  .cartographer-stage-map .cartographer-map-layer {
-    height: 100%;
-    min-height: 0;
-  }
-
-  .cartographer-stage-map .map-control-stack {
-    align-self: start;
-    margin: 8px 8px 0 0;
-  }
-
-  .cartographer-stage-map .route-map-add-notice {
-    top: 70px;
-  }
-
-  .cartographer-stage-map .mobile-workspace-bar {
-    background: var(--workspace-panel);
-    grid-row: 2;
-    position: relative;
-    top: auto;
-    box-shadow: none;
-  }
-
-  .cartographer-stage-map .field-notebook,
-  .cartographer-stage-map .index-card {
-    grid-row: 3;
-    min-height: 0;
-    overflow: hidden;
-    visibility: visible;
-  }
-
-  .cartographer-stage-map .field-notebook {
-    overflow: auto;
-  }
-
-  .cartographer-stage-map.cartographer-stage-mobile-inspector .index-card {
-    overflow: hidden;
-  }
-
-  .cartographer-stage-map.cartographer-stage-mobile-inspector .index-card-body {
-    min-height: 0;
-    overflow: auto;
-  }
 }
 
 @media (max-width: 767px) {

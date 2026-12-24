@@ -5,6 +5,11 @@
 // when hardware WebGL is unavailable. All external page requests are intercepted.
 // Run: node scripts/verify-web-review-browser.mjs
 import assert from "node:assert/strict";
+import {
+  verifyPlaceMap,
+  verifyWorkspace,
+  verifySharing,
+} from "./web-review-workspace.mjs";
 import { mkdtemp, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
@@ -148,6 +153,12 @@ async function page() {
   };
   const field = async (selector, value) => {
     if (
+      await evaluate(
+        `document.querySelector(${JSON.stringify(selector)})?.closest('#workspace-editor')?.hidden`,
+      )
+    )
+      await click('document.querySelector("[aria-controls=workspace-editor]")');
+    if (
       selector === "#route-name" &&
       (await evaluate('document.querySelector("#route-name")?.readOnly'))
     ) {
@@ -222,6 +233,10 @@ try {
     'document.querySelector("#route-name")?.value==="Fixture route"',
     "route editor",
   );
+  await p.wait(
+    'location.search.includes("kind=routes&selected=")',
+    "row opens stable route URL",
+  );
   await p.field("#route-name", "Unsaved route");
   const before = await p.evaluate(
     "({url:location.href,length:history.length,position:history.state.kestrelHistoryPosition,hasNext:history.state.__NA})",
@@ -258,7 +273,7 @@ try {
   );
   await p.click(dialogButton("Discard changes"));
   await p.wait(
-    'location.pathname==="/dashboard/library"&&document.querySelectorAll(".library-item-row").length===3',
+    'location.pathname==="/dashboard/map"&&location.search==="?library=all"&&document.querySelectorAll(".library-item-row").length===3&&!document.querySelector("#workspace-library").hidden',
     "Back reaches library",
   );
   await delay(250);
@@ -270,7 +285,7 @@ try {
   );
   await p.evaluate("history.forward()");
   await p.wait(
-    'document.querySelector("#route-name")?.value==="Fixture route"',
+    'location.search.includes("kind=routes&selected=")&&document.querySelector("#route-name")?.value==="Fixture route"',
     "clean Forward route",
   );
   check(
@@ -334,7 +349,10 @@ try {
   );
   // Open existing Place through clean browser Back and a normal Link.
   await p.evaluate("history.back()");
-  await p.wait('location.pathname==="/dashboard/library"', "return to Library");
+  await p.wait(
+    'location.search==="?library=all"&&!document.querySelector("#workspace-library").hidden',
+    "return to Library",
+  );
   await p.click(
     `[...document.querySelectorAll('.library-item-row')].find(e=>e.textContent.includes('Fixture place')).querySelector('a[href*="/dashboard/map"]')`,
   );
@@ -342,6 +360,7 @@ try {
     `document.querySelector(${JSON.stringify(placeInput)})?.value==='Fixture place'`,
     "place editor",
   );
+  await verifyPlaceMap(p, { check, output, latInput });
   await p.field(placeInput, "Unsaved place");
   await p.field(latInput, "100");
   check(
@@ -352,13 +371,13 @@ try {
   );
   await p.click(button("Save place"));
   await p.wait(
-    `document.querySelector(${JSON.stringify(latInput)})?.getAttribute('aria-invalid')==='true'`,
+    `document.querySelector(${JSON.stringify(latInput)})?.getAttribute('aria-invalid')==='true' && document.activeElement===document.querySelector(${JSON.stringify(latInput)})`,
     "coordinate validation on submit",
   );
   check(
     "invalid coordinate submission identifies and focuses the field",
     await p.evaluate(
-      `document.activeElement===document.querySelector(${JSON.stringify(latInput)})&&!!document.querySelector('.place-editor [role=alert]')`,
+      `document.activeElement===document.querySelector(${JSON.stringify(latInput)})&&!!document.querySelector('.editor-bar [role=alert]')`,
     ),
   );
   await p.field(latInput, "-");
@@ -373,7 +392,7 @@ try {
   check(
     "corrected coordinate clears the submitted error state",
     await p.evaluate(
-      `!document.querySelector(${JSON.stringify(latInput)})?.hasAttribute('aria-invalid')&&!document.querySelector('.place-editor [role=alert]')`,
+      `!document.querySelector(${JSON.stringify(latInput)})?.hasAttribute('aria-invalid')&&!document.querySelector('.editor-bar [role=alert]')`,
     ),
   );
   await p.evaluate(
@@ -392,11 +411,40 @@ try {
   check(
     "confirmed same-Place traversal resets fields and dirty status",
     await p.evaluate(
-      `document.querySelector(${JSON.stringify(latInput)})?.value==='25.033000'&&!document.querySelector('.unsaved-changes-label')`,
+      `document.querySelector(${JSON.stringify(latInput)})?.value==='25.033000'&&!document.querySelector('.editor-bar-status[data-status=warning]')`,
     ),
   );
   await p.field(placeInput, "Unsaved place");
   await p.field(latInput, "26.25");
+  await p.click("document.querySelector('.editor-more-details button')");
+  await p.wait(
+    "document.querySelector('.place-editor textarea')",
+    "expanded Place metadata",
+  );
+  await p.field(
+    "#radix-field-components-dashboard-placeeditor-tsx-4",
+    "quiet, park",
+  );
+  await p.evaluate(`(()=>{
+    const e=document.querySelector('.place-editor textarea');
+    Object.getOwnPropertyDescriptor(HTMLTextAreaElement.prototype,'value').set.call(e,'Draft note');
+    e.dispatchEvent(new Event('input',{bubbles:true}));
+  })()`);
+  await p.click("document.querySelector('[aria-controls=workspace-library]')");
+  await p.click("document.querySelector('.workspace-refresh-button')");
+  await p.wait(
+    'document.querySelector("[role=alertdialog]")',
+    "guard refreshing a hidden draft",
+  );
+  await p.click(dialogButton("Keep editing"));
+  await p.click("document.querySelector('[aria-controls=workspace-editor]')");
+  check(
+    "Place metadata survives hiding and cancelled refresh",
+    await p.evaluate(`
+    document.querySelector('.place-editor textarea').value==='Draft note' &&
+    document.querySelector('#radix-field-components-dashboard-placeeditor-tsx-4').value==='quiet, park'
+  `),
+  );
   const reads = (await metrics()).placeReads,
     refreshes = (await metrics()).refreshes;
   const second = await page();
@@ -459,7 +507,7 @@ try {
   // Existing Place Save must clear dirty state only for saved fields.
   await p.click(button("Save place"));
   await p.wait(
-    'document.querySelector(".place-save-state")?.textContent.includes("Saved")',
+    'document.querySelector(".editor-bar-status[data-status=success]")?.textContent.includes("Saved")',
     "Place save",
   );
   check(
@@ -468,9 +516,10 @@ try {
   );
   await p.evaluate("history.back()");
   await p.wait(
-    'location.pathname==="/dashboard/library"',
+    'location.search==="?library=all"&&!document.querySelector("#workspace-library").hidden',
     "clean saved Place exit",
   );
+  await verifySharing(p, { check, button });
   // Hold the old Routes read while deleting a Place; release after the new refresh.
   await config({ holdRoutes: true });
   await p.click('document.querySelector(".workspace-refresh-button")');
@@ -491,6 +540,24 @@ try {
     'document.querySelector("[role=alertdialog]")',
     "delete confirmation",
   );
+  await p.click(dialogButton("Cancel"));
+  await p.wait(
+    '!document.querySelector("[role=alertdialog]")',
+    "cancel delete",
+  );
+  check("cancel sends no delete", (await metrics()).deleteCalls === 0);
+  await p.click(
+    `[...document.querySelectorAll('.library-item-row')].find(e=>e.textContent.includes('Delete fixture')).querySelector('.library-more-menu-trigger')`,
+  );
+  await p.click(
+    `[...document.querySelectorAll('[role=menuitem]')].find(e=>e.textContent.includes('Delete'))`,
+  );
+  await config({ failDelete: true });
+  await p.click(dialogButton("Delete place"));
+  await p.wait(
+    'document.querySelector("[role=alertdialog] [role=alert]")',
+    "delete error",
+  );
   await p.click(dialogButton("Delete place"));
   await p.wait(
     '![...document.querySelectorAll(".library-item-row")].some(e=>e.textContent.includes("Delete fixture"))',
@@ -504,6 +571,15 @@ try {
       '![...document.querySelectorAll(".library-item-row")].some(e=>e.textContent.includes("Delete fixture"))',
     ),
   );
+  await verifyWorkspace(p, {
+    origin,
+    check,
+    config,
+    metrics,
+    output,
+    button,
+    dialogButton,
+  });
   // Actual proxy: reject the body before the dummy Backend observes login.
   const loginBefore = (await metrics()).loginCalls;
   const oversized = await fetch(`${origin}/api/backend/auth/login`, {

@@ -11,10 +11,6 @@
   border-radius: var(--radius-2);
   display: block;
 }
-/* Keep the fixed source credit above the map toolbar and scale bar. */
-.cartographer-stage-map .route-map-shell .maplibregl-ctrl-bottom-right {
-  bottom: 64px;
-}
 .route-assistant-map-legend {
   background: var(--sand-1);
   border: 1px solid var(--sand-6);

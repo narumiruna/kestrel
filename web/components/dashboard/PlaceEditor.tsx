@@ -2,6 +2,7 @@
 
 import { useTranslations } from 'next-intl';
 import { type FormEvent, useEffect, useId, useRef, useState } from 'react';
+import { EditorBar } from '@/components/dashboard/EditorBar';
 import {
   getPlacePreviewCoordinates,
   isPlaceCoordinateValid,
@@ -33,20 +34,28 @@ export default function PlaceEditor({
   onCoordinatesChange,
   onDirtyChange,
   onDiscard,
+  onRevealEditor,
   onSave,
+  onSavingChange,
   place,
+  workbar,
 }: {
   draftCoords?: PlaceCoordinates;
   onCoordinatesChange?: (coords: PlaceCoordinates) => void;
   onDirtyChange?: (isDirty: boolean) => void;
   onDiscard?: (coords: PlaceCoordinates) => void;
+  onRevealEditor: () => void;
+  onSavingChange: (saving: boolean) => void;
+  workbar: HTMLElement | null;
   onSave: (input: PlaceInput) => Place | void | Promise<Place> | Promise<void>;
   place: Place | null;
 }) {
   const t = useTranslations('PlaceEditor');
   const mapT = useTranslations('MapWorkspace');
+  const formId = useId();
+  const statusId = useId();
   const coordinateHelpId = useId();
-  const coordinateErrorId = useId();
+  const nameRef = useRef<HTMLInputElement | null>(null);
   const latitudeRef = useRef<HTMLInputElement | null>(null);
   const longitudeRef = useRef<HTMLInputElement | null>(null);
   const savedPlaceHeadingId = useId();
@@ -56,13 +65,15 @@ export default function PlaceEditor({
   );
   const { name, latitude, longitude, description, tags } = draftState.draft;
   const te = useTranslations('Errors');
-  const [error, setError] = useState<unknown>(null);
-  const latitudeInvalid = error instanceof ApiError && error.code === 'INVALID_LATITUDE';
-  const longitudeInvalid = error instanceof ApiError && error.code === 'INVALID_LONGITUDE';
-  const [saveNotice, setSaveNotice] = useState<'savedNotice' | null>(null);
+  const [error, setError] = useState<{
+    field?: 'name' | 'latitude' | 'longitude';
+    message: string;
+  } | null>(null);
+  const latitudeInvalid = error?.field === 'latitude';
+  const longitudeInvalid = error?.field === 'longitude';
   const [isSaving, setIsSaving] = useState(false);
   const [isShareDialogOpen, setIsShareDialogOpen] = useState(false);
-  const saveNoticeTimeoutRef = useRef<number | null>(null);
+  const saveInFlightRef = useRef(false);
   const lastEmittedCoordsRef = useRef<PlaceCoordinates | null>(null);
   const onDirtyChangeRef = useRef(onDirtyChange);
   const isDirty = isPlaceDraftDirty(draftState);
@@ -70,7 +81,8 @@ export default function PlaceEditor({
   const draftLongitude = draftCoords?.longitude;
 
   useEffect(() => {
-    setDraftState((current) => refreshPlaceDraft(current, place));
+    // A newly created place can receive its ID before onSave resolves.
+    if (!saveInFlightRef.current) setDraftState((current) => refreshPlaceDraft(current, place));
   }, [place]);
 
   useEffect(() => {
@@ -87,6 +99,9 @@ export default function PlaceEditor({
     }
 
     lastEmittedCoordsRef.current = null;
+    setError((current) =>
+      current?.field === 'latitude' || current?.field === 'longitude' ? null : current,
+    );
     setDraftState((current) =>
       applyPlaceMapCoordinates(current, { latitude: draftLatitude, longitude: draftLongitude }),
     );
@@ -102,27 +117,24 @@ export default function PlaceEditor({
 
   useEffect(() => () => onDirtyChangeRef.current?.(false), []);
 
-  useEffect(
-    () => () => {
-      if (saveNoticeTimeoutRef.current != null) {
-        window.clearTimeout(saveNoticeTimeoutRef.current);
-      }
-    },
-    [],
-  );
+  function revealInvalid(input: HTMLInputElement | null) {
+    onRevealEditor();
+    window.requestAnimationFrame(() => input?.focus());
+  }
 
   async function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
-    setError(null);
-    setSaveNotice(null);
-    if (saveNoticeTimeoutRef.current != null) {
-      window.clearTimeout(saveNoticeTimeoutRef.current);
+    if (saveInFlightRef.current || isSaving || (!isDirty && place != null)) return;
+    if (nameRef.current && !nameRef.current.validity.valid) {
+      setError({ field: 'name', message: nameRef.current.validationMessage });
+      revealInvalid(nameRef.current);
+      return;
     }
-    setIsSaving(true);
 
+    setError(null);
     try {
       const submittedState = draftState;
-      const saved = await onSave({
+      const input = {
         description: normalizeNullable(description),
         latitude: parsePlaceCoordinate(latitude, 'latitude'),
         longitude: parsePlaceCoordinate(longitude, 'longitude'),
@@ -131,23 +143,30 @@ export default function PlaceEditor({
           .split(',')
           .map((tag) => tag.trim())
           .filter(Boolean),
-      });
+      };
+      saveInFlightRef.current = true;
+      setIsSaving(true);
+      onSavingChange(true);
+      const saved = await onSave(input);
       setDraftState((current) =>
         rebasePlaceDraftAfterSave(current, submittedState, saved ?? undefined),
       );
-      setSaveNotice('savedNotice');
-      saveNoticeTimeoutRef.current = window.setTimeout(() => {
-        setSaveNotice(null);
-        saveNoticeTimeoutRef.current = null;
-      }, 1000);
     } catch (nextError) {
-      setError(nextError);
-      if (nextError instanceof ApiError && nextError.code === 'INVALID_LATITUDE')
-        latitudeRef.current?.focus();
-      if (nextError instanceof ApiError && nextError.code === 'INVALID_LONGITUDE')
-        longitudeRef.current?.focus();
+      const code = nextError instanceof ApiError ? nextError.code : null;
+      const field =
+        code === 'INVALID_LATITUDE'
+          ? 'latitude'
+          : code === 'INVALID_LONGITUDE'
+            ? 'longitude'
+            : undefined;
+      setError({ field, message: errorMessage(nextError, te) });
+      if (field) revealInvalid(field === 'latitude' ? latitudeRef.current : longitudeRef.current);
     } finally {
-      setIsSaving(false);
+      if (saveInFlightRef.current) {
+        saveInFlightRef.current = false;
+        setIsSaving(false);
+        onSavingChange(false);
+      }
     }
   }
 
@@ -159,17 +178,19 @@ export default function PlaceEditor({
     lastEmittedCoordsRef.current = coords;
     setDraftState(discardPlaceDraft(draftState));
     setError(null);
-    setSaveNotice(null);
     if (coords != null) onDiscard?.(coords);
   }
 
   function setDraftField(field: keyof PlaceDraft, value: string) {
     if (
-      ((field === 'latitude' && latitudeInvalid) || (field === 'longitude' && longitudeInvalid)) &&
-      value.trim() !== '' &&
-      isPlaceCoordinateValid(Number(value), field)
-    )
+      error &&
+      (!error.field ||
+        (error.field === field &&
+          value.trim() !== '' &&
+          (field === 'name' || isPlaceCoordinateValid(Number(value), field))))
+    ) {
       setError(null);
+    }
     setDraftState((current) => ({ ...current, draft: { ...current.draft, [field]: value } }));
   }
 
@@ -185,26 +206,26 @@ export default function PlaceEditor({
     }
   }
 
+  const unsaved = isDirty || place == null;
+  const status = isSaving ? 'progress' : error ? 'error' : unsaved ? 'warning' : 'success';
   return (
     <form
+      id={formId}
       className="stack place-editor place-editor-embedded place-editor-compact"
+      noValidate
       onSubmit={submit}
     >
       <div className="place-editor-content stack">
-        {error == null ? null : (
-          <div className="error" id={coordinateErrorId} role="alert">
-            {errorMessage(error, te)}
-          </div>
-        )}
-        {saveNotice == null ? null : (
-          <div className="success" role="status">
-            {t(saveNotice)}
-          </div>
-        )}
         <label htmlFor="radix-field-components-dashboard-placeeditor-tsx-1">
           {t('name')}
           <TextInput
             id="radix-field-components-dashboard-placeeditor-tsx-1"
+            data-draft-name=""
+            ref={nameRef}
+            aria-invalid={error?.field === 'name' || undefined}
+            aria-describedby={error?.field === 'name' ? statusId : undefined}
+            maxLength={128}
+            pattern=".*\S.*"
             required
             value={name}
             onChange={(event) => setDraftField('name', event.target.value)}
@@ -218,7 +239,7 @@ export default function PlaceEditor({
               ref={latitudeRef}
               aria-invalid={latitudeInvalid || undefined}
               aria-describedby={
-                latitudeInvalid ? `${coordinateHelpId} ${coordinateErrorId}` : coordinateHelpId
+                latitudeInvalid ? `${coordinateHelpId} ${statusId}` : coordinateHelpId
               }
               required
               inputMode="decimal"
@@ -233,7 +254,7 @@ export default function PlaceEditor({
               ref={longitudeRef}
               aria-invalid={longitudeInvalid || undefined}
               aria-describedby={
-                longitudeInvalid ? `${coordinateHelpId} ${coordinateErrorId}` : coordinateHelpId
+                longitudeInvalid ? `${coordinateHelpId} ${statusId}` : coordinateHelpId
               }
               required
               inputMode="decimal"
@@ -259,6 +280,7 @@ export default function PlaceEditor({
               {t('description')}
               <TextArea
                 id="radix-field-components-dashboard-placeeditor-tsx-5"
+                maxLength={1024}
                 value={description}
                 onChange={(event) => setDraftField('description', event.target.value)}
               />
@@ -300,31 +322,24 @@ export default function PlaceEditor({
           </section>
         )}
       </div>
-      <footer className="place-editor-footer place-save-footer">
-        <div className="place-save-state">
-          <span
-            className={isDirty || place == null ? 'unsaved-changes-label' : 'muted'}
-            role="status"
-            aria-live="polite"
-            aria-atomic="true"
-          >
-            {isSaving ? t('saving') : isDirty || place == null ? t('unsavedChanges') : t('saved')}
-          </span>
-          {isDirty ? (
-            <Button
-              className="secondary"
-              disabled={isSaving}
-              type="button"
-              onClick={discardChanges}
-            >
-              {t('discardChanges')}
-            </Button>
-          ) : null}
-        </div>
-        <Button className="place-save-primary" disabled={isSaving} type="submit">
-          {isSaving ? t('saving') : saveNotice == null ? t('savePlace') : t('saved')}
-        </Button>
-      </footer>
+      <EditorBar
+        workbar={workbar}
+        kind="place"
+        name={name || place?.name || ''}
+        formId={formId}
+        statusId={statusId}
+        status={status}
+        title={isSaving ? t('saving') : unsaved ? t('unsavedChanges') : t('saved')}
+        detail={error?.message}
+        saveLabel={isSaving ? t('saving') : t('savePlace')}
+        saveDisabled={isSaving || !unsaved}
+      >
+        {isDirty ? (
+          <Button className="secondary" disabled={isSaving} type="button" onClick={discardChanges}>
+            {t('discardChanges')}
+          </Button>
+        ) : null}
+      </EditorBar>
     </form>
   );
 }

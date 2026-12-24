@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
 import type { Place, Route } from '@/lib/api';
-import { matchesPlaceSearch, matchesRouteSearch } from './librarySearch.ts';
+import { matchesPlaceSearch, matchesRouteSearch, searchLibrary } from './librarySearch.ts';
 
 const place = (id: string, name: string, description: string | null, tags: string[]): Place =>
   ({ id, name, description, tags }) as Place;
@@ -63,10 +63,32 @@ test('protocol aliases remain invariant under Turkish locale folding', () => {
   assert.equal(matchesRouteSearch(ping, 'missing', 'tr', 'İleri geri'), false);
 });
 
-test('both screens normalize surrounding whitespace before matching', () => {
-  const query = '  NIGHT MARKET  '.trim().toLowerCase();
-  assert.deepEqual(
-    places.filter((item) => matchesPlaceSearch(item, query)).map((item) => item.id),
-    ['first'],
-  );
+test('the embedded list trims and folds search input across all three filters', () => {
+  const data = { places, routes };
+  const ids = (filter: 'all' | 'places' | 'routes', query: string) =>
+    searchLibrary(data, filter, query, 'en', () => '').map(({ item }) => item.id);
+  assert.deepEqual(ids('all', '  NIGHT MARKET  '), ['first']);
+  assert.deepEqual(ids('all', ' Quiet '), ['second', 'once']);
+  assert.deepEqual(ids('places', 'quiet'), ['second']);
+  assert.deepEqual(ids('routes', 'QUIET'), ['once']);
+  assert.deepEqual(ids('routes', 'night market'), []);
+  assert.deepEqual(ids('all', '  '), ['first', 'second', 'third', 'loop', 'once', 'ping']);
+});
+
+test('localized modes match without losing either kind when names and IDs overlap', () => {
+  const data = {
+    places: [place('shared', 'Harbor', null, []), place('other', 'Harbor', null, ['pier'])],
+    routes: [route('shared', 'Harbor', null, 'LOOP')],
+  };
+  const find = (query: string) =>
+    searchLibrary(data, 'all', query, 'zh-TW', (mode) => (mode === 'LOOP' ? '循環' : '')).map(
+      ({ kind, item }) => [kind, item.id],
+    );
+  assert.deepEqual(find('harbor'), [
+    ['places', 'shared'],
+    ['places', 'other'],
+    ['routes', 'shared'],
+  ]);
+  assert.deepEqual(find('循環'), [['routes', 'shared']]);
+  assert.deepEqual(find('pier'), [['places', 'other']]);
 });

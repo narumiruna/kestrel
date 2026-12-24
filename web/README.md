@@ -25,9 +25,9 @@ KESTREL_API_BASE_URL=http://localhost:3300 npm run dev
 - Optional provider-neutral OIDC login through the Kestrel backend; see [`docs/oidc.md`](../docs/oidc.md).
 - LocalStorage-backed access/refresh session with one retry after refresh.
 - Authenticated dashboard shell and logout.
-- Place list/create/edit/delete.
-- Route list/create/edit/delete.
-- MapLibre route editor: map/Saved place/exact-coordinate entry, marker drag, selected-waypoint controls, complete waypoint management, Undo/Redo, Reverse route, and Close loop.
+- One MapLibre workspace for Places and Routes. Switch between Library and Editor on the left without losing drafts. The bottom bar remains available when the panel is closed.
+- Library supports search, filters, sorting, details, sharing, deletion, and adding saved Places to the current route. Existing `/dashboard/library`, `/dashboard/library/places`, and `/dashboard/library/routes` URLs open the corresponding filter on the map.
+- Route editing: click the map or enter coordinates, drag markers, manage waypoints, Undo/Redo, Reverse route, and Close loop.
 - Route draft change summaries, default speed/mode/public flag, metadata-preserving revisions, and saved/draft clarity for Share and Android Device actions.
 - Place and route share-link controls in the dashboard: create, disable/re-enable, copy URL, and open the public page.
 - Public share page for place and latest route snapshots with map preview and signed-in copy-to-library action.
@@ -64,7 +64,7 @@ remain in Git. The `--check` command fails for missing or stale copies and write
 
 ## Focused browser regression
 
-`scripts/verify-web-review-browser.mjs` checks upload limits, password retry, library request ordering, coordinate editing, cross-tab refresh, and draft exits through Chrome DevTools Protocol. It uses in-memory fixtures, intercepts external page requests, and writes captures outside Git. It does not use a database, real account, AI provider, or physical device.
+`scripts/verify-web-review-browser.mjs` checks upload limits, password retry, library request ordering, map and panel continuity, dialog focus, sharing, coordinate editing, cross-tab refresh, and draft exits through Chrome DevTools Protocol. It uses in-memory fixtures, intercepts external page requests, and writes captures outside Git. It does not use a database, real account, AI provider, or physical device.
 
 Use separate terminals for the local servers:
 

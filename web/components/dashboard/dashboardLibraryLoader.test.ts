@@ -304,3 +304,37 @@ test('subscribers see committed snapshots and can unsubscribe without changing l
   assert.equal(loader.getSnapshot().selectedPlaceId, 'p2');
   assert.equal(snapshots.length, count);
 });
+
+for (const { resource, item, selectedKey } of resources) {
+  test(`deleting a ${resource} entry invalidates older reads and preserves unrelated selection`, async () => {
+    const { loader, requests } = setup();
+    const initial = refreshResource(loader, resource);
+    requests[0].read.resolve([item('first'), item('second')]);
+    await initial;
+    const old = refreshResource(loader, resource);
+    loader.removeItem(resource, 'second');
+    assert.equal(loader.getSnapshot()[selectedKey], 'first');
+    requests[1].read.resolve([item('first'), item('second')]);
+    await old;
+    assert.deepEqual(
+      loader.getSnapshot()[resource].map((entry) => entry.id),
+      ['first'],
+    );
+    loader.removeItem(resource, 'first');
+    assert.equal(loader.getSnapshot()[selectedKey], null);
+    assert.equal(loader.getSnapshot().isLoading, false);
+  });
+}
+
+test('saving a Place supersedes pending reads without resetting Routes', async () => {
+  const { loader, requests } = setup();
+  const pending = loader.refresh();
+  loader.upsertPlace(place('saved'));
+  assert.equal(loader.getSnapshot().isLoading, true);
+  requests[0].read.resolve([place('older')]);
+  requests[1].read.resolve([route('other')]);
+  await pending;
+  assert.equal(loader.getSnapshot().selectedPlaceId, 'saved');
+  assert.equal(loader.getSnapshot().places[0].name, 'saved');
+  assert.equal(loader.getSnapshot().selectedRouteId, 'other');
+});

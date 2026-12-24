@@ -261,6 +261,8 @@
     "showDetails": "Mostrar detalhes",
     "hideDetails": "Ocultar detalhes",
     "inspector": "Inspetor",
+    "newItem": "Novo",
+    "editor": "Editor",
     "noItemSelected": "Nenhum item selecionado"
   },
   "ZoomStack": {
@@ -282,7 +284,7 @@
     "goPlaces": "Ir para Biblioteca / Locais",
     "goRoutes": "Ir para Biblioteca / Rotas",
     "createEntry": "Criar uma entrada",
-    "focusSearch": "Focar o campo de pesquisa",
+    "focusSearch": "Focar a pesquisa na biblioteca",
     "toggleHelp": "Mostrar ou ocultar este guia",
     "closeOverlays": "Fechar painéis sobrepostos"
   },
@@ -692,6 +694,7 @@
     "viewHelp": "Modo de visualização: selecione um ponto de passagem no mapa ou na lista. Escolha Editar para alterar esta rota.",
     "addWaypoint": "Adicionar ponto de passagem",
     "onMap": "No mapa",
+    "addOnMap": "Adicionar no mapa",
     "fromPlaces": "A partir de locais guardados…",
     "enterCoordinates": "Introduzir coordenadas…",
     "cancelAdding": "Cancelar adição",
@@ -734,6 +737,8 @@
     "shareRevision": "Partilhar revisão guardada",
     "choosePlace": "Escolha um local guardado para adicionar ao traçado atual.",
     "waypointLabel": "Ponto de passagem",
+    "waypointSpeed": "Velocidade (km/h)",
+    "waypointPause": "Pausa (s)",
     "addFromPlaces": "Adicionar a partir de locais guardados",
     "retryPlaces": "Tentar carregar locais guardados novamente",
     "saveBeforeLink": "Guarde esta rota antes de criar um link público.",

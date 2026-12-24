@@ -1,5 +1,5 @@
-import LibraryCatalog from '@/components/dashboard/LibraryCatalog';
+import { redirect } from 'next/navigation';
 
-export default function PlacesLibraryPage() {
-  return <LibraryCatalog initialFilter="places" />;
+export default function LibraryEntry() {
+  redirect('/dashboard/map?library=places');
 }

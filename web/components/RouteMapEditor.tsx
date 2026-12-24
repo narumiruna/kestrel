@@ -12,9 +12,9 @@ import {
   type RouteMarkerTranslator,
 } from '@/components/dashboard/routeMarkerLabels';
 import {
+  getMapPadding,
   getRouteBounds,
   getRouteCoordinates,
-  getRouteViewportPadding,
 } from '@/components/dashboard/routeViewport';
 import { getStyleByName, OSM_ATTRIBUTION } from '@/components/mapStyle';
 import { syncAssistantCandidate } from '@/components/route-assistant/candidateLayer';
@@ -105,10 +105,8 @@ export default function RouteMapEditor({
   const selectedWaypointIndexRef = useRef(selectedWaypointIndex);
   const waypointsRef = useRef(waypoints);
   const currentStyleNameRef = useRef(styleName);
-  const keepRouteFittedRef = useRef(true);
-  const lastFitRequestRef = useRef(0);
+  const lastFitRequestRef = useRef<number | null>(null);
   const lastFocusTargetRef = useRef<RouteWaypoint | null>(null);
-  const pendingResizeFitRef = useRef(false);
 
   useEffect(() => {
     tRef.current = t;
@@ -177,6 +175,8 @@ export default function RouteMapEditor({
     setMapStatus('loading');
     canEditRouteRef.current = false;
     hasLoadedRef.current = false;
+    lastFitRequestRef.current = null;
+    lastFocusTargetRef.current = null;
     const firstWaypoint = waypointsRef.current[0];
     if (!isWebGlAvailable()) {
       mapStatusRef.current = 'unavailable';
@@ -203,6 +203,7 @@ export default function RouteMapEditor({
         style: getStyleByName(currentStyleNameRef.current),
         zoom: firstWaypoint == null ? 11 : 14,
       });
+      map.addControl(new maplibregl.ScaleControl(), 'bottom-left');
       setMapCanvasAvailable(map, false);
     } catch {
       containerRef.current.replaceChildren();
@@ -260,9 +261,7 @@ export default function RouteMapEditor({
           map.on('click', handleMapClick);
           isMapClickAttachedRef.current = true;
         }
-        keepRouteFittedRef.current = true;
-        fitWaypoints(map, waypointsRef.current);
-        onReadyRef.current?.(createRouteMapControls(map, waypointsRef, keepRouteFittedRef));
+        onReadyRef.current?.(createRouteMapControls(map, waypointsRef));
       } catch {
         clearMarkers(markersRef.current);
         canEditRouteRef.current = false;
@@ -315,30 +314,11 @@ export default function RouteMapEditor({
     });
     map.on('load', handleLoad);
     map.on('moveend', handleMoveEnd);
+    // MapLibre observes the container. A resize updates markers and capture state, not the camera.
     map.on('resize', handleMoveEnd);
     mapRef.current = map;
-    const handleUserMove = (event: { originalEvent?: unknown }) => {
-      if (event.originalEvent != null) keepRouteFittedRef.current = false;
-    };
-    map.on('movestart', handleUserMove);
-    let resizeFrame = 0;
-    const resizeObserver = new ResizeObserver(() => {
-      window.cancelAnimationFrame(resizeFrame);
-      resizeFrame = window.requestAnimationFrame(() => {
-        map.resize();
-        pendingResizeFitRef.current = keepRouteFittedRef.current;
-        if (pendingResizeFitRef.current && canEditRouteRef.current) {
-          pendingResizeFitRef.current = false;
-          fitWaypoints(map, waypointsRef.current, false);
-        }
-      });
-    });
-    resizeObserver.observe(containerRef.current);
 
     return () => {
-      window.cancelAnimationFrame(resizeFrame);
-      resizeObserver.disconnect();
-      map.off('movestart', handleUserMove);
       map.off('movestart', changedView);
       map.off('resize', changedView);
       map.off('error', tileError);
@@ -364,7 +344,6 @@ export default function RouteMapEditor({
   useEffect(() => {
     // Resync when the waypoint array changes; refs keep deferred style callbacks current.
     void waypoints;
-    keepRouteFittedRef.current = false;
     const map = mapRef.current;
 
     if (map == null || !hasLoadedRef.current) {
@@ -396,7 +375,7 @@ export default function RouteMapEditor({
           setMapCanvasAvailable(map, true);
           mapStatusRef.current = 'ready';
           setMapStatus('ready');
-          onReadyRef.current?.(createRouteMapControls(map, waypointsRef, keepRouteFittedRef));
+          onReadyRef.current?.(createRouteMapControls(map, waypointsRef));
         }
       } catch {
         clearMarkers(markersRef.current);
@@ -444,24 +423,22 @@ export default function RouteMapEditor({
     const map = mapRef.current;
     if (focusTarget == null) lastFocusTargetRef.current = null;
     const action = getRouteCameraAction({
-      hasFitRequest: fitRequest !== 0 && fitRequest !== lastFitRequestRef.current,
+      fitRequest,
+      lastFitRequest: lastFitRequestRef.current,
       hasFocusRequest: focusTarget != null && focusTarget !== lastFocusTargetRef.current,
       isReady: map != null && mapStatus === 'ready' && canEditRouteRef.current,
-      shouldRefitAfterResize: pendingResizeFitRef.current && keepRouteFittedRef.current,
     });
     if (map == null || action == null) return;
-    pendingResizeFitRef.current = false;
     lastFocusTargetRef.current = focusTarget;
     if (action === 'fit') {
       lastFitRequestRef.current = fitRequest;
-      keepRouteFittedRef.current = true;
       fitWaypoints(map, waypointsRef.current);
       return;
     }
     if (focusTarget == null) return;
     const point = map.project([focusTarget.longitude, focusTarget.latitude]);
     const canvas = map.getCanvas();
-    const padding = getMapPadding(map);
+    const padding = getMapPadding(map.getContainer());
     if (
       point.x >= padding.left &&
       point.x <= canvas.clientWidth - padding.right &&
@@ -469,7 +446,6 @@ export default function RouteMapEditor({
       point.y <= canvas.clientHeight - padding.bottom
     )
       return;
-    keepRouteFittedRef.current = false;
     map.easeTo({
       center: [focusTarget.longitude, focusTarget.latitude],
       offset: [(padding.left - padding.right) / 2, (padding.top - padding.bottom) / 2],
@@ -493,10 +469,6 @@ export default function RouteMapEditor({
     onCaptureViewChangeRef.current?.();
     captureTileErrorRef.current = false;
 
-    const center = map.getCenter();
-    const zoom = map.getZoom();
-    const bearing = map.getBearing();
-    const pitch = map.getPitch();
     canEditRouteRef.current = false;
     setMapCanvasAvailable(map, false);
     mapStatusRef.current = 'loading';
@@ -512,6 +484,8 @@ export default function RouteMapEditor({
     }, 12_000);
     const update = () => {
       window.clearTimeout(styleReadyTimeout);
+      // An initial style change (e.g. a saved preference) still has a pending map load.
+      if (!hasLoadedRef.current) return;
       try {
         syncRoutePreview({
           locale: localeRef.current,
@@ -526,12 +500,11 @@ export default function RouteMapEditor({
           selectedWaypointIndex: selectedWaypointIndexRef.current,
           waypoints: waypointsRef.current,
         });
-        map.jumpTo({ bearing, center, pitch, zoom });
         canEditRouteRef.current = true;
         setMapCanvasAvailable(map, true);
         mapStatusRef.current = 'ready';
         setMapStatus('ready');
-        onReadyRef.current?.(createRouteMapControls(map, waypointsRef, keepRouteFittedRef));
+        onReadyRef.current?.(createRouteMapControls(map, waypointsRef));
       } catch {
         clearMarkers(markersRef.current);
         canEditRouteRef.current = false;
@@ -823,31 +796,14 @@ function getWaypointMarkerPositionClass(index: number, waypointCount: number): s
   return 'route-marker-middle';
 }
 
-function fitWaypoints(map: MapLibreMap, waypoints: RouteWaypoint[], animate = true) {
+function fitWaypoints(map: MapLibreMap, waypoints: RouteWaypoint[]) {
   const bounds = getRouteBounds(waypoints);
   if (bounds == null) return;
   map.fitBounds(bounds, {
-    duration: animate && !window.matchMedia('(prefers-reduced-motion: reduce)').matches ? 350 : 0,
+    duration: window.matchMedia('(prefers-reduced-motion: reduce)').matches ? 0 : 350,
     maxZoom: waypoints.length === 1 ? 14 : 15,
-    padding: getMapPadding(map),
+    padding: getMapPadding(map.getContainer()),
   });
-}
-
-function getMapPadding(map: MapLibreMap) {
-  const container = map.getContainer();
-  const viewport = container.getBoundingClientRect();
-  const stage = container.closest('.cartographer-stage');
-  const obstacles = Array.from(
-    stage?.querySelectorAll<HTMLElement>(
-      '.field-notebook, .index-card, .workspace-topbar, .map-control-stack, .route-map-add-notice, .maplibregl-ctrl-bottom-right',
-    ) ?? [],
-  )
-    .filter((element) => {
-      const style = window.getComputedStyle(element);
-      return style.visibility !== 'hidden' && style.display !== 'none';
-    })
-    .map((element) => element.getBoundingClientRect());
-  return getRouteViewportPadding(viewport, obstacles);
 }
 
 function syncLineLayer(map: MapLibreMap, waypoints: RouteWaypoint[]) {
@@ -954,21 +910,15 @@ function isWebGlAvailable(): boolean {
 function createRouteMapControls(
   map: MapLibreMap,
   waypointsRef: { current: RouteWaypoint[] },
-  keepRouteFittedRef: { current: boolean },
 ): RouteMapControls {
   return {
-    fit: () => {
-      keepRouteFittedRef.current = true;
-      fitWaypoints(map, waypointsRef.current);
-    },
+    fit: () => fitWaypoints(map, waypointsRef.current),
     zoomIn: () => {
-      keepRouteFittedRef.current = false;
       map.zoomIn({
         duration: window.matchMedia('(prefers-reduced-motion: reduce)').matches ? 0 : 180,
       });
     },
     zoomOut: () => {
-      keepRouteFittedRef.current = false;
       map.zoomOut({
         duration: window.matchMedia('(prefers-reduced-motion: reduce)').matches ? 0 : 180,
       });

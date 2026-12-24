@@ -5,6 +5,7 @@ import * as maplibregl from 'maplibre-gl';
 import { useTranslations } from 'next-intl';
 import { type MutableRefObject, useEffect, useRef } from 'react';
 import { arePlaceCoordinatesValid } from '@/components/dashboard/placeCoordinates';
+import { getMapPadding } from '@/components/dashboard/routeViewport';
 import { DEFAULT_MAP_CENTER, getStyleByName } from '@/components/mapStyle';
 import { useMapStyle } from '@/hooks/useMapStyle';
 import { mapLibreLocale, updateMapLabels } from '@/i18n/map';
@@ -26,6 +27,8 @@ type Props = {
   selectedPlaceId: string | null;
 };
 
+type PlaceMapState = Pick<Props, 'draftCoords' | 'places' | 'selectedPlaceId'>;
+
 export default function CartographerPlaceMap({
   className = 'cartographer-map',
   draftCoords,
@@ -45,7 +48,12 @@ export default function CartographerPlaceMap({
   const draftMarkerRef = useRef<Marker | null>(null);
   const stateRef = useRef({ draftCoords, places, selectedPlaceId });
   const callbacksRef = useRef({ onChangeDraftCoords, onReady, onSelectPlace });
-  const initialStateRef = useRef({ draftCoords, places, styleName });
+  const currentStyleNameRef = useRef(styleName);
+  const selectedPlace = places.find((place) => place.id === selectedPlaceId);
+  const selectedLatitude = selectedPlace?.latitude;
+  const selectedLongitude = selectedPlace?.longitude;
+  const hasUnselectedPins =
+    selectedPlaceId == null && (places.length > 0 || arePlaceCoordinatesValid(draftCoords));
 
   useEffect(() => {
     stateRef.current = { draftCoords, places, selectedPlaceId };
@@ -60,39 +68,27 @@ export default function CartographerPlaceMap({
       return;
     }
 
+    const initial = stateRef.current;
     const initialCenter =
-      (arePlaceCoordinatesValid(initialStateRef.current.draftCoords)
-        ? initialStateRef.current.draftCoords
-        : initialStateRef.current.places.find(arePlaceCoordinatesValid)) ?? DEFAULT_MAP_CENTER;
+      (arePlaceCoordinatesValid(initial.draftCoords)
+        ? initial.draftCoords
+        : initial.places.find(arePlaceCoordinatesValid)) ?? DEFAULT_MAP_CENTER;
     const map = new maplibregl.Map({
+      attributionControl: { compact: false },
       center: [initialCenter.longitude, initialCenter.latitude],
       container: containerRef.current,
       locale: mapLibreLocale(labelsRef.current),
-      style: getStyleByName(initialStateRef.current.styleName),
-      zoom: initialStateRef.current.places.length === 0 ? 11 : 13,
+      style: getStyleByName(currentStyleNameRef.current),
+      zoom: initial.places.length === 0 ? 11 : 13,
     });
+    map.addControl(new maplibregl.ScaleControl(), 'bottom-left');
+    mapRef.current = map;
 
-    map.on('load', () => {
-      syncPlaceMarkers({
-        draftCoords: stateRef.current.draftCoords,
-        draftMarkerRef,
-        markersRef: markersRef.current,
-        map,
-        onChangeDraftCoords: callbacksRef.current.onChangeDraftCoords,
-        onSelectPlace: callbacksRef.current.onSelectPlace,
-        places: stateRef.current.places,
-        selectedPlaceId: stateRef.current.selectedPlaceId,
-        labels: labelsRef.current,
-      });
-      callbacksRef.current.onReady?.({
-        fit: () => fitPlaces(map, stateRef.current.places, stateRef.current.draftCoords),
-        zoomIn: () => map.zoomIn({ duration: 180 }),
-        zoomOut: () => map.zoomOut({ duration: 180 }),
-      });
-      panToSelectedPlace(map, stateRef.current.places, stateRef.current.selectedPlaceId, 0);
-      if (stateRef.current.selectedPlaceId == null) {
-        fitPlaces(map, stateRef.current.places, stateRef.current.draftCoords);
-      }
+    // The camera and DOM markers work before tiles load. Don't replay an old view on style.load.
+    callbacksRef.current.onReady?.({
+      fit: () => fitPlaces(map, stateRef.current),
+      zoomIn: () => map.zoomIn({ duration: 180 }),
+      zoomOut: () => map.zoomOut({ duration: 180 }),
     });
 
     map.on('click', (event) => {
@@ -108,8 +104,6 @@ export default function CartographerPlaceMap({
         callbacksRef.current.onChangeDraftCoords(coords);
       }
     });
-
-    mapRef.current = map;
 
     return () => {
       markersRef.current.forEach((marker) => {
@@ -133,58 +127,49 @@ export default function CartographerPlaceMap({
 
     syncPlaceMarkers({
       draftCoords,
+      places,
+      selectedPlaceId,
       draftMarkerRef,
       markersRef: markersRef.current,
       map,
-      onChangeDraftCoords,
-      onSelectPlace,
-      places,
-      selectedPlaceId,
+      onChangeDraftCoords: (coords) => callbacksRef.current.onChangeDraftCoords?.(coords),
+      onSelectPlace: (id) => callbacksRef.current.onSelectPlace(id),
       labels: t,
     });
     updateMapLabels(map.getContainer(), t);
-  }, [draftCoords, onChangeDraftCoords, onSelectPlace, places, selectedPlaceId, t]);
+  }, [draftCoords, places, selectedPlaceId, t]);
 
   useEffect(() => {
     const map = mapRef.current;
-
-    if (map == null) {
+    if (map == null) return;
+    if (selectedPlaceId == null) {
+      if (hasUnselectedPins) fitPlaces(map, stateRef.current);
       return;
     }
-
-    panToSelectedPlace(map, places, selectedPlaceId, 350);
-  }, [places, selectedPlaceId]);
-
-  useEffect(() => {
-    const map = mapRef.current;
-
-    if (map == null) {
+    // The editor can publish its new draft after the selection changes. Follow the saved ID,
+    // not the previous draft or a new array of otherwise unchanged places.
+    if (selectedLatitude == null || selectedLongitude == null) return;
+    if (!arePlaceCoordinatesValid({ latitude: selectedLatitude, longitude: selectedLongitude }))
       return;
-    }
-
-    const center = map.getCenter();
-    const zoom = map.getZoom();
-    const bearing = map.getBearing();
-    const pitch = map.getPitch();
-
-    map.setStyle(getStyleByName(styleName));
-    map.once('style.load', () => {
-      syncPlaceMarkers({
-        draftCoords: stateRef.current.draftCoords,
-        draftMarkerRef,
-        markersRef: markersRef.current,
-        map,
-        onChangeDraftCoords: callbacksRef.current.onChangeDraftCoords,
-        onSelectPlace: callbacksRef.current.onSelectPlace,
-        places: stateRef.current.places,
-        selectedPlaceId: stateRef.current.selectedPlaceId,
-        labels: labelsRef.current,
-      });
-      map.jumpTo({ bearing, center, pitch, zoom });
+    map.easeTo({
+      center: [selectedLongitude, selectedLatitude],
+      duration: 350,
+      zoom: Math.max(map.getZoom(), 14),
     });
+  }, [hasUnselectedPins, selectedLatitude, selectedLongitude, selectedPlaceId]);
+
+  useEffect(() => {
+    if (currentStyleNameRef.current === styleName) return;
+    currentStyleNameRef.current = styleName;
+    mapRef.current?.setStyle(getStyleByName(styleName));
   }, [styleName]);
 
   return <div className={className} ref={containerRef} />;
+}
+
+function visibleSavedPlaces({ draftCoords, places, selectedPlaceId }: PlaceMapState) {
+  const replacedId = arePlaceCoordinatesValid(draftCoords) ? selectedPlaceId : null;
+  return places.filter((place) => place.id !== replacedId && arePlaceCoordinatesValid(place));
 }
 
 function syncPlaceMarkers({
@@ -213,7 +198,7 @@ function syncPlaceMarkers({
   });
   markersRef.length = 0;
 
-  places.filter(arePlaceCoordinatesValid).forEach((place) => {
+  visibleSavedPlaces({ draftCoords, places, selectedPlaceId }).forEach((place) => {
     const isActive = place.id === selectedPlaceId;
     const marker = new maplibregl.Marker({
       element: createPlaceMarkerElement({
@@ -245,6 +230,7 @@ function syncPlaceMarkers({
     })
       .setLngLat([draftCoords.longitude, draftCoords.latitude])
       .addTo(map);
+    createdMarker.getElement().addEventListener('click', (event) => event.stopPropagation());
     createdMarker.on('dragend', () => {
       const lngLat = createdMarker.getLngLat();
 
@@ -273,33 +259,10 @@ function createPlaceMarkerElement({ active, label }: { active: boolean; label: s
   return element;
 }
 
-function panToSelectedPlace(
-  map: MapLibreMap,
-  places: Place[],
-  selectedPlaceId: string | null,
-  duration: number,
-) {
-  const selectedPlace = places.find((place) => place.id === selectedPlaceId);
-
-  if (!arePlaceCoordinatesValid(selectedPlace)) {
-    return;
-  }
-
-  map.easeTo({
-    center: [selectedPlace.longitude, selectedPlace.latitude],
-    duration,
-    zoom: Math.max(map.getZoom(), 14),
-  });
-}
-
-function fitPlaces(
-  map: MapLibreMap,
-  places: Place[],
-  draftCoords: { latitude: number; longitude: number } | null,
-) {
+function fitPlaces(map: MapLibreMap, state: PlaceMapState) {
   const points = [
-    ...places.filter(arePlaceCoordinatesValid),
-    ...(arePlaceCoordinatesValid(draftCoords) ? [draftCoords] : []),
+    ...visibleSavedPlaces(state),
+    ...(arePlaceCoordinatesValid(state.draftCoords) ? [state.draftCoords] : []),
   ];
 
   if (points.length === 0) {
@@ -331,7 +294,7 @@ function fitPlaces(
   map.fitBounds(bounds, {
     duration: 250,
     maxZoom: 14,
-    padding: 92,
+    padding: getMapPadding(map.getContainer()),
   });
 }
 
