@@ -64,7 +64,7 @@ remain in Git. The `--check` command fails for missing or stale copies and write
 
 ## Focused browser regression
 
-`scripts/verify-web-review-browser.mjs` checks upload limits, password retry, library request ordering, map and panel continuity, dialog focus, sharing, coordinate editing, cross-tab refresh, draft exits, direct Account navigation and confirmed sign-out through Chrome DevTools Protocol. It uses in-memory fixtures, intercepts external page requests, and writes captures outside Git. It does not use a database, real account, AI provider, or physical device.
+`scripts/verify-web-review-browser.mjs` checks upload limits, password retry, library request ordering, map and panel continuity, dialog focus, sharing, coordinate editing, cross-tab refresh, draft exits, direct Account navigation, panel and item restoration after a retry or deletion, and confirmed sign-out through Chrome DevTools Protocol. It uses in-memory fixtures, intercepts external page requests, and writes captures outside Git. It does not use a database, real account, AI provider, or physical device.
 
 Use separate terminals for the local servers:
 

@@ -79,12 +79,12 @@ export default function DashboardMapPage() {
     isLoading,
     lastLoadedAt,
     places,
+    placesError,
     refresh,
     routes,
+    routesError,
     removeItem,
     upsertPlace,
-    selectedPlaceId,
-    selectedRouteId,
     setSelectedPlaceId,
     setSelectedRouteId,
     upsertRoute,
@@ -92,13 +92,23 @@ export default function DashboardMapPage() {
   const router = useRouter();
 
   const pendingDraftRestoreFocusRef = useRef<HTMLElement | null>(null);
-  const hasAppliedInitialRequestRef = useRef(false);
+  const [pendingRequest, setPendingRequest] = useState<ReturnType<
+    typeof readWorkspaceRequest
+  > | null>(null);
+  // Do not expose the loader's first item while a specific selection is pending.
+  const selectedPlaceId =
+    pendingRequest?.kind === 'places'
+      ? (pendingRequest.selected ?? libraryData.selectedPlaceId)
+      : libraryData.selectedPlaceId;
+  const selectedRouteId =
+    pendingRequest?.kind === 'routes'
+      ? (pendingRequest.selected ?? libraryData.selectedRouteId)
+      : libraryData.selectedRouteId;
   const initialCreationKindRef = useRef<MapKind | null>(null);
   const routeDraftRouteIdRef = useRef<string | null>(null);
   const placeDraftPlaceIdRef = useRef<string | null>(null);
   const routeSaveInFlightRef = useRef(false);
   const [isRouteSaving, setIsRouteSaving] = useState(false);
-  const [historyNavigationVersion, setHistoryNavigationVersion] = useState(0);
   const [activeKind, setActiveKind] = useState<MapKind>('routes');
 
   const [viewportControls, setViewportControls] = useState<ViewportControls | null>(null);
@@ -196,69 +206,77 @@ export default function DashboardMapPage() {
   useDraftHistoryGuard(hasDirtyDraft || isSaving, (proceed) => requestDraftAction(proceed));
 
   useEffect(() => {
-    if (isLoading || hasAppliedInitialRequestRef.current) {
-      return;
+    function readRequest() {
+      const request = readWorkspaceRequest(window.location.search);
+      setPendingRequest(request);
+      setActiveKind(request.kind);
+      if (request.library) panels.setFilter(request.library);
     }
+    function syncHistorySelection() {
+      if (window.location.pathname !== '/dashboard/map') return;
+      resetDraftState();
+      readRequest();
+    }
+    readRequest();
+    window.addEventListener('popstate', syncHistorySelection);
+    return () => window.removeEventListener('popstate', syncHistorySelection);
+  }, [resetDraftState, panels.setFilter]);
 
+  useEffect(() => {
+    if (isLoading || !pendingRequest) return;
     const {
       kind: requestedKind,
       selected: requestedId,
       create: isNew,
       panel: requestedPanel,
-      library,
-    } = readWorkspaceRequest(window.location.search);
-    if (library) panels.setFilter(library);
+      closedTool,
+    } = pendingRequest;
+    const isPlace = requestedKind === 'places';
+    if (requestedId && (isPlace ? placesError : routesError)) return;
+
+    setPendingRequest(null);
+    if (requestedId) {
+      const found = (isPlace ? places : routes).some((item) => item.id === requestedId);
+      const select = isPlace ? setSelectedPlaceId : setSelectedRouteId;
+      select(found ? requestedId : null);
+      if (!found) {
+        openLibrary();
+        return;
+      }
+    }
     if (isNew) openEditor(true);
     else if (requestedPanel === 'editor') openEditor();
-    else if (requestedPanel === 'closed') panels.focusMap();
-    else if (historyNavigationVersion > 0 && requestedId == null) openLibrary();
+    else if (requestedPanel === 'closed') panels.focusMap(closedTool ?? 'library');
+    else if (panel !== 'library') openLibrary();
 
-    hasAppliedInitialRequestRef.current = true;
-    setActiveKind(requestedKind);
-
-    if (requestedKind === 'places') {
-      if (isNew) {
-        initialCreationKindRef.current = 'places';
-        setSelectedPlaceId(null);
-        setDraftPlaceCoords(DEFAULT_MAP_CENTER);
-        setIsNewPlace(true);
-        setPlaceDraftNonce((current) => current + 1);
-      } else if (places.some((place) => place.id === requestedId)) {
-        setSelectedPlaceId(requestedId);
-      }
-    } else if (isNew) {
-      initialCreationKindRef.current = 'routes';
+    if (!isNew) return;
+    initialCreationKindRef.current = requestedKind;
+    if (isPlace) {
+      setSelectedPlaceId(null);
+      setDraftPlaceCoords(DEFAULT_MAP_CENTER);
+      setIsNewPlace(true);
+      setPlaceDraftNonce((current) => current + 1);
+    } else {
       setSelectedRouteId(null);
       routeDraftRouteIdRef.current = null;
       setRouteDraftState(createRouteDraftState(null));
       setIsNewRoute(true);
       dispatchWorkflow({ type: 'mode', mode: 'edit' });
-    } else if (routes.some((route) => route.id === requestedId)) {
-      setSelectedRouteId(requestedId);
     }
   }, [
-    historyNavigationVersion,
+    pendingRequest,
+    panel,
     isLoading,
     places,
+    placesError,
     routes,
+    routesError,
     setSelectedPlaceId,
     setSelectedRouteId,
     openEditor,
     openLibrary,
-    panels.setFilter,
     panels.focusMap,
   ]);
-
-  useEffect(() => {
-    const syncHistorySelection = () => {
-      if (window.location.pathname !== '/dashboard/map') return;
-      resetDraftState();
-      hasAppliedInitialRequestRef.current = false;
-      setHistoryNavigationVersion((version) => version + 1);
-    };
-    window.addEventListener('popstate', syncHistorySelection);
-    return () => window.removeEventListener('popstate', syncHistorySelection);
-  }, [resetDraftState]);
 
   useEffect(() => {
     if (isNewRoute || initialCreationKindRef.current === 'routes') {
@@ -423,6 +441,7 @@ export default function DashboardMapPage() {
       return;
     }
     requestDraftAction(() => {
+      setPendingRequest(null);
       resetDraftState();
       setActiveKind(kind);
       if (kind === 'routes') setSelectedRouteId(id);
@@ -433,6 +452,7 @@ export default function DashboardMapPage() {
 
   function createItem(kind: MapKind) {
     requestDraftAction(() => {
+      setPendingRequest(null);
       resetDraftState();
       setActiveKind(kind);
       if (kind === 'routes') {
@@ -538,6 +558,7 @@ export default function DashboardMapPage() {
     selected: selectedId,
     library: panels.filter,
     panel,
+    closedTool: panels.tool,
   });
 
   return (

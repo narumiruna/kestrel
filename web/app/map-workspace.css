@@ -1102,7 +1102,7 @@
   gap: 8px;
   min-width: 0;
 }
-.single-workspace .workspace-rail :is(button, .rail-account) {
+.single-workspace .workspace-rail :is(button, .rail-panel, .rail-account) {
   box-sizing: border-box;
   text-decoration: none;
   flex-shrink: 0;
@@ -1136,7 +1136,7 @@
   font-weight: 600;
   color: var(--kestrel-on-primary);
 }
-.workspace-rail button svg {
+.workspace-rail :is(button, .rail-panel) svg {
   width: 18px;
   height: 18px;
 }
@@ -1152,6 +1152,7 @@
   transform: none;
 }
 .single-workspace .workspace-rail button:hover:not(:disabled),
+.single-workspace .workspace-rail .rail-panel:hover,
 .single-workspace .workspace-rail button[aria-expanded="true"],
 .single-workspace .workspace-rail .rail-account:is(:hover, [aria-current]) {
   color: var(--accent);

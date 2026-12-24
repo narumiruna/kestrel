@@ -50,6 +50,20 @@ test('Account links round-trip the saved item, filter and open or closed map pan
   }
 });
 
+test('a closed panel remembers Editor only until the user chooses a panel', () => {
+  const request = readWorkspaceRequest('?panel=closed&tool=editor');
+  assert.equal(request.closedTool, 'editor');
+  assert.equal(workspaceHref('account', request), '/dashboard/account?panel=closed&tool=editor');
+  assert.equal(workspaceHref('map', request), '/dashboard/map?panel=closed&tool=editor');
+  assert.equal(workspaceHref('map', { ...request, panel: 'library' }), '/dashboard/map');
+  assert.equal(
+    workspaceHref('map', { ...request, panel: 'editor' }),
+    '/dashboard/map?panel=editor',
+  );
+  assert.equal(readWorkspaceRequest('?panel=closed&tool=other').closedTool, undefined);
+  assert.equal(readWorkspaceRequest('?tool=editor').closedTool, undefined);
+});
+
 test('leaving settings cannot replay a discarded draft or use arbitrary return URLs', () => {
   const request = readWorkspaceRequest(
     '?new=1&selected=old&panel=other&returnTo=https://example.test',

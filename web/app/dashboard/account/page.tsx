@@ -27,7 +27,11 @@ import type {
 } from '@/lib/api';
 import { AccountPreferences } from './AccountPreferences';
 import { AccountSidebar } from './AccountSidebar';
-import { resolveAccountNavigation } from './accountNavigation';
+import {
+  rememberAiWorkspace,
+  resolveAccountNavigation,
+  restoreAiWorkspace,
+} from './accountNavigation';
 import { describeSession, formatDate } from './accountPresentation';
 
 type PendingAction =
@@ -56,6 +60,7 @@ export default function AccountSettingsPage() {
   const locale = useLocale();
   const previousLocaleRef = useRef(locale);
   const auth = useDashboardAuth();
+  const sessionId = auth.session?.session.id;
   const [sessions, setSessions] = useState<AuthSessionSummary[]>([]);
   const [devices, setDevices] = useState<RemoteDevice[]>([]);
   const [oidcLinkStatus, setOidcLinkStatus] = useState<OidcLinkStatus | null>(null);
@@ -187,9 +192,11 @@ export default function AccountSettingsPage() {
       return;
     }
     function syncNavigation() {
-      const next = resolveAccountNavigation(new URL(window.location.href));
-      if (next.linked) {
-        setNotice('oidcLinked');
+      const url = new URL(window.location.href);
+      restoreAiWorkspace(url, sessionId);
+      const next = resolveAccountNavigation(url);
+      if (next.linked) setNotice('oidcLinked');
+      if (next.linked || url.href !== window.location.href) {
         window.history.replaceState(window.history.state, '', next.href);
       }
       setNavigation(next);
@@ -201,7 +208,7 @@ export default function AccountSettingsPage() {
       window.removeEventListener('hashchange', syncNavigation);
       window.removeEventListener('popstate', syncNavigation);
     };
-  }, [auth.isHydrated]);
+  }, [auth.isHydrated, sessionId]);
 
   useEffect(() => {
     if (previousLocaleRef.current === locale) return;
@@ -265,7 +272,7 @@ export default function AccountSettingsPage() {
     setNotice(null);
     const clientNonce = createOidcLinkNonce();
     try {
-      if (!saveOidcLinkAttempt(clientNonce)) {
+      if (!saveOidcLinkAttempt(clientNonce, workspace)) {
         clearOidcLinkState();
         setError({ key: 'storageError' });
         setIsSubmitting(false);
@@ -343,7 +350,7 @@ export default function AccountSettingsPage() {
         isRefreshing={areSessionsLoading || areDevicesLoading || isOidcLinkStatusLoading}
         username={auth.session.user.username}
         accountHref={backHref}
-        onToggle={(panel) => router.push(workspaceHref('map', { ...workspace, panel }))}
+        workspace={workspace}
         onNew={(kind) => router.push(`/dashboard/map?kind=${kind}&new=1`)}
         onRefresh={loadSecurityData}
       />
@@ -373,6 +380,9 @@ export default function AccountSettingsPage() {
                   key={auth.session.session.id}
                   apiRequest={auth.apiRequest}
                   active={section === 'ai-assistant'}
+                  onDeparture={(id) => {
+                    if (sessionId) rememberAiWorkspace(id, sessionId, workspace);
+                  }}
                 />
               </div>
             </section>

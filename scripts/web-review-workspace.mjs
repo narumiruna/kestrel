@@ -179,6 +179,7 @@ export async function verifyWorkspace(
     await p.evaluate(placesFilter),
   );
 
+  await verifyAccountReturn(p, { check, config, navigate });
   await config({ expand: true });
   await navigate(
     "/dashboard/library",
@@ -519,6 +520,57 @@ export async function verifyWorkspace(
     "Escape works after Undo disables its focused button",
     await p.evaluate(
       `${selector(undo)}.disabled && ${selector(adding)}.ariaPressed==='false'`,
+    ),
+  );
+}
+
+async function verifyAccountReturn(p, { check, config, navigate }) {
+  const click = (css) => p.click(selector(css));
+  const route = "66666666-6666-4666-8666-666666666666";
+  const context = `selected=${route}&library=routes`;
+  const panel = 'document.querySelector(".cartographer-stage")?.dataset.panel';
+  const accountReady = `document.querySelector('.account-security-back[href*="${route}"]')`;
+  const editorReady = `${panel}==='editor' && document.querySelector('#route-name')?.value==='Return route'`;
+  await navigate(`/dashboard/account?${context}&panel=editor`, accountReady);
+  check(
+    "Account has direct Library and Editor links for the same selection",
+    await p.evaluate(
+      `document.querySelector('a.rail-panel[href="/dashboard/map?${context}"]') &&
+       !!document.querySelector('a.rail-panel[href="/dashboard/map?${context}&panel=editor"]')`,
+    ),
+  );
+  await config({ failRoutes: true, extraRoute: true });
+  await click(".account-security-back");
+  await p.wait("document.querySelector('.library-load-error button')", "route load failure");
+  check("a failed return keeps Retry visible", await p.evaluate(`${panel}==='library'`));
+  await click(".library-load-error button");
+  await p.wait(editorReady, "restore second route");
+  check("Retry opens the requested route, not the first route", await p.evaluate(editorReady));
+
+  await click(".map-style-trigger");
+  await click(".map-focus-menu-item");
+  await p.wait(`${panel}==='closed'`, "Focus map");
+  await click(".rail-account");
+  await p.wait(accountReady, "Account from closed Editor");
+  await click(".rail-account");
+  await p.wait(`${panel}==='closed'`, "restore closed panel");
+  await click(".map-style-trigger");
+  await click(".map-focus-menu-item");
+  await p.wait(editorReady, "Show panels restores Editor");
+  check("Show panels restores the same Editor after Account", await p.evaluate(editorReady));
+
+  await click(".rail-account");
+  await p.wait(accountReady, "Account before removal");
+  await config({ extraRoute: false });
+  await click(".account-security-back");
+  await p.wait(
+    `document.querySelector('.library-item-row[data-kind=routes]') && !document.querySelector('.workspace-refresh-button').disabled`,
+    "load without the selected route",
+  );
+  check(
+    "a missing item returns to Library without selecting another record",
+    await p.evaluate(
+      `${panel}==='library' && !document.querySelector('.library-item-row[data-selected=true], #route-name')`,
     ),
   );
 }

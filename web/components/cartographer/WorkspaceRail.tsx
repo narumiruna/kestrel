@@ -6,33 +6,28 @@ import { useRef } from 'react';
 import { BrandMark } from '@/components/BrandMark';
 import { LayersIcon, Pencil1Icon, PlusIcon, ReloadIcon } from '@/components/ui/icons';
 import { Button, Menu, MenuSurface } from '@/components/ui/radix-ui';
-import type { MapKind, PanelTool } from './workspace';
+import { type MapKind, type PanelTool, type WorkspaceLocation, workspaceHref } from './workspace';
 
 type WorkspaceRailProps = {
-  panel: PanelTool | 'closed' | 'account';
   username: string;
   isRefreshing: boolean;
   statusError?: string | null;
   statusLabel?: string | null;
   onRefresh: () => void;
-  onToggle: (tool: PanelTool) => void;
   onNew: (kind: MapKind) => void;
   accountHref: string;
-  onNavigateAccount?: (href: string) => void;
-};
+} & (
+  | { panel: 'account'; workspace: WorkspaceLocation }
+  | {
+      panel: PanelTool | 'closed';
+      onToggle: (tool: PanelTool) => void;
+      onNavigateAccount: (href: string) => void;
+    }
+);
 
-export function WorkspaceRail({
-  panel,
-  username,
-  isRefreshing,
-  statusError,
-  statusLabel,
-  onRefresh,
-  onToggle,
-  onNew,
-  accountHref,
-  onNavigateAccount,
-}: WorkspaceRailProps) {
+export function WorkspaceRail(props: WorkspaceRailProps) {
+  const { panel, username, isRefreshing, statusError, statusLabel, onRefresh, onNew, accountHref } =
+    props;
   const t = useTranslations('Stage');
   const tm = useTranslations('MapWorkspace');
   const tabs = useTranslations('WorkspaceTabs');
@@ -74,26 +69,40 @@ export function WorkspaceRail({
           {tm('newPlace')}
         </Menu.Item>
       </MenuSurface>
-      <Button
-        type="button"
-        variant="ghost"
-        aria-expanded={inSettings ? undefined : panel === 'library'}
-        aria-controls={inSettings ? undefined : 'workspace-library'}
-        onClick={() => onToggle('library')}
-      >
-        <LayersIcon />
-        {tabs('library')}
-      </Button>
-      <Button
-        type="button"
-        variant="ghost"
-        aria-expanded={inSettings ? undefined : panel === 'editor'}
-        aria-controls={inSettings ? undefined : 'workspace-editor'}
-        onClick={() => onToggle('editor')}
-      >
-        <Pencil1Icon />
-        {t('editor')}
-      </Button>
+      {(['library', 'editor'] as const).map((tool) => {
+        const content =
+          tool === 'library' ? (
+            <>
+              <LayersIcon />
+              {tabs('library')}
+            </>
+          ) : (
+            <>
+              <Pencil1Icon />
+              {t('editor')}
+            </>
+          );
+        return props.panel === 'account' ? (
+          <Link
+            key={tool}
+            className="rail-panel"
+            href={workspaceHref('map', { ...props.workspace, panel: tool })}
+          >
+            {content}
+          </Link>
+        ) : (
+          <Button
+            key={tool}
+            type="button"
+            variant="ghost"
+            aria-expanded={panel === tool}
+            aria-controls={`workspace-${tool}`}
+            onClick={() => props.onToggle(tool)}
+          >
+            {content}
+          </Button>
+        );
+      })}
       <div className="workspace-rail-actions">
         {statusError ? (
           <span className="workspace-sync-status is-error" role="alert">
@@ -118,9 +127,9 @@ export function WorkspaceRail({
           title={inSettings ? account('back') : account('title')}
           href={accountHref}
           onNavigate={(event) => {
-            if (!onNavigateAccount) return;
+            if (props.panel === 'account') return;
             event.preventDefault();
-            onNavigateAccount(accountHref);
+            props.onNavigateAccount(accountHref);
           }}
         >
           <span aria-hidden className="kc-avatar">

@@ -9,19 +9,26 @@ export function togglePanel(state: PanelState, tool: PanelTool): PanelState {
   return { tool, open: state.tool !== tool || !state.open };
 }
 
-type WorkspaceLocation = {
+export type WorkspaceLocation = {
   kind: MapKind;
   selected: string | null;
   library: LibraryFilter | null;
   panel: PanelTool | 'closed' | null;
+  closedTool?: PanelTool;
 };
 
-export function workspaceHref(page: 'map' | 'account', location: WorkspaceLocation) {
+export function workspaceParams(location: WorkspaceLocation) {
   const query = new URLSearchParams();
   if (location.kind === 'places') query.set('kind', location.kind);
   if (location.selected) query.set('selected', location.selected);
   if (location.library && location.library !== 'all') query.set('library', location.library);
   if (location.panel && location.panel !== 'library') query.set('panel', location.panel);
+  if (location.panel === 'closed' && location.closedTool === 'editor') query.set('tool', 'editor');
+  return query;
+}
+
+export function workspaceHref(page: 'map' | 'account', location: WorkspaceLocation) {
+  const query = workspaceParams(location);
   return `/dashboard/${page}${query.size ? `?${query}` : ''}`;
 }
 
@@ -39,5 +46,8 @@ export function readWorkspaceRequest(search: string): WorkspaceLocation & { crea
     selected: create ? null : params.get('selected'),
     create,
     panel: panel === 'editor' || panel === 'closed' ? panel : null,
+    ...(panel === 'closed' && params.get('tool') === 'editor'
+      ? { closedTool: 'editor' as const }
+      : {}),
   };
 }

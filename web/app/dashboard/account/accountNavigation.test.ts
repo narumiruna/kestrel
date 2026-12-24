@@ -1,6 +1,11 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import { resolveAccountNavigation } from './accountNavigation.ts';
+import {
+  oidcAccountHref,
+  rememberAiWorkspace,
+  resolveAccountNavigation,
+  restoreAiWorkspace,
+} from './accountNavigation.ts';
 
 const base = 'https://kestrel.test/dashboard/account';
 
@@ -60,6 +65,56 @@ test('OIDC success selects Security and consumes only the OIDC query parameter',
   const reloaded = resolveAccountNavigation(new URL(navigation.href, base));
   assert.equal(reloaded.section, 'security');
   assert.equal(reloaded.linked, false);
+});
+
+test('OIDC success and Back keep the view, but only success sets the notice', () => {
+  const { workspace } = resolveAccountNavigation(
+    new URL(`${base}?selected=p%2F1&kind=places&library=places&panel=editor&unknown=x`),
+  );
+  for (const linked of [true, false]) {
+    const result = resolveAccountNavigation(new URL(oidcAccountHref(workspace, linked), base));
+    assert.equal(result.linked, linked);
+    assert.equal(result.section, 'security');
+    assert.deepEqual(result.workspace, workspace);
+    assert.equal(
+      result.href,
+      '/dashboard/account?kind=places&selected=p%2F1&library=places&panel=editor#security',
+    );
+  }
+});
+
+test('AI return consumes the view once for the same attempt and session, before provider status is known', (t) => {
+  const values = new Map<string, string>();
+  const sessionStorage = {
+    getItem: (key: string) => values.get(key) ?? null,
+    setItem: (key: string, value: string) => values.set(key, value),
+    removeItem: (key: string) => values.delete(key),
+  };
+  const original = Object.getOwnPropertyDescriptor(globalThis, 'window');
+  Object.defineProperty(globalThis, 'window', { configurable: true, value: { sessionStorage } });
+  t.after(() => {
+    if (original) Object.defineProperty(globalThis, 'window', original);
+    else Reflect.deleteProperty(globalThis, 'window');
+  });
+  const workspace = resolveAccountNavigation(
+    new URL(`${base}?selected=r1&panel=closed&tool=editor&library=routes&unknown=ignored`),
+  ).workspace;
+  rememberAiWorkspace('a1', 'session', workspace);
+  const url = new URL(`${base}?aiAttempt=a1#ai-assistant`);
+  const other = new URL(`${base}?aiAttempt=a2#ai-assistant`);
+  restoreAiWorkspace(other, 'session');
+  restoreAiWorkspace(url, 'other');
+  assert.equal(other.search, '?aiAttempt=a2');
+  assert.equal(url.search, '?aiAttempt=a1');
+  restoreAiWorkspace(url, 'session');
+  assert.equal(url.search, '?aiAttempt=a1&selected=r1&library=routes&panel=closed&tool=editor');
+  assert.equal(url.hash, '#ai-assistant');
+  assert.deepEqual(resolveAccountNavigation(url).workspace, workspace);
+  assert.equal(values.size, 0);
+  sessionStorage.setItem = () => {
+    throw new Error('storage unavailable');
+  };
+  assert.doesNotThrow(() => rememberAiWorkspace('a2', 'session', workspace));
 });
 
 test('non-success OIDC parameters and selected category survive navigation and refresh', () => {

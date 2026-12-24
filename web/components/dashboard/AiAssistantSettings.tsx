@@ -20,9 +20,11 @@ import type { AuthenticatedApiRequest } from '@/lib/api';
 export function AiAssistantSettings({
   apiRequest,
   active,
+  onDeparture,
 }: {
   apiRequest: AuthenticatedApiRequest;
   active: boolean;
+  onDeparture: (id: string) => void;
 }) {
   const t = useTranslations('AiAssistant');
   const id = useId();
@@ -641,7 +643,10 @@ export function AiAssistantSettings({
       {departure && (
         <Button
           disabled={working || Date.parse(departure.expiresAt) <= Date.now()}
-          onClick={() => window.location.assign(departure.authorizationUrl)}
+          onClick={() => {
+            onDeparture(departure.id);
+            window.location.assign(departure.authorizationUrl);
+          }}
         >
           {t('leaveForAuthorization')}
         </Button>

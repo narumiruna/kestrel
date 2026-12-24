@@ -1,3 +1,9 @@
+import {
+  readWorkspaceRequest,
+  type WorkspaceLocation,
+  workspaceParams,
+} from '../cartographer/workspace.ts';
+
 export type PendingOidcLinkExchange = {
   clientNonce: string;
   exchangeTicket: string;
@@ -23,9 +29,16 @@ export function createOidcLinkNonce(): string {
   )}`;
 }
 
-export function saveOidcLinkAttempt(clientNonce: string): boolean {
+export function saveOidcLinkAttempt(
+  clientNonce: string,
+  workspace: WorkspaceLocation = readWorkspaceRequest(''),
+): boolean {
   try {
-    window.sessionStorage.setItem(LINK_ATTEMPT_STORAGE_KEY, clientNonce);
+    const search = workspaceParams(workspace).toString();
+    window.sessionStorage.setItem(
+      LINK_ATTEMPT_STORAGE_KEY,
+      JSON.stringify({ clientNonce, search }),
+    );
     window.sessionStorage.removeItem(LINK_EXCHANGE_STORAGE_KEY);
     return true;
   } catch {
@@ -38,10 +51,21 @@ export function saveOidcLinkAttempt(clientNonce: string): boolean {
   }
 }
 
-export function readOidcLinkAttempt(): string | null {
+export function readOidcLinkAttempt(): {
+  clientNonce: string;
+  workspace: WorkspaceLocation;
+} | null {
   try {
-    const clientNonce = window.sessionStorage.getItem(LINK_ATTEMPT_STORAGE_KEY);
-    return clientNonce != null && CLIENT_NONCE_PATTERN.test(clientNonce) ? clientNonce : null;
+    const raw = window.sessionStorage.getItem(LINK_ATTEMPT_STORAGE_KEY);
+    if (!raw) return null;
+    // An attempt started before this update stored only the nonce.
+    const value = CLIENT_NONCE_PATTERN.test(raw) ? { clientNonce: raw } : JSON.parse(raw);
+    if (typeof value?.clientNonce !== 'string' || !CLIENT_NONCE_PATTERN.test(value.clientNonce))
+      return null;
+    return {
+      clientNonce: value.clientNonce,
+      workspace: readWorkspaceRequest(typeof value.search === 'string' ? value.search : ''),
+    };
   } catch {
     return null;
   }

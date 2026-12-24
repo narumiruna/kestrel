@@ -16,7 +16,11 @@ Select **Account** at the bottom left to open settings directly. If a draft is u
 - **AI assistant** manages the provider, model and connections.
 - **Security** manages sign-in methods, sessions and Android devices.
 
-Select **×** or **Account** again to return to the previous map panel. Select **Library** or **Editor** to open that panel instead. To end the current session, select **Sign out** beside your username at the bottom of the settings sidebar, then confirm.
+Select **×** or **Account** again to return to the previous map panel. If you used **Focus map**, **Show panels** reopens the last tool. To open a different panel, follow the **Library** or **Editor** link. If the selected item fails to load, select **Retry** in Library. If the item no longer exists, Library opens without selecting a replacement.
+
+When you link a sign-in provider or authorize OpenRouter in the same tab, the browser uses tab storage to keep the map selection, filter and panel. Kestrel does not add this information to the authorization request.
+
+To end the current session, select **Sign out** beside your username at the bottom of the settings sidebar, then confirm.
 
 ## Sign in to Android with a QR code
 
