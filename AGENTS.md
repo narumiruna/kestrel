@@ -8,7 +8,7 @@ Kestrel 是不需 root 的 Android 模擬定位應用程式，並包含雲端同
 
 - `app/`：Kotlin、Jetpack Compose、Material 3、MapLibre Native。
 - `backend/`：Hono、Prisma、PostgreSQL。
-- `web/`：Next.js、React、Radix Themes、MapLibre GL。
+- `web/`：Next.js、React、MapLibre GL。
 - `docs/`：操作、安全性、API 與實作計畫。
 
 ## 作業授權
@@ -81,7 +81,6 @@ Kestrel 是不需 root 的 Android 模擬定位應用程式，並包含雲端同
 
 ### Web 與 UI／UX
 
-- Web UI 一律使用 Radix UI 官方套件：Primitives（`radix-ui`）處理底層互動元件、Colors（`@radix-ui/colors`）管理色彩、Themes（`@radix-ui/themes`）建立元件與版面、Icons（`@radix-ui/react-icons`）提供圖示。不要混入第二套 UI 元件、primitive、色彩或圖示套件；Radix 已有對應圖示時，不要自行繪製重複的 SVG。
 - Android 與 Web 都只使用 MapLibre；不要新增第二個地圖後端。
 - 降低單一畫面的資訊與操作密度，清楚呈現主要任務與下一步。以漸進揭露收納次要、低頻或進階功能，但入口仍須容易發現、命名清楚且結果可預期。
 - 新增 CTA、導覽或模式切換前，先確認既有流程是否已提供相同能力；不要用功能重複或額外點擊換取表面簡化。
