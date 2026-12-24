@@ -60,6 +60,52 @@ const selectResource = (loader: Loader, resource: 'places' | 'routes', id: strin
 const tick = () => new Promise<void>((resolve) => setImmediate(resolve));
 
 for (const { resource, selectedKey, item } of resources) {
+  const save = (loader: Loader) =>
+    resource === 'places' ? loader.upsertPlace(place('saved')) : loader.upsertRoute(route('saved'));
+
+  for (const initialState of ['pending', 'failed']) {
+    test(`${resource}: saving during a ${initialState} first read recovers the full list`, async () => {
+      const { loader, requests } = setup();
+      const initial = refreshResource(loader, resource);
+      if (initialState === 'failed') {
+        requests[0].read.reject(new Error('first read failed'));
+        await initial;
+      }
+
+      save(loader);
+      assert.deepEqual(
+        requests.map(({ path }) => path),
+        [`/${resource}`, `/${resource}`],
+      );
+      assert.deepEqual(loader.getSnapshot()[resource], [item('saved')]);
+      assert.equal(loader.getSnapshot().isLoading, true);
+      requests[1].read.resolve([item('other'), item('saved')]);
+      await tick();
+      const restored = loader.getSnapshot();
+      assert.deepEqual(restored[resource], [item('other'), item('saved')]);
+      assert.equal(restored[selectedKey], 'saved');
+      assert.equal(restored.isLoading, false);
+      assert.equal(restored[`${resource}Failure`], null);
+
+      if (initialState === 'pending') {
+        requests[0].read.resolve([item('stale')]);
+        await initial;
+        assert.equal(loader.getSnapshot(), restored);
+      }
+    });
+  }
+
+  test(`${resource}: saving after a successful empty read needs no new read`, async () => {
+    const { loader, requests } = setup();
+    const initial = refreshResource(loader, resource);
+    requests[0].read.resolve([]);
+    await initial;
+    save(loader);
+    assert.equal(requests.length, 1);
+    assert.equal(loader.getSnapshot().isLoading, false);
+    assert.equal(loader.getSnapshot()[selectedKey], 'saved');
+  });
+
   test(`${resource}: an old full read cannot restore a deleted row after a targeted refresh`, async () => {
     const { loader, requests } = setup();
     const initial = refreshResource(loader, resource);
@@ -255,10 +301,13 @@ for (const existing of [false, true]) {
   });
 }
 
-test('a route save clears a prior route failure and finishes route-only loading', async () => {
+test('a route save after a full load clears a later failure and finishes route-only loading', async () => {
   const { loader, requests } = setup();
+  const initial = loader.refreshRoutes();
+  requests[0].read.resolve([route('other')]);
+  await initial;
   const failed = loader.refreshRoutes();
-  requests[0].read.reject(new Error('failed read'));
+  requests[1].read.reject(new Error('failed read'));
   await failed;
   assert.ok(loader.getSnapshot().routesFailure);
   loader.upsertRoute(route('saved'));
@@ -267,7 +316,7 @@ test('a route save clears a prior route failure and finishes route-only loading'
   loader.upsertRoute({ ...route('saved'), name: 'Second save' });
   const saved = loader.getSnapshot();
   assert.equal(saved.isLoading, false);
-  requests[1].read.resolve([]);
+  requests[2].read.resolve([]);
   await pending;
   assert.equal(loader.getSnapshot(), saved);
 });
@@ -326,7 +375,7 @@ for (const { resource, item, selectedKey } of resources) {
   });
 }
 
-test('saving a Place supersedes pending reads without resetting Routes', async () => {
+test('a failed Places recovery keeps the save and does not reset Routes', async () => {
   const { loader, requests } = setup();
   const pending = loader.refresh();
   loader.upsertPlace(place('saved'));
@@ -337,4 +386,11 @@ test('saving a Place supersedes pending reads without resetting Routes', async (
   assert.equal(loader.getSnapshot().selectedPlaceId, 'saved');
   assert.equal(loader.getSnapshot().places[0].name, 'saved');
   assert.equal(loader.getSnapshot().selectedRouteId, 'other');
+  const failure = new Error('recovery failed');
+  assert.equal(requests[2]?.path, '/places');
+  requests[2].read.reject(failure);
+  await tick();
+  assert.equal(loader.getSnapshot().placesFailure, failure);
+  assert.deepEqual(loader.getSnapshot().places, [place('saved')]);
+  assert.equal(loader.getSnapshot().isLoading, false);
 });

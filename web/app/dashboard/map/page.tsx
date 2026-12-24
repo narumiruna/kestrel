@@ -202,9 +202,9 @@ export default function DashboardMapPage() {
       create: isNew,
       library,
     } = readWorkspaceRequest(window.location.search);
+    if (library) panels.setFilter(library);
     if (isNew) openEditor(true);
     else if (historyNavigationVersion > 0 && requestedId == null) openLibrary();
-    else if (library) panels.setFilter(library);
 
     hasAppliedInitialRequestRef.current = true;
     setActiveKind(requestedKind);

@@ -3,7 +3,7 @@
 The map stays open while you work. Select **Library** or **Editor** on the left. Select the same tool again to hide the panel. The bottom bar shows the current item and its save status. Hiding the panel does not stop point addition or change the map zoom.
 
 - **Library** searches names, notes, tags, and route modes. You can filter by type and sort by name or recent update. Choose a name to open the item, or **…** for details, sharing, or deletion. Opening another item can discard a draft. Choose **Keep editing** to cancel.
-- **Editor** shows the current Place or Route. Returning to **Library** restores the search, filter, sort order, and list position.
+- **Editor** shows the current Place or Route. Switching back to **Library** restores the search, filter, sort order, and list position. Browser Back and Forward apply the filter in the destination URL. If the URL has no filter, the current filter stays active.
 - Use **New** for a Place or Route. The editor opens with the name field focused. Refresh and account controls are at the bottom left.
 
 Outside a text field or dialog, press `/` to search, `N` to create an item of the current type, or `?` for shortcuts. Press `G` then `L`, `P`, or `R` to show all items, Places, or Routes. `G` then `M` hides the panel.
@@ -138,7 +138,7 @@ A confirmed API rejection, such as a device conflict, is different from an unkno
 - Internal navigation with unsaved work asks whether to keep editing or discard the draft.
 - **Discard** restores the latest saved route and clears path history.
 - A failed Save keeps the complete draft and shows an actionable error near Save.
-- If Places fail to load, you can still edit a route. Use **Try again** in **Library** to reload the data.
+- If Places fail to load, you can still edit a route. If you save a Place or Route before its list loads successfully, **Library** retries that list. If the retry fails, the saved item stays visible. Use **Try again** to reload the data.
 - **Map unavailable** means MapLibre or its style did not initialize. The map is dimmed and blocked, viewport controls are disabled, and saved places, exact coordinates, and **Waypoints** remain available.
 - **Route preview unavailable** means the basemap loaded but the route line or markers could not be synchronized. Map-based route gestures are disabled, precise inspector editing remains available, and **Retry map** remounts MapLibre.
 - Ordinary recoverable tile errors do not replace the workspace with a fatal alert.

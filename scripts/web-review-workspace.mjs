@@ -133,8 +133,8 @@ export async function verifyWorkspace(
     await p.wait(ready, url);
   };
   for (const [kind, word] of [
-    ["places", "Places"],
     ["routes", "Routes"],
+    ["places", "Places"],
   ]) {
     await navigate(
       `/dashboard/library/${kind}`,
@@ -147,6 +147,38 @@ export async function verifyWorkspace(
       ),
     );
   }
+  await click(".library-item-main");
+  await p.wait(
+    "location.search.includes('kind=places&selected=')",
+    "open Place",
+  );
+  await p.click(
+    `[...document.querySelectorAll('.library-filter-tabs button')].find(e=>e.textContent.includes('Routes'))`,
+  );
+  await p.wait(
+    "document.querySelector('.library-item-row[data-kind=routes]')",
+    "show Routes",
+  );
+  await p.evaluate("history.back()");
+  await p.wait(
+    "location.search==='?library=places' && document.querySelector('.cartographer-stage-routes')",
+    "return to the Places link",
+  );
+  const placesFilter = `document.querySelector('.library-filter-tabs [data-state=on]').textContent.includes('Places')`;
+  check(
+    "Back restores the filter from the Library URL",
+    await p.evaluate(placesFilter),
+  );
+  await p.evaluate("history.forward()");
+  await p.wait(
+    "location.search.includes('kind=places&selected=') && document.querySelector('.cartographer-stage-places')",
+    "return to the Place",
+  );
+  check(
+    "Forward without a filter keeps the current filter",
+    await p.evaluate(placesFilter),
+  );
+
   await config({ expand: true });
   await navigate(
     "/dashboard/library",
