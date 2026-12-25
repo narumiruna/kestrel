@@ -2,7 +2,11 @@
 
 `kestrel-icon.json` is the source of truth for Kestrel’s brand mark, colors, canvas, and Web corner radius.
 
-After changing it, run:
+The A6 (流羽) falcon uses a square `artworkSize` coordinate system. Each entry in `layers` draws one filled path in order. Its unique `id` identifies the gradient. The `from` and `to` points define its axis. Supply at least two `colors`; the generator spaces them evenly along the axis.
+
+The Web favicon and brand image use the full canvas. Android centers the artwork in the 66 dp safe zone of a 108 dp adaptive icon. Keep the complete outline in the `silhouette` layer. Themed icons, notifications and tinted toolbar marks use that outline with `monochromeCutouts` removed using the even-odd fill rule.
+
+After changing the manifest, run:
 
 ```sh
 just icons
