@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.12.1
+
+### Patch Changes
+
+- Kestrel now uses a colorful falcon icon on the Android home screen, in browser tabs and in the Web app. Android themed icons, notifications and toolbar marks use a matching single-color silhouette.
+
 ## 0.12.0
 
 ### Minor Changes
