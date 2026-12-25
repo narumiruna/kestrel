@@ -17,8 +17,8 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import dev.narumi.kestrel.R
 
-// Crop the launcher artwork's 108-unit safe area to the 71-unit wing viewport.
-private const val WING_SCALE = 108f / 71f
+// Remove the adaptive launcher's padding when drawing the tinted mark in a toolbar.
+private const val MARK_SCALE = 108f / 66f
 
 @Composable
 internal fun KestrelMark(
@@ -26,9 +26,9 @@ internal fun KestrelMark(
     tint: Color = MaterialTheme.colorScheme.onPrimary,
 ) {
     Icon(
-        painter = painterResource(R.drawable.ic_launcher_foreground),
+        painter = painterResource(R.drawable.ic_launcher_monochrome),
         contentDescription = null,
-        modifier = modifier.size(24.dp).graphicsLayer(scaleX = WING_SCALE, scaleY = WING_SCALE),
+        modifier = modifier.size(24.dp).graphicsLayer(scaleX = MARK_SCALE, scaleY = MARK_SCALE),
         tint = tint,
     )
 }
