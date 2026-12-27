@@ -11,7 +11,7 @@ uv run --no-project python -B scripts/android_memory/fixtures.py
 
 ## Passive collection
 
-Use one authorized device, with `adb` on PATH. Confirm the app is running. Use full Git revisions and the SHA-256 of the exact single APK in the build ledger, not a digest inferred from the phone. Example for a 30-second map segment, with shell variables set to those three identifiers:
+Use one authorized device, with `adb` on PATH. Confirm the app is running except for a cold start. Use full Git revisions and the SHA-256 of the exact single APK in the build ledger, not a digest inferred from the phone. Example for a 30-second map segment, with shell variables set to those three identifiers:
 
 ```sh
 uv run --no-project python -B scripts/android_memory/sample.py \
@@ -22,4 +22,15 @@ uv run --no-project python -B scripts/android_memory/sample.py \
 
 Save stdout outside the repository. Each JSON object contains a summary and a series. Times are ms relative to the start of collection except the Unix timestamp (seconds). Memory is MiB; GPU bytes and Android KiB are converted separately. Do not add counters. `null` means unavailable. `valid` describes the sampled counters only, not scenario timing, visual acceptance or an adoption decision. Retain invalid runs and repeat them. An absent GPU row is not evidence of zero GPU usage.
 
-Each segment lasts at most 120 seconds. Align the start externally with the action under test; check elapsed times against that action. Do not call a late attachment a cold start. Record cold/return at 5 and 30 seconds and background at 10 and 90 seconds. All segments include PSS checkpoints at both ends. A peak is the largest **sampled** value. Use the same segmentation for all variants. Supply `--startup-ms` and `--p95-ms` only from separately timed matching runs with verified native Surface coverage. Keep traces private. Verify any reported exit against the interval in Android exit history before attributing it to this experiment.
+Each segment lasts at most 120 seconds. Align the start externally with the action under test; check elapsed times against that action. For `cold`, the sampler rejects a running app. When prompted, start the app manually within 15 seconds on the authorized device. Time zero is first PID detection, not a frame or a measure of startup latency. Record cold/return at 5 and 30 seconds and background at 10 and 90 seconds. All segments include PSS checkpoints at both ends. Map, scroll and tab segments also measure PSS every five seconds. A peak is the largest **sampled** value. Use the same segmentation for all variants. Supply `--startup-ms` and `--p95-ms` only from separately timed matching runs with verified native Surface coverage. Keep traces private. Verify any reported exit against the interval in Android exit history before attributing it to this experiment.
+
+## Paired results
+
+Use different numeric run IDs for all runs. Match one device and scenario manually, alternate acquisition order, then list each pair in **baseline, candidate** order. Do not discard failures. Use matched valid reruns for estimates and report every excluded run separately.
+
+```sh
+uv run --no-project python -B scripts/android_memory/paired.py pss_peak \
+  --pair a1.json b1.json --pair a2.json b2.json --pair a3.json b3.json
+```
+
+Gains are baseline minus candidate in MiB or ms. The percentage uses the median paired gain divided by the median baseline. Append two more pairs if `repeat_to_five` is true. A threshold result alone is **not** approval: verify ordering, condition logs, missing metrics, regressions and all visual and functional gates in the plan.

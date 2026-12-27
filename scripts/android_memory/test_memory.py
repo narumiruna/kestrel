@@ -2,6 +2,7 @@ import unittest
 from unittest.mock import patch
 
 import fixtures
+import paired
 import sample
 
 
@@ -23,6 +24,33 @@ class FixturesTest(unittest.TestCase):
         points = rows[0]["points"]
         self.assertGreater(points[0][1] - points[1][1], 359)
         self.assertEqual(points[1], points[2])
+
+
+class PairedTest(unittest.TestCase):
+    def pairs(self, values):
+        def run(i, bits, value):
+            return dict.fromkeys(paired.CONDITIONS, "fixed") | dict(
+                valid=True, exit_reason=None, run_id=i, bits=bits, candidate=bits,
+                apk=bits, pss_peak=value)
+        return [(run(i * 2, "00000", a), run(i * 2 + 1, "00100", b))
+                for i, (a, b) in enumerate(values)]
+
+    def test_effect_and_repeat_criteria_are_distinct(self):
+        result = paired.compare(self.pairs([(100, 90), (101, 96), (99, 100)]), "pss_peak")
+        self.assertEqual(result["median_gain_pct"], 5.0)
+        self.assertTrue(result["meets_effect_threshold"])
+        self.assertTrue(result["repeat_to_five"])
+        noisy = paired.compare(self.pairs([(100, 90), (110, 100), (90, 80)]), "pss_peak")
+        self.assertFalse(noisy["meets_effect_threshold"])
+        mixed = paired.compare(self.pairs([(100, 90)] * 3 + [(100, 110)] * 2), "pss_peak")
+        self.assertFalse(mixed["meets_effect_threshold"])
+
+    def test_reject_mixed_or_incomplete_runs(self):
+        for change in ({"pss_peak": None}, {"valid": False}, {"size": "other"}, {"run_id": 0}):
+            pairs = self.pairs([(100, 90)] * 3)
+            pairs[1][1].update(change)
+            with self.assertRaises(ValueError):
+                paired.compare(pairs, "pss_peak")
 
 
 class SamplerTest(unittest.TestCase):
@@ -60,6 +88,19 @@ class SamplerTest(unittest.TestCase):
         self.assertEqual(sample.exit_reason("11", data), "PACKAGE_UPDATED")
         self.assertEqual(sample.exit_reason("1", data), "LOW_MEMORY")
         self.assertIsNone(sample.exit_reason("111", data))
+        self.assertIsNone(sample.exit_reason("11", data, data))
+
+    def test_cold_requires_a_new_process(self):
+        with patch("sample.shell", return_value="10"):
+            self.assertIsNone(sample.start_pid("cold"))
+        with patch("sample.shell", side_effect=["", "12"]):
+            self.assertEqual(sample.start_pid("cold"), "12")
+
+    def test_rejects_splits_and_missing_apk_paths(self):
+        for data in (None, "", "package:/data/app/test/base.apk\npackage:/data/app/test/other.apk"):
+            with patch("sample.shell", return_value=data) as adb:
+                self.assertIsNone(sample.installed())
+                self.assertEqual(1, adb.call_count)
 
 
 if __name__ == "__main__":

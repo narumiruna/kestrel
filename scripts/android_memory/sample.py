@@ -1,9 +1,10 @@
-"""Sample an already running, single-APK Kestrel installation. Never drive the UI."""
+"""Read counters from a single-APK Kestrel installation. Never drive the UI."""
 import argparse
 import json
 import math
 import re
 import subprocess
+import sys
 import time
 
 PACKAGE = "dev.narumi.kestrel"
@@ -49,9 +50,13 @@ def process_error(pid, observed):
     return None
 
 
-def exit_reason(pid, data):
+def exit_reason(pid, data, previous=""):
     for record in (data or "").split("ApplicationExitInfo #")[1:]:
         if re.search(rf"\bpid={pid}\b", record):
+            # The record number changes when Android prepends an unrelated exit.
+            body = record.partition(":")[2].strip()
+            if not body or body in previous:
+                return None
             return EXIT.get(number(r"\breason=(\d+)", record), "OTHER")
     return None
 
@@ -66,8 +71,26 @@ def installed():
     return None
 
 
+def start_pid(scenario):
+    pid = shell(f"pidof {PACKAGE} || true")
+    if scenario != "cold":
+        return pid
+    if pid != "":
+        return None
+    print("Waiting for a new Kestrel process (15 seconds).", file=sys.stderr)
+    deadline = time.monotonic() + 15
+    while time.monotonic() < deadline:
+        pid = shell(f"pidof {PACKAGE} || true")
+        if pid != "":
+            return pid
+        time.sleep(0.1)
+    return None
+
+
 def collect(pid, seconds, scenario):
     checks = {0, seconds, *CHECKPOINTS.get(scenario, ())}
+    if scenario in ("scroll", "map", "tabs"):
+        checks.update(range(5, seconds, 5))
     series = []
     start = time.monotonic()
     for tick in range(seconds + 1):
@@ -146,16 +169,24 @@ def main():
             and max(CHECKPOINTS.get(args.scenario, (1,))) <= args.seconds <= 120):
         parser.error("invalid version or duration")
     model = shell("getprop ro.product.model")
-    pid = shell(f"pidof {PACKAGE} || true")
-    report = dict(**vars(args), model=model, timestamp=int(time.time()), exit_reason=None)
-    if installed() != args.apk or not re.fullmatch(r"[1-9]\d*", pid or ""):
+    version = shell("getprop ro.build.version.release")
+    abi = shell("getprop ro.product.cpu.abi")
+    history = f"dumpsys activity exit-info {PACKAGE}"
+    previous = shell(history)
+    pid = start_pid(args.scenario) if installed() == args.apk else None
+    report = dict(**vars(args), model=model, os=version, abi=abi,
+                  timestamp=int(time.time()), exit_reason=None)
+    if not re.fullmatch(r"[1-9]\d*", pid or ""):
         series = []
         report["exit_reason"] = "apk_or_pid_unverified"
     else:
         series = collect(pid, args.seconds, args.scenario)
-        if series and series[-1]["error"]:
-            report["exit_reason"] = exit_reason(pid, shell(f"dumpsys activity exit-info {PACKAGE}"))
+        if series and series[-1]["error"] and previous is not None:
+            report["exit_reason"] = exit_reason(pid, shell(history), previous)
     report.update(summarize(series, args.seconds, args.scenario))
+    if not (model and version and abi):
+        report["valid"] = False
+        report["errors"].append("device_unverified")
     print(json.dumps(dict(summary=report, series=series)))
 
 
