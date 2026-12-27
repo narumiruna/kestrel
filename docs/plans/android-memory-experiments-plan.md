@@ -128,12 +128,12 @@ Updated: 2026-12-27
 |---|---|---|
 | Debug | 基準 APK SHA-256 `e0e6f0b895bab26bd19e10f4019cfc296e495e5cfdacd168081ac9a6b679cbe1`，128859112 bytes、DEX 76753632 bytes | moto g34 5G Android 15 現有 0.12.1 (23) 與基準 0.12.2 (24) 雜湊不同；apksigner 已驗證兩者皆為單一簽署者且完整憑證 SHA-256 相符。已覆蓋安裝 00000，核對手機上 APK 雜湊相符。安裝前的資料不算基準樣本。 |
 | 程序 | 唯讀查詢可取得 meminfo、RSS、熱狀態、exit-info 及 GPU 表；當下無該 PID 的 GPU 列。Perfetto 列出 android.surfaceflinger.frametimeline | GPU 缺列記 N/A；原生 Surface 歸屬及幀時間須另驗證（H1）。 |
-| Release | 四個簽章變數皆未設定；verifyReleaseSigning 按預期拒絕 | H3 前不能核對實際簽章與升級相容性。 |
+| Release | 初次未設定簽章時 verifyReleaseSigning 按預期拒絕。取得 H3 授權後，已在本機驗證 32 組 Release。 | 簽署者不同於 Debug；升級與實測須使用隔離裝置。 |
 | 資料與畫質 | 主機測試用合成資料；已授權的 Debug 實測唯讀使用手機既有收藏。Debug、Release 預定透過隔離帳號同步同一批合成資料、按 ID 和 revision 比對 | H2 前不操作帳號或載入測試資料；H4 前不採用畫質變更。 |
 
 基準的 `just android-ui` 已有 35/36 差異。將此次乾淨基準的 36 張 render 暫存於 repo 外，以 Gradle init script 只替換 validateDebugScreenshotTest 的 referenceImageDir，重跑 36/36 一致。未更新使用者參考圖。
 
-- `scripts/android_memory/`：6 項主機測試通過。另對已安裝的舊版做 2 點唯讀探測，GPU 缺列為 null、無 Snapshotter 為 0；不計入比較。固定的 empty / small / large 共 0 / 25 / 300 筆、0 / 40 / 100000 航點；SHA-256 鎖在 test_memory.py。資料製備已完成，跨版本載入一致性與合成庫實機基準 blocked（H1、H2、H3）。
+- `scripts/android_memory/`：6 項主機測試通過。另對已安裝的舊版做 2 點唯讀探測，GPU 缺列為 null、無 Snapshotter 為 0；不計入比較。固定的 empty / small / large 共 0 / 25 / 300 筆、0 / 40 / 100000 航點；SHA-256 鎖在 test_memory.py。資料製備已完成，跨版本載入一致性與合成庫實機基準 blocked（H1、H2）。
 - 2026-12-27 補驗：原工具用 SQLite `CAST AS REAL` 讀回合成地點後，small、large 因整數表示法不同而誤判雜湊改變。修正 `fixtures.describe` 後三組均維持原 SHA-256，另測 JSON 整數及實際座標變更；15 項主機測試通過。此處只驗證數字正規化，不代表已通過 Room 或雲端匯入驗證。
 
 ### 五項原型與驗證結果
@@ -143,16 +143,16 @@ Updated: 2026-12-27
 | ID | 本機 commit | 已核對 | 尚未驗證，未採用 |
 |---|---|---|---|
 | A1 | `a29da3500752c7109747b09afd174f13b9c9f585` | 13.8.0、四個 ABI 各一份 libmaplibre.so。dependencyInsight 只選 OpenGL 版；arm64 從 AndroidVulkanRendererBackend 換成 eglMakeCurrent、glCreateProgram。相機與縮圖 JVM 測試通過。 | H1、H4：本機已測兩種渲染器與靜止地圖；尚缺更多裝置、平移縮放、縮圖、原生幀時間及畫質。 |
-| A2 | `1c942f3f5383f6749f1166aa5c325d88b5e03387` | AndroidX 1.7.8 路徑轉為 Kotlin 向量，23 個 main、1 個僅 screenshot，含 Apache 2.0 授權。尺寸、方向、非空測試通過；debugRuntimeClasspath 無 extended。圖示類別 11400 → 294，DEX 73.20 → 43.30 MiB。 | H1、H3、H4：不以 DEX 推算常駐量；尚缺實機按鈕與 RTL 驗收及 R8 後對照。 |
+| A2 | `1c942f3f5383f6749f1166aa5c325d88b5e03387` | AndroidX 1.7.8 路徑轉為 Kotlin 向量，23 個 main、1 個僅 screenshot，含 Apache 2.0 授權。尺寸、方向、非空測試通過；debugRuntimeClasspath 無 extended。圖示類別 11400 → 294，DEX 73.20 → 43.30 MiB。 | H1、H4：已核對 R8 的體積差異，尚缺實機按鈕、RTL 驗收及 R8 後記憶體對照。 |
 | A3 | `717b08bef6fe1e5d6a72f8df66c1299bab19a7ef` | Room schema 維持 v2。三處列表只收摘要；可見 revision 每批最多 32 個，滑出或停止時取消；關閉縮圖只輸出距離，選取以 ID 重讀單筆。 | H1、H2：Room 和延遲點擊互動測試只編譯；尚無真機查詢記錄、分配量、大庫滑動峰值或同步結果。 |
-| A4 | `146585f5c7062d3d28d093258496d80323e72d93` | 僅 Release 啟用 minify 及 resource shrinking。MapLibre JNI 反射、Room 建構子及 serialization 的 consumer rules 已檢查，app 未找到動態 getIdentifier 或 Class.forName，未加 keep 或抑制。 | H3：dry-run 有 minifyReleaseWithR8，不是 R8 執行結果。H1、H2：升級與功能驗證尚缺。 |
+| A4 | `146585f5c7062d3d28d093258496d80323e72d93` | 僅 Release 啟用 minify 及 resource shrinking。MapLibre JNI 反射、Room 建構子及 serialization 的 consumer rules 已檢查，app 未找到動態 getIdentifier 或 Class.forName，未加 keep 或抑制。 | 已完成 F0 的 16 組 R8 簽章建置。H1、H2：升級、記憶體與功能驗證尚缺。 |
 | A5 | `7eb66533ef1edbdedddc21423f48cecba25e3aa2` | 每次初始化主地圖都設 -1.0。相機恢復 instrumentation 新增讀回參數的斷言，未改樣式及縮圖。 | H1、H4：尚未驗證 256 px raster 的請求層級、實際畫質和多視角效能。 |
 
 - A1 基準與 OpenGL AAR 的 SHA-256 分別為 `d6705cb8759117e0ba49cdf1ccbfcbb8810b2f55fa110e11ceb57f742b27beb4` 和 `847e0bc7149254965064440f617c5a9c317dbd899870c8a77fb628ef3190d041`。核對方式：`./gradlew :app:dependencyInsight --configuration debugRuntimeClasspath --dependency org.maplibre.gl:android-sdk`，另檢查 APK 內各 ABI 的檔名及原生符號。
 - A3：在該分支根目錄執行 `uv run --no-project python -B -m unittest discover -s scripts/android_memory`（7 項）。其中 test_summary_queries.py 直接取兩段 DAO SQL，在主機 SQLite 記憶體庫執行。摘要回傳 300 列，計數使用 revision_sequence covering index，仍需計數全部 100000 點，但不回傳座標。指定 1、3、8 個 revision 的單次查詢各取 1000、3000、8000 列，依序排列。這不是 Android 程序的記憶體量測。Room 產生碼確認摘要關聯只取 PlaceEntity 和 RouteEntity。
-- A4：H3 就緒後依 `docs/operations.md` 的簽章流程在授權環境為同版號各組執行 `just release`、`apksigner verify --verbose --print-certs app/build/outputs/apk/release/app-release.apk`，核對憑證和 APK SHA-256。下一次建置前將 `app/build/outputs/mapping/release/` 的 mapping.txt、usage.txt 及實際產生的資源報告存入 repo 外權限 0700 的專用目錄，按原始碼 SHA 和 APK 雜湊隔離；缺少的報告標缺失。不存金鑰、憑證內容或 trace 到 Git。00010、01010、11111 已確認未簽章時 guard 仍拒絕。
+- A4：重建時依 `docs/operations.md` 的簽章流程在授權環境為同版號各組執行 `just release`、`apksigner verify --verbose --print-certs app/build/outputs/apk/release/app-release.apk`，核對憑證和 APK SHA-256。下一次建置前將 `app/build/outputs/mapping/release/` 的 mapping.txt、usage.txt 及實際產生的資源報告存入 repo 外權限 0700 的專用目錄，按原始碼 SHA 和 APK 雜湊隔離；缺少的報告標缺失。不存金鑰、憑證內容或 trace 到 Git。00010、01010、11111 已確認未簽章時 guard 仍拒絕。
 - 11111（`f399644dc2907e3139a327c56f9b05c8ba9d243f`）是整合驗證分支而非最終採用版本。通過 Java 26 的 android-check、android-lint、android-resource-lint、android-test（313）、android-build、assembleDebugAndroidTest。以基準 render 重比 00000、01000、00100、01010、11111 各 36/36 一致；原本的 android-ui 本機參考圖差異仍在。主機量測工具後續另加冷啟動偵測、退出紀錄去重、配對分析與測試（研究分支共 10 項）。
-- **狀態**：共用 F0 後的實機 Debug 16/16 組完成下述範圍的初篩、模擬器 0 組、簽章 Release 0/32。完整矩陣、壓力、原生畫面及採用判斷仍受 H1～H4 限制。A1～A5 均未改為正式預設。只有獨立的地圖背景返回修正附 `.changenote/android-map-resume.md`。
+- **狀態**：共用 F0 後的實機 Debug 16/16 組完成下述範圍的初篩、模擬器 0 組、簽章 Release 建置與靜態核對 32/32、Release 裝置實測 0/32。壓力、原生畫面及採用判斷仍受 H1、H2、H4 限制。A1～A5 均未改為正式預設。只有獨立的地圖背景返回修正附 `.changenote/android-map-resume.md`。
 
 ### 2026-12-27 實機 Debug：現有收藏、縮圖關閉、無 mock
 
@@ -211,7 +211,7 @@ Updated: 2026-12-27
 
 - 冷啟動 PSS 配對節省範圍 21.43～62.09，滑動 −10.55～54.45。背景 90 秒配對節省 5.99、−23.20、17.18、19.74、−7.53；未超過兩倍 MAD，兩對增加超過 5%，不能排除回歸。啟動時間配對中位數增加 2.29%，其中一對增加 297 ms。原生幀時間 p95 缺失，沒有通過完整守門條件。
 - 本機私有結果保留 165 段原始序列和 43 筆啟動時間，另有 segments.tsv、comparisons.json 和 SHA256SUMS；未上傳。包含第 13 輪空白地圖的無效返回，不重新標記原始計數器。修正前後 43 段合計 946 次滑動，基準和候選均未重現滑動崩潰，**不宣稱已修復原始滑動問題**。最後以 F0 收尾，已核對手機 APK 與重建 APK 一致、五張收藏表及偏好與備份相同、相機未變，沒有啟動 mock。
-- 未完成：隔離庫和帳號、縮圖開啟與播放、平移縮放、失敗恢復、原生幀時間、畫質及簽章 Release。F0 以外的版本僅供比較。H1～H4 與最終驗證保持開啟，不發布實驗版本。
+- 未完成：隔離庫和帳號、縮圖開啟與播放、平移縮放、失敗恢復、原生幀時間、畫質及簽章 Release 裝置實測。F0 以外的版本僅供比較。H1、H2、H4 與最終驗證保持開啟，不發布實驗版本。
 
 ### 補測：Favorites 切回 Map
 
@@ -230,7 +230,7 @@ Updated: 2026-12-27
 
 - 以 `scripts/android_memory/frames.py` 讀取每次新建的同一 BLAST 圖層，拒絕時間倒序、未呈現、樣本不足和可能覆蓋的環形緩衝區。F0 合計 680 個間隔，候選 820 個。p95 配對少 0.184 ms（1.58%，3/3，基準 MAD 0.020 ms）。F0 15/15 次切回各有一段超過 100 ms，候選 0/15。這是畫面呈現間隔，不含第一幀前的等待時間。兩版的出幀數不同，靜止地圖可能不用持續更新；不能據此斷言省下同等載入時間、判定卡頓原因或通過完整幀時間驗收。
 - 地圖中央同一個 440 × 560 區域，切頁前後各版內 RGB 相同；每對跨版 RGB 單通道平均絕對差 0.037（0～255），沒有像素任一通道差值超過 20。沒有保留截圖。只涵蓋這個視角。另在 F0 的 JVM 測試源集暫時加入候選兩個向量原始檔，以別名匯入 AndroidX 1.7.8 原圖示；23 個正式及 1 個預覽圖示的尺寸、viewport、鏡像、路徑節點、填色及描邊等檢查 24/24 通過。這是額外比對，並非候選的 311 項測試之一。
-- 三對均核對 APK 雜湊、相機、五張收藏表和偏好，最後確認安裝的是 F0。只保存匿名時間間隔、統計及雜湊至本機私有目錄。Release 簽章環境變數仍為 0/4；未讀取金鑰或建立 Release。
+- 三對均核對 APK 雜湊、相機、五張收藏表和偏好，最後確認安裝的是 F0。只保存匿名時間間隔、統計及雜湊至本機私有目錄。這次 Debug 補測當時未設定簽章，後續授權的 Release 建置另列於下方。
 
 ### 既有安裝的滑動探測（非 00000、非 A/B）
 
@@ -246,7 +246,7 @@ Updated: 2026-12-27
 
 ### 矩陣：32 組可合成，16 組不同的 Debug 建置
 
-每列均沿用上述基準及五個獨立提交。32 行都是 Release **待測清單**，不是 Release 產物。所有列的 Release 解析、雜湊和資格均未驗證（H3），Release 裝置樣本均為 0（H1、H2、H3）；「—」表示無此建置記錄或 A4 不影響 Debug。A1=1 對應 OpenGL，否則 Vulkan；A2=1 為 core 加必要向量（APK 中 294 個 AndroidX icon classes），否則 extended（11400）。Debug 每列均已編譯 instrumentation，JVM 無失敗或跳過。表內位元為字串，保留前導零。
+此表是加入 F0 **之前**的原型，沿用上述基準及五個獨立提交。不是簽章產物表。加入 F0 的 Release 提交與雜湊另見下一節，Release 裝置樣本均為 0（H1、H2）；「—」表示無此建置記錄或 A4 不影響 Debug。A1=1 對應 OpenGL，否則 Vulkan；A2=1 為 core 加必要向量（APK 中 294 個 AndroidX icon classes），否則 extended（11400）。Debug 每列均已編譯 instrumentation，JVM 無失敗或跳過。表內位元為字串，保留前導零。
 
 | 位元 | 合成 Git tree | 本機 commit 前綴 | Debug JVM | APK / DEX bytes | Debug APK SHA-256 |
 |---|---|---|---:|---:|---|
@@ -285,6 +285,53 @@ Updated: 2026-12-27
 
 重建時先確認工作樹乾淨。從共用提交按 A1 到 A5 順序只合入為 1 的提交。主機驗證用各自獨立的暫存 Git index，以 `git read-tree` 載入共用提交，對每項 `git diff <共同提交> <單項提交>` 的輸出執行 `git apply --cached --3way`，以 `git write-tree` 核對 32 個唯一 tree。未建立其他工作樹。已有本機 commit 的組合可直接核對 `git rev-parse <commit>^{tree}`。在相應版本上執行 `./gradlew :app:testDebugUnitTest :app:packageDebug --rerun :app:assembleDebug :app:assembleDebugAndroidTest`。強制重做 package 避免增量 ZIP 殘留空間影響體積。以當次 APK 雜湊為準，重建後須重新核對，不假定跨環境位元相同。
 
+### F0：本機簽章 Release 32/32，裝置測試 0/32
+
+2026-12-27 獲准使用本機既有簽章，僅限建置與驗證。未操作手機、上傳、推送或發布。以下是加入 F0 的實際建置，不是前表的修正前原型。每組皆為 `dev.narumi.kestrel` 0.12.2（24），min SDK 29、target SDK 36、非 debuggable。這些比較產物不是可發行版本。
+
+- A4=0 使用上方 F0 Debug 初篩表相同的 16 個原始碼版本。A4=1 保存在本機分支 `narumi/perf/android-memory-release` 的 16 個提交中。每個 A4 配對的完整 Git 差異都只有 `app/build.gradle.kts` 中與原 A4 一致的 minify 和 resource shrinking 設定。依位元選取 commit，不以分支最後一筆代表推薦版本。
+- 先在沒有簽章變數的環境解析 Release 相依套件及 Compose mapping 依賴；初次離線缺少 navigationevent-android 1.1.0、compose-group-mapping 2.5.0，補齊後重跑。使用 Java 26 和 `just release`，透過 just 的 gradle 變數加入 `--offline --no-configuration-cache --no-build-cache --no-scan --no-daemon` 和本機 Gradle init script。該 script 只將各專案的 buildDirectory 指到獨立私有目錄並檢查路徑，不改簽章或最佳化規則。原有 Release APK 的 SHA-256 未改變。
+- 每組均通過 `verifyReleaseSigning`、`apksigner verify --verbose --print-certs` 和 APK ZIP 完整性檢查。再驗證保存的 32 件產物：皆為單一相同 v2 簽署者，符合本機 Release 憑證及 `assetlinks.json`，不同於 Debug。以 `aapt2 dump badging` 確認版本及 SDK。四個 ABI 的 libmaplibre.so 與各自的 13.8.0 AAR 一致；A1=1 為 OpenGL ES，否則 Vulkan。APK 內 AndroidX 圖示版本 1.7.8，只有 A2=0 含 extended 版本標記。
+- 16 組 R8 的 DEX 均有 R8 標記，pg-map-id 與同次 mapping.txt 配對；另 16 組為 D8。每個 R8 組的 DEX 和 resources.arsc 都比對照小。32 組均在 DEX 找到 MainActivity、LocationService、KestrelDatabase_Impl 及 MapLibre NativeMapView，R8 對照表中這四個類別均保留原名。這不是 JNI、反射、Room 或序列化的執行期測試。
+- 本機私有目錄以 `<commit>/<APK SHA-256>/` 隔離 app-release.apk、manifest.json 和各 R8 組的 mapping.txt、usage.txt、resources.txt、configuration.txt、seeds.txt。另有 index.tsv（完整 commit、Git tree 與產物路徑）和已複驗的 SHA256SUMS。這些檔案都不進 Git。
+- 未縮減 F0 為 103.876 MiB，單開 R8 為 53.403 MiB，OpenGL ES＋R8 為 45.785 MiB。OpenGL ES＋精簡圖示＋R8 為 45.789 MiB，比 F0 縮小 55.92%，但比 OpenGL ES＋R8 多 3555 bytes。A2 在未啟用 R8 的八對中各減少約 21 MiB；啟用 R8 後則介於增加 3555 bytes 和減少 12833 bytes 之間。**不能把 APK 或 DEX 縮減視為節省同等 RAM。**
+- 後續優先實測 00000 / 00010、00010 / 01010、00010 / 10010 及 10010 / 11010，分離 R8、渲染器與圖示的影響。仍須執行其餘矩陣和原定驗收。未取得獨立裝置與測試資料授權前，不將 Release 安裝到使用中的 Debug 手機。
+
+| F0＋位元 | 本機 commit 前綴 | APK bytes | DEX 解壓 bytes | DEX 數 | 簽章 Release APK SHA-256 |
+|---|---|---:|---:|---:|---|
+| `00000` | `12f0abab9777` | 108922179 | 56841672 | 4 | `1d6e17d54f9f73766ddcc0d4958dbc8590a346f2a5759686b8d0e098c541d08d` |
+| `00001` | `91d09db576a1` | 108922179 | 56841700 | 4 | `82bceef640cb640c587867c0c27713ab7c944917e25a5bd847f48bd81a05f851` |
+| `00010` | `e8bc88c75982` | 55997009 | 4512984 | 1 | `b1fb660027591e8ba4cb45586a4530783e165ba84d41cbd20500f1b2b33c5c0c` |
+| `00011` | `d2cf14bcd062` | 55997009 | 4513120 | 1 | `369a10aed918c9418f84d1d86cd25b6d65ca59d4d4f13a3cdffadf5a02ef6506` |
+| `00100` | `93de95ece728` | 108956847 | 56877904 | 4 | `32b9b1a08578a42910efb1d679c278de46b7700aa16eaba76bb635f4a653e980` |
+| `00101` | `2499295b2424` | 108956847 | 56878076 | 4 | `c2b4a9d06a8a27b342427b37758aee163fce736405124724b1d53d773ba03509` |
+| `00110` | `5a19389a47c5` | 56015297 | 4533856 | 1 | `f87863a0ebf7a1b3b09bd95a54822db362ed95e5d40f5de57d1345c19a9de10c` |
+| `00111` | `c4c855c70cdf` | 56015297 | 4533992 | 1 | `02a8c538c03654a1d5998c03228291b745235bca0f29a91e68d16be83d61c670` |
+| `01000` | `97d169413185` | 86807272 | 34731240 | 3 | `d58396d17c6cff42e4dd7ab790e80f9f72b6ec1e1954b3bda38d62ac36954c95` |
+| `01001` | `cc1abfd90c0e` | 86807272 | 34731256 | 3 | `7650df2569442b7e6c8f59b6b108f01d274f5400069f3599ed6e1ff836bc8c9d` |
+| `01010` | `61fa0b151942` | 55984176 | 4508056 | 1 | `8f4569f61229aa47af2e3265140e10531a75b3435ac8350a50175d63e632d651` |
+| `01011` | `8e63222f9d43` | 55984176 | 4508192 | 1 | `6f041052779a7a6fb3d32df2538e510d4ba7e7b0d03b8f752b0e452e3098d849` |
+| `01100` | `cac895a06375` | 86841940 | 34766036 | 3 | `94d24f50a15c4dd7243ae15535b324f3cd8fee65d2816a595601de2a991172c7` |
+| `01101` | `0b1bb1b33446` | 86841940 | 34766048 | 3 | `f1716b77392037bcff1ff51de9674d5b0dc66c34cf86089e1557962efbf3727e` |
+| `01110` | `6da3bfad7d42` | 56018848 | 4528760 | 1 | `4c76763662324ea5f96260b3fb33f1099361c87424106c2370c279919cc2408e` |
+| `01111` | `7dad0941ff43` | 56018848 | 4528896 | 1 | `d37a4cb2f8e4df7c09d606cdfb0b055d7ce41b5fea7940a17e78dd3bd0e903b1` |
+| `10000` | `dbbfe0a03500` | 100950775 | 56862988 | 4 | `7405ab8f0053f2a1795a99abe32fdf04692c83204ee5f1bce50539a38e0e3cfe` |
+| `10001` | `f6db7bb26664` | 100950775 | 56863016 | 4 | `74fd69b7eb563adb6dd700e8a2ff66d2abc858f9d3acd972a96a4e195bab455a` |
+| `10010` | `f85e7ba747ee` | 48009221 | 4523920 | 1 | `e72e9fe0ec36de1cec89f9d1e3c7f6d131f05f06b563f68ab0f3f537f6ee827c` |
+| `10011` | `ca438a957549` | 48009221 | 4524056 | 1 | `2532a0db83bc7e6097f32fc5c038ec8e871a9844d282fbdbce32630aff1d1814` |
+| `10100` | `41a33ee9c92a` | 100985443 | 56900312 | 4 | `658639cc10128cb960f01b85c6281e1160f946f2f33c5f1d7155aeebc3367dff` |
+| `10101` | `39877317de80` | 100985443 | 56900596 | 4 | `c0fed0d77bb5db2c8005495b25445ddbd3292993ce613bf79bc0e1027a5d6c65` |
+| `10110` | `6ecf728cee36` | 48043893 | 4544708 | 1 | `f003e3f84f17a27aec125ab02b5f4070c9fc87dbb088302cfddbf82c3b96aabf` |
+| `10111` | `44e3463afb36` | 48043893 | 4544844 | 1 | `2e02ad723e40d8755b859f901a45fafe3f0dd07b0cb9b8ff1978aa374ec6b5c6` |
+| `11000` | `9b3dabc85511` | 78852256 | 34753160 | 3 | `c1be78907530dbe35417e3557205096defa185d4bd1825956d49edfa9523109d` |
+| `11001` | `e41f3a41a23c` | 78852256 | 34753172 | 3 | `1cfe9dd051d357c3a8bc711bdf385ecfd4e7596c60a30fc8ac3ee23111b9c440` |
+| `11010` | `3de8f3dc73ca` | 48012776 | 4519032 | 1 | `8e033aceb817825047295cd096bd4584cd6864f3e6cee402d9fd2b7d665061fa` |
+| `11011` | `cc398acf20da` | 48012776 | 4519172 | 1 | `7bc23fcd64dce7ffdda630fe5a9862341867f01dc34625324544ae19ec7f9dda` |
+| `11100` | `a1811b51b42d` | 78886924 | 34787956 | 3 | `16ba27b9014f5c1b9a729b7fd27411ab0ce2c17ba6045111365e5afc70a184b8` |
+| `11101` | `f52de142b2b7` | 78886924 | 34787968 | 3 | `d4a117682204dece7db3fa9e07e99563a4966d070b655d0c2a53e34187680529` |
+| `11110` | `e310cdd40473` | 48031064 | 4539636 | 1 | `b91ee322b3c7d7616320afd1533fee9443769c485dba2aa0fb2edaed0d709a5a` |
+| `11111` | `a0f6256110be` | 48031064 | 4539776 | 1 | `635f8ba75961d4d64f0c0eaaa552322226647bd85214c7a77bcbebbdecbe7979` |
+
 ## Rollback / Recovery
 
 發生資料遺失風險、簽章不符、非預期 mock、崩潰、持續黑屏或無法回復相機時，立即停止該組測試並保留匿名證據。分別撤回 A1 套件、A2 圖示替換、A3 查詢、A4 縮減設定或 A5 細節參數，重建先前通過的組合後重測。不得以解除安裝、重設資料或降低簽章要求排除故障。實機恢復舊版、資料及原設定須另有授權，先核對相同簽章、可升級路徑與備份，再核對收藏數、偏好及服務狀態。若已發布，使用符合版本規則的修正版，不強制降版。
@@ -301,5 +348,5 @@ Updated: 2026-12-27
 - **H1 進度（2026-12-27）**：已同意在連接的 moto g34 5G 上反覆覆蓋安裝同簽章 Debug、操作畫面及量測。未授權清除、解除安裝、降版、mock、connected instrumentation 或復原資料。擁有者已授權備份收藏和偏好到本機，不上傳。已驗證私有目錄中的 Room 主檔、WAL、SHM 和 DataStore 與裝置前後 SHA-256 一致；在暫存副本上核對 SQLite integrity_check、foreign_key_check 和版本，並檢查偏好檔結構。16 組 Debug APK 均已核對簽署者與表列雜湊。未見執行中的 LocationService；啟動模式 Last、遠端控制及縮圖關閉。已完成 00000 覆蓋安裝；安裝前後五張收藏內容表與偏好一致。擁有者已啟用充電保持喚醒。實測使用現有庫、不操作 mock、不更改縮圖偏好。
 - **H1｜裝置擁有者** — 指定可反覆安裝的測試機與測試窗口，確認允許的安裝、畫面操作、鎖屏、縮圖切換、模擬定位及還原範圍。優先使用專用裝置；安裝可能中斷 mock，重裝或 connected instrumentation 可能清空收藏、偏好與播放狀態。主力機未確認可驗證的完整備份和明確同意前，不執行；只備份 DataStore 不包含 Room 收藏。`MapCameraRestorationTest` 另需獲准的拋棄式模擬器與 `mapCameraRestore=true`，不可繞過保護。
 - **H2｜測試資料與帳號管理者** — 授權在隔離環境載入可重建資料、使用拋棄式帳號及執行必要的同步、遠端指令和恢復測試。若無授權，僅準備本機合成資料與 fake；不寫入正式環境，不在報告放入實際位置或帳號內容。
-- **H3｜簽章管理者** — 在授權環境提供既有四項 `KESTREL_RELEASE_*` 的安全建置能力，或提供與指定原始碼對應的已簽章比較產物。不要在對話傳送金鑰或密碼。Debug 與 Release 簽章不符時改用隔離裝置或獨立測試環境，不卸載主力機上的 App。缺少此條件時，A4 與完整 Release 矩陣無法驗收。
+- **H3｜已完成本機簽章（2026-12-27）** — 擁有者授權使用既有 Release keystore 與 Keychain，限本機建置及驗證。已保存並核對 32 組，未授權安裝、上傳或發布。不可在對話傳送金鑰或密碼。Debug 與 Release 簽章不同，實測須另經 H1、H2 在隔離環境進行。
 - **H4｜畫面驗收者** — 以相同位置和縮放的對照畫面確認文字、道路、圖示、路線對齊與操作流暢度。主觀畫質未確認前不採用會降低品質的方案。計畫本身不授權推送、開 PR、合併、部署或發布。
