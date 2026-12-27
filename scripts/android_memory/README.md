@@ -1,0 +1,25 @@
+# Android memory experiments
+
+Use the [plan](../../docs/plans/android-memory-experiments-plan.md) for the H1–H4 permissions, scenarios, comparisons and rejection rules. These tools do not install, start, stop or drive the app. From the repository root:
+
+```sh
+uv run --no-project python -B -m unittest discover -s scripts/android_memory
+uv run --no-project python -B scripts/android_memory/fixtures.py
+```
+
+`fixtures.items(size)` yields synthetic rows in stable order. Seed 451 sets the latitude offset. Every third row is a route until the quota is reached. Names repeat after 11 rows. Each route crosses the date line and repeats the second point. Array order is waypoint sequence. Hash compact JSON with sorted keys and a trailing LF per row. Compare the canonical logical rows after an approved isolated load; never export real rows. The generator does not write to a device or service.
+
+## Passive collection
+
+Use one authorized device, with `adb` on PATH. Confirm the app is running. Use full Git revisions and the SHA-256 of the exact single APK in the build ledger, not a digest inferred from the phone. Example for a 30-second map segment, with shell variables set to those three identifiers:
+
+```sh
+uv run --no-project python -B scripts/android_memory/sample.py \
+  --base "$base" --candidate "$candidate" --apk "$sha256" --bits 00000 \
+  --run-id 1 --seconds 30 --scenario map --size small --cache warm \
+  --playback idle --thumbnails off --build debug
+```
+
+Save stdout outside the repository. Each JSON object contains a summary and a series. Times are ms relative to the start of collection except the Unix timestamp (seconds). Memory is MiB; GPU bytes and Android KiB are converted separately. Do not add counters. `null` means unavailable. `valid` describes the sampled counters only, not scenario timing, visual acceptance or an adoption decision. Retain invalid runs and repeat them. An absent GPU row is not evidence of zero GPU usage.
+
+Each segment lasts at most 120 seconds. Align the start externally with the action under test; check elapsed times against that action. Do not call a late attachment a cold start. Record cold/return at 5 and 30 seconds and background at 10 and 90 seconds. All segments include PSS checkpoints at both ends. A peak is the largest **sampled** value. Use the same segmentation for all variants. Supply `--startup-ms` and `--p95-ms` only from separately timed matching runs with verified native Surface coverage. Keep traces private. Verify any reported exit against the interval in Android exit history before attributing it to this experiment.
