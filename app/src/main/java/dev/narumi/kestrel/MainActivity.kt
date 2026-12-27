@@ -42,6 +42,7 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.lifecycleScope
 import dev.narumi.kestrel.core.cloud.CloudSyncRepository
 import dev.narumi.kestrel.core.cloud.isOidcCallbackUri
+import dev.narumi.kestrel.core.data.KestrelPrefs
 import dev.narumi.kestrel.core.i18n.AppLanguage
 import dev.narumi.kestrel.core.library.LibraryItemWithContent
 import dev.narumi.kestrel.core.library.LibraryRepository
@@ -56,6 +57,7 @@ import dev.narumi.kestrel.feature.map.rememberPlaybackOperations
 import dev.narumi.kestrel.feature.options.OptionsScreen
 import dev.narumi.kestrel.ui.components.KestrelIcon
 import dev.narumi.kestrel.ui.components.KestrelIcons
+import dev.narumi.kestrel.ui.components.LocalMapThumbnailsEnabled
 import dev.narumi.kestrel.ui.components.PlaybackStatusBar
 import dev.narumi.kestrel.ui.theme.KestrelTheme
 import kotlinx.coroutines.launch
@@ -81,8 +83,11 @@ class MainActivity : AppCompatActivity() {
                 ContextThemeWrapper(this@MainActivity, R.style.Theme_Kestrel).apply {
                     applyOverrideConfiguration(AppLanguage.context(this@MainActivity).resources.configuration)
                 }
+            val prefs = KestrelPrefs(this@MainActivity)
             setContent {
+                val mapThumbnailsEnabled by prefs.mapThumbnailsEnabled.collectAsStateWithLifecycle(initialValue = false)
                 CompositionLocalProvider(
+                    LocalMapThumbnailsEnabled provides mapThumbnailsEnabled,
                     LocalContext provides localeContext,
                     LocalConfiguration provides localeContext.resources.configuration,
                 ) {

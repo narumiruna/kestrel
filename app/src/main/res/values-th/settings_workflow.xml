@@ -1,6 +1,8 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <string name="settings_map_startup">แผนที่และการเริ่มต้น</string>
+    <string name="settings_map_thumbnails">ภาพขนาดย่อของแผนที่</string>
+    <string name="settings_map_thumbnails_summary">รายการโปรดและการแสดงตัวอย่างจะใช้หน่วยความจำมากขึ้น</string>
     <string name="settings_route_playback">การเล่นเส้นทาง</string>
     <string name="settings_preferences_connections">ค่ากำหนดและการเชื่อมต่อ</string>
     <string name="settings_seconds">%1$s วินาที</string>

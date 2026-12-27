@@ -114,12 +114,15 @@ internal fun OptionsPanel(
 }
 
 @Composable
-private fun OptionsRow(
+internal fun OptionsRow(
     title: String,
     summary: String,
     icon: ImageVector,
-    warning: Boolean,
+    warning: Boolean = false,
     modifier: Modifier = Modifier,
+    trailingContent: @Composable () -> Unit = {
+        KestrelIcon(OptionsIcons.Chevron, contentDescription = null, tint = MaterialTheme.colorScheme.onSurfaceVariant, size = 18.dp)
+    },
 ) {
     val colors = MaterialTheme.colorScheme
     Row(
@@ -150,6 +153,6 @@ private fun OptionsRow(
                 color = if (warning) colors.error else colors.onSurfaceVariant,
             )
         }
-        KestrelIcon(OptionsIcons.Chevron, contentDescription = null, tint = colors.onSurfaceVariant, size = 18.dp)
+        trailingContent()
     }
 }

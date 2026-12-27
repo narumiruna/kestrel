@@ -1,7 +1,9 @@
 package dev.narumi.kestrel.core.data
 
 import android.content.Context
+import androidx.datastore.core.DataStore
 import androidx.datastore.preferences.core.Preferences
+import androidx.datastore.preferences.core.booleanPreferencesKey
 import androidx.datastore.preferences.core.doublePreferencesKey
 import androidx.datastore.preferences.core.edit
 import androidx.datastore.preferences.core.stringPreferencesKey
@@ -144,6 +146,7 @@ private object Keys {
     val LAST_CAM_LAT = doublePreferencesKey("last_cam_lat")
     val LAST_CAM_LNG = doublePreferencesKey("last_cam_lng")
     val LAST_CAM_ZOOM = doublePreferencesKey("last_cam_zoom")
+    val MAP_THUMBNAILS_ENABLED = booleanPreferencesKey("map_thumbnails_enabled")
     val FAVORITES_SORT_MODE = stringPreferencesKey("favorites_sort_mode_json")
     val MOCK_STATE = stringPreferencesKey("mock_state_json")
     val STARTUP_PREF = stringPreferencesKey("startup_pref_json")
@@ -153,15 +156,21 @@ private object Keys {
     val REMOTE_CONTROL_SETTINGS = stringPreferencesKey("remote_control_settings_json")
 }
 
-class KestrelPrefs(
-    context: Context,
+class KestrelPrefs internal constructor(
+    private val store: DataStore<Preferences>,
 ) {
+    constructor(context: Context) : this(context.applicationContext.prefStore)
+
     private val json = Json { ignoreUnknownKeys = true }
-    private val store = context.applicationContext.prefStore
 
     val lastCamera: Flow<CameraSnapshot?> =
         store.data
             .map { it.toCamera() }
+            .distinctUntilChanged()
+
+    val mapThumbnailsEnabled: Flow<Boolean> =
+        store.data
+            .map { it[Keys.MAP_THUMBNAILS_ENABLED] ?: false }
             .distinctUntilChanged()
 
     val favoritesSortMode: Flow<FavoritesSortMode> =
@@ -206,6 +215,10 @@ class KestrelPrefs(
             it[Keys.LAST_CAM_LNG] = snap.lng
             it[Keys.LAST_CAM_ZOOM] = snap.zoom
         }
+    }
+
+    suspend fun setMapThumbnailsEnabled(enabled: Boolean) {
+        store.edit { it[Keys.MAP_THUMBNAILS_ENABLED] = enabled }
     }
 
     suspend fun setFavoritesSortMode(mode: FavoritesSortMode.Mode) {

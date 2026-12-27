@@ -1,6 +1,8 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <string name="settings_map_startup">Map and startup</string>
+    <string name="settings_map_thumbnails">Map thumbnails</string>
+    <string name="settings_map_thumbnails_summary">Uses more memory in Favorites and previews.</string>
     <string name="settings_route_playback">Route playback</string>
     <string name="settings_preferences_connections">Preferences and connections</string>
     <string name="settings_seconds">%1$s s</string>

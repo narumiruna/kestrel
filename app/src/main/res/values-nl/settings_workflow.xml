@@ -1,6 +1,8 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <string name="settings_map_startup">Kaart en opstarten</string>
+    <string name="settings_map_thumbnails">Kaartminiaturen</string>
+    <string name="settings_map_thumbnails_summary">Favorieten en voorbeelden gebruiken meer geheugen.</string>
     <string name="settings_route_playback">Route afspelen</string>
     <string name="settings_preferences_connections">Voorkeuren en verbindingen</string>
     <string name="settings_seconds">%1$s s</string>

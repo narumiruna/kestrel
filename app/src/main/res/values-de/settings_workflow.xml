@@ -1,6 +1,8 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <string name="settings_map_startup">Karte und Start</string>
+    <string name="settings_map_thumbnails">Kartenvorschaubilder</string>
+    <string name="settings_map_thumbnails_summary">Favoriten und Vorschauen benötigen mehr Arbeitsspeicher.</string>
     <string name="settings_route_playback">Routenwiedergabe</string>
     <string name="settings_preferences_connections">Einstellungen und Verbindungen</string>
     <string name="settings_seconds">%1$s s</string>

@@ -17,7 +17,7 @@ import dev.narumi.kestrel.feature.map.MapTargetContent
 @Preview(name = "Compare landscape", widthDp = 412, heightDp = 320, uiMode = Configuration.UI_MODE_NIGHT_YES)
 @Composable
 fun ComparisonScreenshot() {
-    ScreenshotTheme {
+    ScreenshotTheme(mapThumbnailsEnabled = true) {
         ComparisonContent(
             current =
                 RuntimeState.Route(
@@ -36,7 +36,7 @@ fun ComparisonScreenshot() {
 @Preview(name = "Choose a target", widthDp = 360, heightDp = 640)
 @Composable
 fun ChooseTargetScreenshot() {
-    ScreenshotTheme {
+    ScreenshotTheme(mapThumbnailsEnabled = true) {
         MapTargetContent(layoutPreviewItems, false, {}, {}, {})
     }
 }

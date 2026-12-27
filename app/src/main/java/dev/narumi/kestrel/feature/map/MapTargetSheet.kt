@@ -85,6 +85,7 @@ import dev.narumi.kestrel.feature.favorites.label
 import dev.narumi.kestrel.feature.favorites.visibleFavorites
 import dev.narumi.kestrel.ui.components.KestrelIcon
 import dev.narumi.kestrel.ui.components.KestrelIcons
+import dev.narumi.kestrel.ui.components.LocalMapThumbnailsEnabled
 import dev.narumi.kestrel.ui.components.MapThumbnail
 import dev.narumi.kestrel.ui.components.MapThumbnailCredit
 import dev.narumi.kestrel.ui.theme.MistSurface
@@ -177,7 +178,7 @@ internal fun MapTargetContent(
         remember(items, query, filter, locale) {
             visibleFavorites(items, query, filter, FavoritesSortMode.Mode.Recent, locale)
         }
-    val showCredit = !showCoordinates && !itemsLoading && favorites.isNotEmpty()
+    val showCredit = LocalMapThumbnailsEnabled.current && !showCoordinates && !itemsLoading && favorites.isNotEmpty()
     Column(modifier = Modifier.fillMaxWidth()) {
         LazyColumn(
             modifier = Modifier.fillMaxWidth().weight(1f, fill = false),

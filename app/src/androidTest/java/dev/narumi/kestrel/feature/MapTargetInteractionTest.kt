@@ -36,6 +36,7 @@ import dev.narumi.kestrel.core.library.LibraryItemWithContent
 import dev.narumi.kestrel.core.library.Place
 import dev.narumi.kestrel.core.location.LatLng
 import dev.narumi.kestrel.feature.map.MapTargetContent
+import dev.narumi.kestrel.ui.components.LocalMapThumbnailsEnabled
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
 import org.junit.Rule
@@ -54,6 +55,7 @@ class MapTargetInteractionTest {
             val density = LocalDensity.current
             CompositionLocalProvider(
                 LocalInspectionMode provides true,
+                LocalMapThumbnailsEnabled provides true,
                 LocalDensity provides if (compact) Density(density.density, fontScale = 2f) else density,
             ) {
                 MaterialTheme {
