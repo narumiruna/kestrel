@@ -134,6 +134,7 @@ Updated: 2026-12-27
 基準的 `just android-ui` 已有 35/36 差異。將此次乾淨基準的 36 張 render 暫存於 repo 外，以 Gradle init script 只替換 validateDebugScreenshotTest 的 referenceImageDir，重跑 36/36 一致。未更新使用者參考圖。
 
 - `scripts/android_memory/`：6 項主機測試通過。另對已安裝的舊版做 2 點唯讀探測，GPU 缺列為 null、無 Snapshotter 為 0；不計入比較。固定的 empty / small / large 共 0 / 25 / 300 筆、0 / 40 / 100000 航點；SHA-256 鎖在 test_memory.py。資料製備已完成，跨版本載入一致性與合成庫實機基準 blocked（H1、H2、H3）。
+- 2026-12-27 補驗：原工具用 SQLite `CAST AS REAL` 讀回合成地點後，small、large 因整數表示法不同而誤判雜湊改變。修正 `fixtures.describe` 後三組均維持原 SHA-256，另測 JSON 整數及實際座標變更；15 項主機測試通過。此處只驗證數字正規化，不代表已通過 Room 或雲端匯入驗證。
 
 ### 五項原型與驗證結果
 

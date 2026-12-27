@@ -7,7 +7,7 @@ uv run --no-project python -B -m unittest discover -s scripts/android_memory
 uv run --no-project python -B scripts/android_memory/fixtures.py
 ```
 
-`fixtures.items(size)` yields synthetic rows in stable order. Seed 451 sets the latitude offset. Every third row is a route until the quota is reached. Names repeat after 11 rows. Each route crosses the date line and repeats the second point. Array order is waypoint sequence. Hash compact JSON with sorted keys and a trailing LF per row. Compare the canonical logical rows after an approved isolated load; never export real rows. The generator does not write to a device or service.
+`fixtures.items(size)` yields synthetic rows in stable order. Seed 451 sets the latitude offset. Every third row is a route until the quota is reached. Names repeat after 11 rows. Each route crosses the date line and repeats the second point. Array order is waypoint sequence. Use `fixtures.describe(rows)` on both sides. It keeps whole place coordinates as integers and normalizes route speeds and waypoint coordinates to floating point. This preserves the original fixture digests when SQLite or JSON changes the numeric representation. Hash compact JSON with sorted keys and a trailing LF per row. Compare the canonical logical rows after an approved isolated load; never export real rows. The generator does not write to a device or service.
 
 ## Passive collection
 

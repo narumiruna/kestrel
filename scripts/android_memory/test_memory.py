@@ -1,3 +1,4 @@
+import sqlite3
 import unittest
 from unittest.mock import patch
 
@@ -16,6 +17,22 @@ class FixturesTest(unittest.TestCase):
         for size, (places, routes, length) in fixtures.SIZES.items():
             self.assertEqual(fixtures.describe(fixtures.items(size)), dict(
                 places=places, routes=routes, waypoints=length * routes, sha256=hashes[size]))
+
+    def test_real_coordinates_and_integer_json_numbers_preserve_digest(self):
+        rows = list(fixtures.items("small"))
+        expected = fixtures.describe(rows)
+        db = sqlite3.connect(":memory:")
+        self.addCleanup(db.close)
+        for row in rows:
+            if row["kind"] == "place":
+                row["point"] = list(db.execute(
+                    "SELECT CAST(? AS REAL), CAST(? AS REAL)", row["point"]).fetchone())
+            else:
+                row["speed"] = int(row["speed"])
+                row["points"][0][0] = int(row["points"][0][0])
+        self.assertEqual(fixtures.describe(rows), expected)
+        rows[1]["point"][0] += 0.0001
+        self.assertNotEqual(fixtures.describe(rows)["sha256"], expected["sha256"])
 
     def test_duplicates_and_dateline(self):
         rows = list(fixtures.items("small"))

@@ -30,12 +30,17 @@ def describe(rows):
     digest = hashlib.sha256()
     places = routes = points = 0
     for item in rows:
-        digest.update((json.dumps(item, sort_keys=True, separators=(",", ":")) + "\n").encode())
+        # Preserve the fixture's numeric representation across SQLite REAL and JSON.
         if item["kind"] == "place":
             places += 1
+            item = dict(item, point=[int(v) if isinstance(v, float) and v.is_integer() else v
+                                     for v in item["point"]])
         else:
             routes += 1
             points += len(item["points"])
+            item = dict(item, speed=float(item["speed"]),
+                        points=[[float(lat), float(lng)] for lat, lng in item["points"]])
+        digest.update((json.dumps(item, sort_keys=True, separators=(",", ":")) + "\n").encode())
     return dict(places=places, routes=routes, waypoints=points, sha256=digest.hexdigest())
 
 
