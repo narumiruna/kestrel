@@ -2,4 +2,5 @@
 <resources>
     <string name="favorites_close_search">Zamknij wyszukiwanie</string>
     <string name="favorites_delete_cloud_route">Trasa zostanie usunięta z tego urządzenia. Kopia w chmurze pozostanie bez zmian.</string>
+    <string name="favorite_unavailable">Nie udało się otworzyć tej pozycji z ulubionych. Spróbuj ponownie.</string>
 </resources>

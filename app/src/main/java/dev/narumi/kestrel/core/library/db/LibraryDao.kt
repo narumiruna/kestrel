@@ -12,8 +12,23 @@ import kotlinx.coroutines.flow.Flow
 @Suppress("TooManyFunctions")
 abstract class LibraryDao {
     @Transaction
-    @Query("SELECT * FROM library_items ORDER BY sort_order ASC, created_at ASC")
-    abstract fun observeLibraryItems(): Flow<List<LibraryItemRecord>>
+    @Query(
+        """
+        SELECT i.*, (SELECT COUNT(*) FROM waypoints w WHERE w.route_revision_id = r.current_revision_id) AS pointCount
+        FROM library_items i LEFT JOIN routes r ON r.id = i.route_id
+        ORDER BY i.sort_order, i.created_at
+        """,
+    )
+    abstract fun observeLibrarySummaries(): Flow<List<LibrarySummaryRecord>>
+
+    @Query(
+        """
+        SELECT route_revision_id AS revisionId, sequence, lat, lng
+        FROM waypoints WHERE route_revision_id IN (:revisionIds)
+        ORDER BY route_revision_id, sequence
+        """,
+    )
+    abstract fun observeRoutePoints(revisionIds: List<String>): Flow<List<RoutePoint>>
 
     @Query(
         """

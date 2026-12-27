@@ -38,6 +38,8 @@ If Kestrel cannot apply a point or route, it keeps the previous valid mock when 
 
 **Favorites** shows saved points and routes in one scrolling list. Use the coordinates or route summary to distinguish items with the same name. [Map thumbnails](#map-thumbnails) are off by default.
 
+Favorites and the map target chooser load route distances for visible rows. A dash appears while a distance is loading. Turning off thumbnails does not hide distances. Tap a row to load its latest saved details for the preview. If the item is no longer available, the current preview stays in place.
+
 - Choose **All / Places / Routes** first. Tap the magnifying glass (**Search Favorites**) to search names without matching case. Closing search clears the query, not the type filter.
 - The number beside **Favorites** shows how many saved items match. **Clear search** removes only the text; **Clear search and filters** restores the full list when nothing matches.
 - The sort button shows the current order (**Name** for alphabetical order). Open it to choose **Manual / Recent / Alphabetical**.

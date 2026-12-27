@@ -2,4 +2,5 @@
 <resources>
     <string name="favorites_close_search">Cerrar búsqueda</string>
     <string name="favorites_delete_cloud_route">Se eliminará la ruta de este dispositivo. La copia en la nube se conservará.</string>
+    <string name="favorite_unavailable">No se pudo abrir este favorito. Vuelve a intentarlo.</string>
 </resources>

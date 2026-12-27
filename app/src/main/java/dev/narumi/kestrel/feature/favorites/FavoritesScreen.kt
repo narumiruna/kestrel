@@ -53,9 +53,11 @@ import dev.narumi.kestrel.core.i18n.UiMessage
 import dev.narumi.kestrel.core.i18n.coordinates
 import dev.narumi.kestrel.core.i18n.displayNumber
 import dev.narumi.kestrel.core.i18n.labelResource
+import dev.narumi.kestrel.core.library.LibraryEntry
 import dev.narumi.kestrel.core.library.LibraryItemKind
 import dev.narumi.kestrel.core.library.LibraryItemWithContent
 import dev.narumi.kestrel.core.library.LibraryRepository
+import dev.narumi.kestrel.core.library.RoutePreview
 import dev.narumi.kestrel.core.library.description
 import dev.narumi.kestrel.core.library.isStartupFavoriteItem
 import dev.narumi.kestrel.core.location.LatLng
@@ -151,7 +153,7 @@ private class FavoriteOperations(
     }
 
     fun openDialog(
-        item: LibraryItemWithContent,
+        item: LibraryEntry,
         action: FavoriteRowAction,
     ) {
         if (busy || dialog != null) return
@@ -181,7 +183,15 @@ internal fun FavoritesLibrary(
 ) {
     val context = LocalContext.current
     val operations = rememberFavoriteOperations()
-    val loadedItems by libraryRepository.items.collectAsStateWithLifecycle(initialValue = null)
+    val selection =
+        if (!operations.busy && operations.dialog == null) {
+            rememberFavoriteSelection(libraryRepository) {
+                if (!operations.busy && operations.dialog == null) onApplyToMap(it)
+            }
+        } else {
+            null
+        }
+    val loadedItems by libraryRepository.summaries.collectAsStateWithLifecycle(initialValue = null)
     val savedSort by libraryRepository.sortMode.collectAsStateWithLifecycle(initialValue = null)
     val items = loadedItems.orEmpty()
     val sortMode = savedSort?.mode ?: FavoritesSortMode.Mode.Manual
@@ -207,6 +217,7 @@ internal fun FavoritesLibrary(
     FavoritesContent(
         modifier = modifier,
         activeItemId = activeItemId,
+        reader = libraryRepository,
         items = items,
         visibleItems = visibleItems,
         loading = loadedItems == null || savedSort == null || startup == null,
@@ -228,7 +239,7 @@ internal fun FavoritesLibrary(
             }
         },
         onChooseOnMap = onChooseOnMap,
-        onApply = { if (!operations.busy && operations.dialog == null) onApplyToMap(it) },
+        onApply = { selection?.select(it.item.id) },
         onRename = { operations.openDialog(it, FavoriteRowAction.Rename) },
         onEdit = {
             operations.openDialog(it, if (it.kind == LibraryItemKind.Place) FavoriteRowAction.EditCoordinates else FavoriteRowAction.EditRoute)
@@ -245,7 +256,7 @@ internal fun FavoritesLibrary(
 @Composable
 private fun FavoriteDialogHost(
     request: FavoriteDialog?,
-    items: List<LibraryItemWithContent>?,
+    items: List<LibraryEntry>?,
     startup: StartupPreference?,
     repository: LibraryRepository,
     saving: Boolean,
@@ -262,16 +273,16 @@ private fun FavoriteDialogHost(
     }
 }
 
-private fun LibraryItemWithContent.supports(action: FavoriteRowAction): Boolean =
+private fun LibraryEntry.supports(action: FavoriteRowAction): Boolean =
     when (action) {
-        FavoriteRowAction.EditCoordinates -> place != null && item.placeId == place.id
-        FavoriteRowAction.EditRoute -> route != null && item.routeId == route.id
+        FavoriteRowAction.EditCoordinates -> place?.id?.let { it == item.placeId } == true
+        FavoriteRowAction.EditRoute -> route?.id?.let { it == item.routeId } == true
         else -> true
     }
 
 @Composable
 private fun FavoriteManagementDialog(
-    item: LibraryItemWithContent,
+    item: LibraryEntry,
     action: FavoriteRowAction,
     startup: StartupPreference,
     repository: LibraryRepository,
@@ -284,6 +295,7 @@ private fun FavoriteManagementDialog(
         FavoriteRowAction.Delete -> {
             ConfirmDeleteFavoriteDialog(
                 item = item,
+                preview = deletionPreview(repository, item.route?.currentRevisionId),
                 resetsStartup = isStartupFavoriteItem(startup, item.item.id),
                 synced = item.item.remoteId != null,
                 saving = saving,
@@ -361,8 +373,9 @@ private fun FavoriteManagementDialog(
 
 @Composable
 internal fun FavoriteRow(
-    item: LibraryItemWithContent,
+    item: LibraryEntry,
     renderer: ThumbnailRenderer? = rememberThumbnailRenderer(),
+    preview: RoutePreview? = null,
     enabled: Boolean = true,
     playing: Boolean = false,
     canReorder: Boolean,
@@ -378,7 +391,7 @@ internal fun FavoriteRow(
     val context = LocalContext.current
     var menuExpanded by remember(item.item.id, enabled) { mutableStateOf(false) }
     val actions = favoriteRowActions(item.kind, canReorder, canMoveUp, canMoveDown)
-    val details = favoriteSummary(item)
+    val details = favoriteSummary(item, preview)
     val summary = if (playing) stringResource(R.string.speed_and_mode, stringResource(R.string.map_current), details) else details
     Row(
         modifier =
@@ -394,7 +407,7 @@ internal fun FavoriteRow(
     ) {
         if (renderer != null) {
             MapThumbnail(
-                points = remember(item) { item.favoritePoints() },
+                points = remember(item, preview) { item.thumbnailPoints(preview) },
                 renderer = renderer,
                 modifier = Modifier.padding(end = 13.dp).size(67.dp).clip(favoritesShape),
             )
@@ -465,7 +478,10 @@ private fun FavoriteRowDetails(
 }
 
 @Composable
-private fun favoriteSummary(item: LibraryItemWithContent): String {
+private fun favoriteSummary(
+    item: LibraryEntry,
+    preview: RoutePreview?,
+): String {
     val context = LocalContext.current
     return when (item.kind) {
         LibraryItemKind.Place -> {
@@ -473,23 +489,37 @@ private fun favoriteSummary(item: LibraryItemWithContent): String {
         }
 
         LibraryItemKind.Route -> {
-            val meters = remember(item) { item.favoriteDistanceMeters() }
+            val meters = remember(item, preview) { item.previewDistance(preview) }
             val distance =
-                if (meters >= 1000.0) {
+                if (meters == null) {
+                    "—"
+                } else if (meters >= 1000.0) {
                     val kilometers = String.format(LocalConfiguration.current.locales[0], "%.2f", meters / 1000.0)
                     stringResource(R.string.display_kilometers, kilometers)
                 } else {
                     stringResource(R.string.display_meters, context.displayNumber(meters, 0))
                 }
-            val count = LocalResources.current.getQuantityString(R.plurals.favorites_route_points, item.waypoints.size, context.displayNumber(item.waypoints.size, 0))
+            val count = LocalResources.current.getQuantityString(R.plurals.favorites_route_points, item.pointCount, context.displayNumber(item.pointCount, 0))
             stringResource(R.string.route_details, stringResource(R.string.route), distance, count)
         }
     }
 }
 
 @Composable
+private fun deletionPreview(
+    repository: LibraryRepository,
+    revision: String?,
+): RoutePreview? {
+    if (revision == null) return null
+    return remember(repository, revision) { repository.observeRoutePreviews(listOf(revision), false) }
+        .collectAsStateWithLifecycle(emptyMap())
+        .value[revision]
+}
+
+@Composable
 private fun ConfirmDeleteFavoriteDialog(
-    item: LibraryItemWithContent,
+    item: LibraryEntry,
+    preview: RoutePreview?,
     resetsStartup: Boolean,
     synced: Boolean,
     saving: Boolean,
@@ -508,7 +538,7 @@ private fun ConfirmDeleteFavoriteDialog(
                     style = MaterialTheme.typography.titleSmall,
                 )
                 Text(
-                    text = favoriteSummary(item),
+                    text = favoriteSummary(item, preview),
                     style = MaterialTheme.typography.bodySmall,
                 )
                 Text(

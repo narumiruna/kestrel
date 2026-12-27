@@ -10,7 +10,9 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.LazyListState
 import androidx.compose.foundation.lazy.itemsIndexed
+import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.material3.Button
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.HorizontalDivider
@@ -37,7 +39,8 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
 import dev.narumi.kestrel.R
 import dev.narumi.kestrel.core.data.FavoritesSortMode
-import dev.narumi.kestrel.core.library.LibraryItemWithContent
+import dev.narumi.kestrel.core.library.LibraryEntry
+import dev.narumi.kestrel.core.library.LibraryReader
 import dev.narumi.kestrel.ui.components.KestrelEmptyState
 import dev.narumi.kestrel.ui.components.KestrelIcons
 import dev.narumi.kestrel.ui.components.MapThumbnailCredit
@@ -46,8 +49,8 @@ import dev.narumi.kestrel.ui.components.rememberThumbnailRenderer
 @Suppress("LongParameterList", "LongMethod")
 @Composable
 internal fun FavoritesContent(
-    items: List<LibraryItemWithContent>,
-    visibleItems: List<LibraryItemWithContent>,
+    items: List<LibraryEntry>,
+    visibleItems: List<LibraryEntry>,
     loading: Boolean,
     query: String,
     selectedFilter: FavoritesFilter,
@@ -60,13 +63,14 @@ internal fun FavoritesContent(
     onSortModeChange: (FavoritesSortMode.Mode) -> Unit,
     onClearFilters: () -> Unit,
     onChooseOnMap: () -> Unit,
-    onApply: (LibraryItemWithContent) -> Unit,
-    onRename: (LibraryItemWithContent) -> Unit,
-    onEdit: (LibraryItemWithContent) -> Unit,
-    onMove: (LibraryItemWithContent, Int) -> Unit,
-    onDelete: (LibraryItemWithContent) -> Unit,
+    onApply: (LibraryEntry) -> Unit,
+    onRename: (LibraryEntry) -> Unit,
+    onEdit: (LibraryEntry) -> Unit,
+    onMove: (LibraryEntry, Int) -> Unit,
+    onDelete: (LibraryEntry) -> Unit,
     modifier: Modifier = Modifier,
     activeItemId: String? = null,
+    reader: LibraryReader? = null,
 ) {
     val resources = LocalResources.current
     var searching by rememberSaveable { mutableStateOf(false) }
@@ -79,6 +83,8 @@ internal fun FavoritesContent(
 
     BackHandler(enabled = searchExpanded && !loading && items.isNotEmpty()) { closeSearch() }
     val renderer = if (!loading && visibleItems.isNotEmpty()) rememberThumbnailRenderer() else null
+    val listState = rememberFavoritesListState(loading)
+    val previews = visibleRoutes(reader, visibleItems, listState, renderer != null)
     val indicesById =
         remember(items) {
             buildMap(items.size) {
@@ -88,6 +94,7 @@ internal fun FavoritesContent(
     Box(modifier = modifier.fillMaxSize(), contentAlignment = Alignment.TopCenter) {
         Column(modifier = Modifier.widthIn(max = 840.dp).fillMaxSize()) {
             LazyColumn(
+                state = listState,
                 modifier = Modifier.weight(1f).fillMaxWidth(),
                 contentPadding = PaddingValues(start = 20.dp, end = 20.dp, bottom = 13.dp),
             ) {
@@ -139,7 +146,7 @@ internal fun FavoritesContent(
                     }
 
                     else -> {
-                        itemsIndexed(visibleItems, key = { _, item -> "favorite:${item.item.id}" }) { index, item ->
+                        itemsIndexed(visibleItems, key = { _, item -> item.rowKey() }) { index, item ->
                             val previousIndex =
                                 visibleItems
                                     .getOrNull(index - 1)
@@ -155,6 +162,7 @@ internal fun FavoritesContent(
                             FavoriteRow(
                                 item = item,
                                 renderer = renderer,
+                                preview = previews[item.route?.currentRevisionId],
                                 playing = item.item.id == activeItemId,
                                 enabled = !operationBusy,
                                 canReorder = sortMode == FavoritesSortMode.Mode.Manual,
@@ -182,6 +190,13 @@ internal fun FavoritesContent(
             )
         }
     }
+}
+
+@Composable
+private fun rememberFavoritesListState(loading: Boolean): LazyListState {
+    val saved = rememberLazyListState()
+    // Measuring just the loading rows would clamp the restored scroll position to the top.
+    return if (loading) remember { LazyListState() } else saved
 }
 
 @Composable

@@ -2,4 +2,5 @@
 <resources>
     <string name="favorites_close_search">Đóng tìm kiếm</string>
     <string name="favorites_delete_cloud_route">Tuyến đường sẽ bị xóa khỏi thiết bị này. Bản sao trên đám mây sẽ không bị xóa.</string>
+    <string name="favorite_unavailable">Không thể mở mục yêu thích này. Hãy thử lại.</string>
 </resources>

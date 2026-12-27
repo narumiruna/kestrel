@@ -20,6 +20,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.itemsIndexed
+import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.relocation.BringIntoViewRequester
 import androidx.compose.foundation.relocation.bringIntoViewRequester
 import androidx.compose.foundation.selection.selectable
@@ -73,17 +74,24 @@ import androidx.compose.ui.unit.sp
 import dev.narumi.kestrel.R
 import dev.narumi.kestrel.core.data.FavoritesSortMode
 import dev.narumi.kestrel.core.i18n.displayNumber
+import dev.narumi.kestrel.core.library.LibraryEntry
 import dev.narumi.kestrel.core.library.LibraryItemKind
 import dev.narumi.kestrel.core.library.LibraryItemWithContent
+import dev.narumi.kestrel.core.library.LibraryReader
+import dev.narumi.kestrel.core.library.RoutePreview
 import dev.narumi.kestrel.core.library.description
 import dev.narumi.kestrel.core.location.LatLng
 import dev.narumi.kestrel.core.location.parseCoordInput
 import dev.narumi.kestrel.core.map.ThumbnailRenderer
 import dev.narumi.kestrel.feature.favorites.FavoritesFilter
 import dev.narumi.kestrel.feature.favorites.favoriteDistanceMeters
-import dev.narumi.kestrel.feature.favorites.favoritePoints
 import dev.narumi.kestrel.feature.favorites.label
+import dev.narumi.kestrel.feature.favorites.previewDistance
+import dev.narumi.kestrel.feature.favorites.rememberFavoriteSelection
+import dev.narumi.kestrel.feature.favorites.rowKey
+import dev.narumi.kestrel.feature.favorites.thumbnailPoints
 import dev.narumi.kestrel.feature.favorites.visibleFavorites
+import dev.narumi.kestrel.feature.favorites.visibleRoutes
 import dev.narumi.kestrel.ui.components.KestrelIcon
 import dev.narumi.kestrel.ui.components.KestrelIcons
 import dev.narumi.kestrel.ui.components.MapThumbnail
@@ -97,8 +105,9 @@ internal val ColorScheme.mapPreviewAccent: Color
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 internal fun GoToSheet(
+    reader: LibraryReader,
     sheetState: SheetState,
-    items: List<LibraryItemWithContent>,
+    items: List<LibraryEntry>,
     itemsLoading: Boolean,
     onApplyPoint: (LatLng) -> Unit,
     onApplyItem: (LibraryItemWithContent) -> Unit,
@@ -106,7 +115,7 @@ internal fun GoToSheet(
     onDismiss: () -> Unit,
 ) {
     MapPreviewSheet(sheetState, onDismiss) {
-        MapTargetContent(items, itemsLoading, onApplyPoint, onApplyItem, onViewAllFavorites, onDismiss)
+        MapTargetContent(items, itemsLoading, onApplyPoint, onApplyItem, onViewAllFavorites, onDismiss, reader)
     }
 }
 
@@ -163,12 +172,13 @@ internal fun MapPreviewHeader(
 
 @Composable
 internal fun MapTargetContent(
-    items: List<LibraryItemWithContent>,
+    items: List<LibraryEntry>,
     itemsLoading: Boolean,
     onApplyPoint: (LatLng) -> Unit,
     onApplyItem: (LibraryItemWithContent) -> Unit,
     onViewAllFavorites: () -> Unit,
     onDismiss: () -> Unit = {},
+    reader: LibraryReader? = null,
 ) {
     var showCoordinates by rememberSaveable { mutableStateOf(false) }
     var input by rememberSaveable { mutableStateOf("") }
@@ -180,21 +190,34 @@ internal fun MapTargetContent(
             visibleFavorites(items, query, filter, FavoritesSortMode.Mode.Recent, locale)
         }
     val renderer = if (!showCoordinates && !itemsLoading && favorites.isNotEmpty()) rememberThumbnailRenderer() else null
+    val selection = if (reader != null && !showCoordinates) rememberFavoriteSelection(reader, onApplyItem) else null
     val showCredit = renderer != null
+    val listState = rememberLazyListState()
+    val previews = visibleRoutes(reader, if (showCoordinates) emptyList() else favorites, listState, renderer != null)
     Column(modifier = Modifier.fillMaxWidth()) {
         LazyColumn(
+            state = listState,
             modifier = Modifier.fillMaxWidth().weight(1f, fill = false),
             contentPadding = PaddingValues(start = 20.dp, end = 20.dp, bottom = if (showCredit) 0.dp else 32.dp),
         ) {
             item {
-                MapPreviewHeader(stringResource(R.string.map_parity_choose), onDismiss)
-                TargetSources(showCoordinates) { showCoordinates = it }
+                MapPreviewHeader(stringResource(R.string.map_parity_choose)) {
+                    selection?.cancel()
+                    onDismiss()
+                }
+                TargetSources(showCoordinates) {
+                    if (it) selection?.cancel()
+                    showCoordinates = it
+                }
             }
             if (showCoordinates) {
                 item { CoordinatePreview(input, onInputChange = { input = it }, onApplyPoint = onApplyPoint) }
             } else {
                 item {
-                    RecentFavoritesHeader(filter, onFilterChange = { filter = it }, onViewAllFavorites = onViewAllFavorites)
+                    RecentFavoritesHeader(filter, onFilterChange = { filter = it }) {
+                        selection?.cancel()
+                        onViewAllFavorites()
+                    }
                     TargetField(query, { query = it }, stringResource(R.string.search_favorites), search = true)
                 }
                 val message =
@@ -207,9 +230,15 @@ internal fun MapTargetContent(
                 if (message != null) {
                     item { Text(stringResource(message), modifier = Modifier.padding(horizontal = 3.dp, vertical = 12.dp)) }
                 } else {
-                    itemsIndexed(favorites, key = { _, favorite -> favorite.item.id }) { index, favorite ->
+                    itemsIndexed(favorites, key = { _, favorite -> favorite.rowKey() }) { index, favorite ->
                         if (index > 0) HorizontalDivider(modifier = Modifier.padding(horizontal = 3.dp))
-                        GoToFavoriteRow(favorite, renderer, onClick = { onApplyItem(favorite) })
+                        GoToFavoriteRow(favorite, renderer, previews[favorite.route?.currentRevisionId]) {
+                            if (selection != null) {
+                                selection.select(favorite.item.id)
+                            } else if (favorite is LibraryItemWithContent) {
+                                onApplyItem(favorite)
+                            }
+                        }
                     }
                 }
             }
@@ -419,15 +448,22 @@ private fun TargetField(
 
 @Composable
 private fun GoToFavoriteRow(
-    item: LibraryItemWithContent,
+    item: LibraryEntry,
     renderer: ThumbnailRenderer?,
+    preview: RoutePreview?,
     onClick: () -> Unit,
 ) {
     val context = LocalContext.current
     val summary =
         when (item.kind) {
-            LibraryItemKind.Place -> stringResource(R.string.favorites_place_summary, item.description(context))
-            LibraryItemKind.Route -> stringResource(R.string.route_summary, mapPreviewDistance(remember(item) { item.favoriteDistanceMeters() }))
+            LibraryItemKind.Place -> {
+                stringResource(R.string.favorites_place_summary, item.description(context))
+            }
+
+            LibraryItemKind.Route -> {
+                val meters = remember(item, preview) { item.previewDistance(preview) }
+                stringResource(R.string.route_summary, meters?.let { mapPreviewDistance(it) } ?: "—")
+            }
         }
     Row(
         modifier =
@@ -440,7 +476,7 @@ private fun GoToFavoriteRow(
     ) {
         if (renderer != null) {
             MapThumbnail(
-                points = remember(item) { item.favoritePoints() },
+                points = remember(item, preview) { item.thumbnailPoints(preview) },
                 renderer = renderer,
                 modifier = Modifier.size(width = 60.dp, height = 58.dp).clip(RoundedCornerShape(18.dp)),
             )

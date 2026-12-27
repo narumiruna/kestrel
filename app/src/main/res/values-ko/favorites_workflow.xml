@@ -2,4 +2,5 @@
 <resources>
     <string name="favorites_close_search">검색 닫기</string>
     <string name="favorites_delete_cloud_route">이 기기에서 경로가 삭제됩니다. 클라우드에 있는 사본은 삭제되지 않습니다.</string>
+    <string name="favorite_unavailable">이 즐겨찾기를 열 수 없습니다. 다시 시도하세요.</string>
 </resources>

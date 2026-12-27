@@ -2,4 +2,5 @@
 <resources>
     <string name="favorites_close_search">Aramayı kapat</string>
     <string name="favorites_delete_cloud_route">Rota bu cihazdan kaldırılacak. Buluttaki kopyası silinmeyecek.</string>
+    <string name="favorite_unavailable">Bu favori açılamadı. Tekrar deneyin.</string>
 </resources>

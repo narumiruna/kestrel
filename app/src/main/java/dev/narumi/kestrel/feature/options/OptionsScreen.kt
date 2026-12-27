@@ -211,7 +211,7 @@ fun OptionsScreen(
             val startup = loadedStartup ?: StartupPreference()
             val labels = libraryRepository.rememberFavoriteLabels(startup.libraryItemId)
             val editingStartup = activeSection == OptionsSection.Startup
-            val choices = if (editingStartup) libraryRepository.items.collectAsStateWithLifecycle(initialValue = null).value else emptyList()
+            val choices = if (editingStartup) libraryRepository.summaries.collectAsStateWithLifecycle(initialValue = null).value else emptyList()
             StartupPreferenceCard(
                 items = choices.orEmpty(),
                 itemsLoading = choices == null || labels == null,

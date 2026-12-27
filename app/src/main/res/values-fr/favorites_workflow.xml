@@ -2,4 +2,5 @@
 <resources>
     <string name="favorites_close_search">Fermer la recherche</string>
     <string name="favorites_delete_cloud_route">L’itinéraire sera supprimé de cet appareil. La copie dans le cloud sera conservée.</string>
+    <string name="favorite_unavailable">Impossible d’ouvrir ce favori. Réessayez.</string>
 </resources>

@@ -2,4 +2,5 @@
 <resources>
     <string name="favorites_close_search">關閉搜尋</string>
     <string name="favorites_delete_cloud_route">這會從此裝置移除路線。雲端的副本不會被刪除。</string>
+    <string name="favorite_unavailable">無法開啟這筆收藏，請再試一次。</string>
 </resources>

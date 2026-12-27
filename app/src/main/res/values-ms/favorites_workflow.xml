@@ -2,4 +2,5 @@
 <resources>
     <string name="favorites_close_search">Tutup carian</string>
     <string name="favorites_delete_cloud_route">Laluan ini akan dialih keluar daripada peranti ini. Salinan di awan tidak akan dipadamkan.</string>
+    <string name="favorite_unavailable">Kegemaran ini tidak dapat dibuka. Cuba lagi.</string>
 </resources>

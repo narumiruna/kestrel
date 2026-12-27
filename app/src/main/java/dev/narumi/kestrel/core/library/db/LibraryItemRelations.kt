@@ -3,6 +3,22 @@ package dev.narumi.kestrel.core.library.db
 import androidx.room.Embedded
 import androidx.room.Relation
 
+data class LibrarySummaryRecord(
+    @Embedded val item: LibraryItemEntity,
+    val pointCount: Int,
+    @Relation(parentColumn = "place_id", entityColumn = "id")
+    val place: PlaceEntity?,
+    @Relation(parentColumn = "route_id", entityColumn = "id")
+    val route: RouteEntity?,
+)
+
+data class RoutePoint(
+    val revisionId: String,
+    val sequence: Int,
+    val lat: Double,
+    val lng: Double,
+)
+
 data class LibraryItemRecord(
     @Embedded val item: LibraryItemEntity,
     @Relation(parentColumn = "place_id", entityColumn = "id")

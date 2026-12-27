@@ -2,4 +2,5 @@
 <resources>
     <string name="favorites_close_search">Isara ang paghahanap</string>
     <string name="favorites_delete_cloud_route">Aalisin nito ang ruta sa device na ito. Hindi mabubura ang kopya sa cloud.</string>
+    <string name="favorite_unavailable">Hindi mabuksan ang paboritong ito. Subukan ulit.</string>
 </resources>
