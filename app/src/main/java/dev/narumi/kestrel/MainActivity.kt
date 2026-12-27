@@ -239,8 +239,7 @@ fun KestrelApp(
             onMapLinkPointConsumed = onMapLinkPointConsumed,
             onOidcCallbackConsumed = onOidcCallbackConsumed,
             onApplyFavorite = { favorite ->
-                pendingFavoriteApply = favorite
-                currentDestination = AppDestinations.HOME
+                currentDestination = currentDestination.afterFavoriteLoaded { pendingFavoriteApply = favorite }
             },
             onShowMap = { currentDestination = AppDestinations.HOME },
             onShowFavorites = { currentDestination = AppDestinations.FAVORITES },
@@ -380,6 +379,12 @@ private fun AppDestinationContent(
             )
         }
     }
+}
+
+internal inline fun AppDestinations.afterFavoriteLoaded(queuePreview: () -> Unit): AppDestinations {
+    if (this != AppDestinations.FAVORITES) return this
+    queuePreview()
+    return AppDestinations.HOME
 }
 
 enum class AppDestinations(

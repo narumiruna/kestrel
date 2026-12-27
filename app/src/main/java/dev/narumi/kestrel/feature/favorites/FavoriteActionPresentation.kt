@@ -3,6 +3,7 @@ package dev.narumi.kestrel.feature.favorites
 import dev.narumi.kestrel.R
 import dev.narumi.kestrel.core.data.FavoritesSortMode
 import dev.narumi.kestrel.core.i18n.UiMessage
+import dev.narumi.kestrel.core.library.LibraryEntry
 import dev.narumi.kestrel.core.library.LibraryItemKind
 import dev.narumi.kestrel.core.library.LibraryItemWithContent
 import dev.narumi.kestrel.core.library.orderedWaypoints
@@ -22,12 +23,12 @@ internal fun FavoritesFilter.includes(kind: LibraryItemKind): Boolean =
     }
 
 internal fun visibleFavorites(
-    items: List<LibraryItemWithContent>,
+    items: List<LibraryEntry>,
     query: String,
     filter: FavoritesFilter,
     sortMode: FavoritesSortMode.Mode,
     locale: java.util.Locale = java.util.Locale.getDefault(),
-): List<LibraryItemWithContent> {
+): List<LibraryEntry> {
     val search = query.trim()
     if (search.isEmpty() && filter == FavoritesFilter.All) return items.sortedFor(sortMode, locale)
     return items

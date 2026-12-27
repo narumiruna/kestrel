@@ -1,5 +1,6 @@
 package dev.narumi.kestrel.feature
 
+import android.database.SQLException
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.width
@@ -49,16 +50,21 @@ import dev.narumi.kestrel.core.library.LibraryItemKind
 import dev.narumi.kestrel.core.library.LibraryItemLabel
 import dev.narumi.kestrel.core.library.LibraryItemWithContent
 import dev.narumi.kestrel.core.library.LibraryRepository
+import dev.narumi.kestrel.core.library.LibrarySummary
 import dev.narumi.kestrel.core.library.Place
 import dev.narumi.kestrel.core.library.Route
+import dev.narumi.kestrel.core.library.RoutePreview
 import dev.narumi.kestrel.core.library.Waypoint
 import dev.narumi.kestrel.core.location.LatLng
 import dev.narumi.kestrel.feature.favorites.FavoritesContent
 import dev.narumi.kestrel.feature.favorites.FavoritesFilter
 import dev.narumi.kestrel.feature.favorites.FavoritesLibrary
 import dev.narumi.kestrel.feature.favorites.FavoritesToolbar
+import dev.narumi.kestrel.feature.favorites.favoriteDistanceMeters
+import dev.narumi.kestrel.feature.favorites.favoritePoints
 import dev.narumi.kestrel.feature.favorites.visibleFavorites
 import dev.narumi.kestrel.feature.map.DraftPreviewActionsCard
+import dev.narumi.kestrel.feature.map.MapTargetContent
 import dev.narumi.kestrel.ui.components.LocalMapThumbnailsEnabled
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -272,6 +278,88 @@ class FavoritesPreviewInteractionTest {
     }
 
     @Test
+    fun delayedPreviewDoesNotOverrideANewerSelection() {
+        val library = showLibrary()
+        val gate = CompletableDeferred<Unit>()
+        library.readGate = gate
+        composeRule.onNodeWithText(routeSummary).performClick()
+        composeRule.runOnIdle { library.readGate = null }
+        composeRule.onNodeWithText(pointSummary).performClick()
+        composeRule.runOnIdle { gate.complete(Unit) }
+        composeRule.runOnIdle { assertEquals(listOf("preview:p1"), library.events) }
+    }
+
+    @Test
+    fun leavingTheTargetPickerOrSwitchingToCoordinatesDiscardsDelayedReads() {
+        val library = RecordingLibrary()
+        val previews = mutableListOf<LibraryItemWithContent>()
+        showRoutePicker(library, previews)
+        for (label in listOf(R.string.coordinates, R.string.map_close)) {
+            val gate = CompletableDeferred<Unit>()
+            composeRule.runOnIdle { library.readGate = gate }
+            composeRule.onNodeWithText("Harbor").performScrollTo().performClick()
+            if (label == R.string.coordinates) {
+                composeRule.onNodeWithText(appString(label)).performScrollTo().performClick()
+            } else {
+                composeRule.onNodeWithContentDescription(appString(label)).performScrollTo().performClick()
+            }
+            composeRule.runOnIdle { gate.complete(Unit) }
+            composeRule.runOnIdle { assertTrue(previews.isEmpty()) }
+            if (label == R.string.coordinates) {
+                composeRule.onNodeWithText(appString(R.string.nav_favorites)).performScrollTo().performClick()
+            }
+        }
+        composeRule.runOnIdle { assertEquals(listOf("r2", "r2"), library.readIds) }
+    }
+
+    @Test
+    fun failedReadLeavesTargetAloneAndRetryReadsLatestRevisionById() {
+        val library = RecordingLibrary()
+        val previews = mutableListOf<LibraryItemWithContent>()
+        showRoutePicker(library, previews)
+        library.failRead = true
+        composeRule.onNodeWithText("Harbor").performScrollTo().performClick()
+        composeRule.runOnIdle {
+            assertTrue(previews.isEmpty())
+            library.failRead = false
+            val row = library.items.value.last()
+            library.items.value =
+                listOf(
+                    row.copy(
+                        route = row.route!!.copy(currentRevisionId = "new"),
+                        waypoints = row.waypoints.map { it.copy(routeRevisionId = "new") },
+                    ),
+                )
+        }
+        composeRule.onNodeWithText("Harbor").performClick()
+        composeRule.runOnIdle {
+            assertEquals(listOf("r2", "r2"), library.readIds)
+            assertEquals("new", previews.single().route?.currentRevisionId)
+            assertTrue(previews.single().waypoints.all { it.routeRevisionId == "new" })
+        }
+    }
+
+    private fun showRoutePicker(
+        library: RecordingLibrary,
+        previews: MutableList<LibraryItemWithContent>,
+    ) {
+        val row = library.items.value.last()
+        val summary = LibrarySummary(row.item, row.place, row.route, row.pointCount)
+        composeRule.setAppContent {
+            MaterialTheme {
+                MapTargetContent(
+                    items = listOf(summary),
+                    itemsLoading = false,
+                    onApplyPoint = { error("Unexpected coordinate preview") },
+                    onApplyItem = { previews.add(it) },
+                    onViewAllFavorites = {},
+                    reader = library,
+                )
+            }
+        }
+    }
+
+    @Test
     fun manualMovesUseUnfilteredIndicesAndRenameWaitsForConfirmation() {
         val library = showLibrary()
         composeRule.onNodeWithText(appString(R.string.favorites_filter_places)).performClick()
@@ -467,11 +555,14 @@ private fun TestFavoritesContent(
     }
 }
 
-private class RecordingLibrary : LibraryRepository {
+internal class RecordingLibrary : LibraryRepository {
     val events = mutableListOf<String>()
     val sortWrites = mutableListOf<FavoritesSortMode.Mode>()
     var deleteGate: CompletableDeferred<Unit>? = null
-    override val items =
+    var readGate: CompletableDeferred<Unit>? = null
+    val readIds = mutableListOf<String>()
+    var failRead = false
+    val items =
         MutableStateFlow(
             listOf(
                 point("p1", "信義", 0),
@@ -480,6 +571,10 @@ private class RecordingLibrary : LibraryRepository {
                 route("r2", "Harbor", 3),
             ),
         )
+    override val summaries =
+        items.map { rows ->
+            rows.map { LibrarySummary(it.item, it.place?.copy(name = it.name), it.route?.copy(name = it.name), it.pointCount) }
+        }
     override val sortMode = MutableStateFlow(FavoritesSortMode())
 
     override suspend fun renameItem(
@@ -524,7 +619,21 @@ private class RecordingLibrary : LibraryRepository {
         sortMode.value = FavoritesSortMode(mode)
     }
 
-    override suspend fun getItem(itemId: String) = items.value.firstOrNull { it.item.id == itemId }
+    override suspend fun getItem(itemId: String): LibraryItemWithContent? {
+        readIds.add(itemId)
+        readGate?.await()
+        if (failRead) throw SQLException("Read failed")
+        return items.value.firstOrNull { it.item.id == itemId }
+    }
+
+    override fun observeRoutePreviews(
+        revisionIds: List<String>,
+        includePoints: Boolean,
+    ) = items.map { rows ->
+        rows.filter { it.route?.currentRevisionId in revisionIds }.associate {
+            it.route!!.currentRevisionId to RoutePreview(it.favoriteDistanceMeters(), if (includePoints) it.favoritePoints() else emptyList())
+        }
+    }
 
     override fun observeLabels(itemIds: List<String>) =
         items.map { rows ->

@@ -28,8 +28,8 @@ import androidx.compose.ui.semantics.semantics
 import dev.narumi.kestrel.R
 import dev.narumi.kestrel.core.data.RandomRoutePreference
 import dev.narumi.kestrel.core.data.StartupPreference
+import dev.narumi.kestrel.core.library.LibraryEntry
 import dev.narumi.kestrel.core.library.LibraryItemLabel
-import dev.narumi.kestrel.core.library.LibraryItemWithContent
 import dev.narumi.kestrel.core.library.description
 import dev.narumi.kestrel.ui.components.KestrelIcons
 
@@ -57,7 +57,7 @@ internal fun MapThumbnailsSwitch(
 
 @Composable
 internal fun StartupPreferenceCard(
-    items: List<LibraryItemWithContent>,
+    items: List<LibraryEntry>,
     itemsLoading: Boolean,
     selectedItem: LibraryItemLabel?,
     startup: StartupPreference,
@@ -120,7 +120,7 @@ internal fun StartupPreferenceCard(
 @Suppress("LongParameterList")
 @Composable
 private fun OptionsSheetScope.StartupPreferenceEditor(
-    items: List<LibraryItemWithContent>,
+    items: List<LibraryEntry>,
     itemsLoading: Boolean,
     mode: StartupPreference.Mode,
     itemId: String?,
@@ -165,7 +165,7 @@ private fun OptionsSheetScope.StartupPreferenceEditor(
 
 @Composable
 private fun FavoriteStartupChoices(
-    items: List<LibraryItemWithContent>,
+    items: List<LibraryEntry>,
     itemId: String?,
     saving: Boolean,
     onItemChange: (String) -> Unit,

@@ -73,15 +73,37 @@ data class LibraryItemLabel(
     val kind: LibraryItemKind,
 )
 
+sealed interface LibraryEntry {
+    val item: LibraryItem
+    val name: String
+    val kind: LibraryItemKind
+    val place: Place?
+    val route: Route?
+    val pointCount: Int
+}
+
+data class LibrarySummary(
+    override val item: LibraryItem,
+    override val place: Place?,
+    override val route: Route?,
+    override val pointCount: Int,
+) : LibraryEntry {
+    override val name: String get() = place?.name ?: route?.name.orEmpty()
+    override val kind: LibraryItemKind get() = item.kind
+}
+
 data class LibraryItemWithContent(
-    val item: LibraryItem,
-    val name: String,
-    val kind: LibraryItemKind,
-    val place: Place? = null,
-    val route: Route? = null,
+    override val item: LibraryItem,
+    override val name: String,
+    override val kind: LibraryItemKind,
+    override val place: Place? = null,
+    override val route: Route? = null,
     val currentRevision: RouteRevision? = null,
     val waypoints: List<Waypoint> = emptyList(),
-) : java.io.Serializable
+) : LibraryEntry,
+    java.io.Serializable {
+    override val pointCount: Int get() = waypoints.size
+}
 
 fun LibraryItemWithContent.primaryPoint(): LatLng? =
     when (kind) {
@@ -97,7 +119,7 @@ internal fun LibraryItemWithContent.orderedWaypoints(): List<Waypoint> {
     return if (ordered) waypoints else waypoints.sortedBy(Waypoint::sequence)
 }
 
-fun LibraryItemWithContent.description(context: Context): String {
+fun LibraryEntry.description(context: Context): String {
     return when (kind) {
         LibraryItemKind.Place -> {
             val target = place ?: return "—"
@@ -107,15 +129,15 @@ fun LibraryItemWithContent.description(context: Context): String {
         LibraryItemKind.Route -> {
             val targetRoute = route ?: return context.getString(R.string.route)
             val mode = MovementEngine.Mode.entries.firstOrNull { it.name == targetRoute.mode } ?: MovementEngine.Mode.Once
-            context.getString(R.string.route_summary, context.routeDetails(waypoints.size, targetRoute.defaultSpeedKmh, mode))
+            context.getString(R.string.route_summary, context.routeDetails(pointCount, targetRoute.defaultSpeedKmh, mode))
         }
     }
 }
 
-fun List<LibraryItemWithContent>.sortedFor(
+fun List<LibraryEntry>.sortedFor(
     sortMode: FavoritesSortMode.Mode,
     locale: Locale = Locale.getDefault(),
-): List<LibraryItemWithContent> =
+): List<LibraryEntry> =
     when (sortMode) {
         FavoritesSortMode.Mode.Manual -> {
             sortedWith(compareByManualOrder())
@@ -124,7 +146,7 @@ fun List<LibraryItemWithContent>.sortedFor(
         FavoritesSortMode.Mode.Recent -> {
             val collator = Collator.getInstance(locale)
             sortedWith(
-                compareByDescending<LibraryItemWithContent> { it.item.lastUsedAt ?: Long.MIN_VALUE }
+                compareByDescending<LibraryEntry> { it.item.lastUsedAt ?: Long.MIN_VALUE }
                     .thenComparator { a, b -> collator.compare(a.name, b.name) }
                     .thenBy { it.item.id },
             )
@@ -132,7 +154,7 @@ fun List<LibraryItemWithContent>.sortedFor(
 
         FavoritesSortMode.Mode.Alphabetical -> {
             sortedWith(
-                compareBy<LibraryItemWithContent, String>(Collator.getInstance(locale)) { it.name }
+                compareBy<LibraryEntry, String>(Collator.getInstance(locale)) { it.name }
                     .thenBy { it.item.id },
             )
         }
@@ -145,8 +167,8 @@ fun FavoritesSortMode.Mode.label(): Int =
         FavoritesSortMode.Mode.Alphabetical -> R.string.sort_alphabetical
     }
 
-fun LibraryItemWithContent.globalIndexIn(items: List<LibraryItemWithContent>): Int? = items.indexOfFirst { it.item.id == item.id }.takeIf { it >= 0 }
+fun LibraryEntry.globalIndexIn(items: List<LibraryEntry>): Int? = items.indexOfFirst { it.item.id == item.id }.takeIf { it >= 0 }
 
-private fun compareByManualOrder(): Comparator<LibraryItemWithContent> =
-    compareBy<LibraryItemWithContent> { it.item.sortOrder }
+private fun compareByManualOrder(): Comparator<LibraryEntry> =
+    compareBy<LibraryEntry> { it.item.sortOrder }
         .thenBy { it.item.createdAt }

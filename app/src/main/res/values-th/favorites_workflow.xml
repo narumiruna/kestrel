@@ -2,4 +2,5 @@
 <resources>
     <string name="favorites_close_search">ปิดการค้นหา</string>
     <string name="favorites_delete_cloud_route">ระบบจะนำเส้นทางนี้ออกจากอุปกรณ์นี้ แต่จะไม่ลบสำเนาในระบบคลาวด์</string>
+    <string name="favorite_unavailable">เปิดรายการโปรดนี้ไม่ได้ โปรดลองอีกครั้ง</string>
 </resources>

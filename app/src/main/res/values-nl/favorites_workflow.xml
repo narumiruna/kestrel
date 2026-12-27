@@ -2,4 +2,5 @@
 <resources>
     <string name="favorites_close_search">Zoeken sluiten</string>
     <string name="favorites_delete_cloud_route">De route wordt van dit apparaat verwijderd. De kopie in de cloud blijft bewaard.</string>
+    <string name="favorite_unavailable">Deze favoriet kon niet worden geopend. Probeer het opnieuw.</string>
 </resources>

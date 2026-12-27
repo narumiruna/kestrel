@@ -102,6 +102,17 @@ jobs:
           test "$("$analyzer" manifest version-code "$apk")" = "$VERSION_CODE"
           cp "$apk" "app/build/outputs/apk/release/$APK_NAME"
 
+      - name: Retain and verify the matching R8 mapping privately
+        env:
+          APK_NAME: ${{ steps.meta.outputs.apk_name }}
+          VERSION_CODE: ${{ steps.meta.outputs.version_code }}
+          ANDROID_MAPPING_REPOSITORY: ${{ vars.ANDROID_MAPPING_REPOSITORY }}
+          GH_TOKEN: ${{ secrets.ANDROID_MAPPING_TOKEN }}
+        run: |
+          # On a manual retry, the checked-out tag can predate this check.
+          git show "$GITHUB_WORKFLOW_SHA:scripts/retain-release-mapping.sh" > "$RUNNER_TEMP/retain-release-mapping.sh"
+          bash "$RUNNER_TEMP/retain-release-mapping.sh"
+
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
         with:
           name: "app-release-${{ steps.meta.outputs.version_name }}"

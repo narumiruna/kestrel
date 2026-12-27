@@ -16,9 +16,12 @@ import dev.narumi.kestrel.core.library.db.RouteRevisionEntity
 import dev.narumi.kestrel.core.library.db.SyncStatus
 import dev.narumi.kestrel.core.library.db.WaypointEntity
 import dev.narumi.kestrel.core.location.LatLng
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.NonCancellable
 import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.buffer
 import kotlinx.coroutines.flow.distinctUntilChanged
+import kotlinx.coroutines.flow.flowOn
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.withContext
 import kotlinx.serialization.encodeToString
@@ -26,7 +29,13 @@ import kotlinx.serialization.json.Json
 import java.util.UUID
 
 interface LibraryReader {
-    val items: Flow<List<LibraryItemWithContent>>
+    val summaries: Flow<List<LibrarySummary>>
+
+    fun observeRoutePreviews(
+        revisionIds: List<String>,
+        includePoints: Boolean,
+    ): Flow<Map<String, RoutePreview>>
+
     val sortMode: Flow<FavoritesSortMode>
 
     suspend fun getItem(itemId: String): LibraryItemWithContent?
@@ -101,8 +110,24 @@ private class RoomLibraryRepository(
     private val dao: LibraryDao = database.libraryDao()
     private val json = Json { ignoreUnknownKeys = true }
 
-    override val items: Flow<List<LibraryItemWithContent>> =
-        dao.observeLibraryItems().map { records -> records.map(LibraryItemRecord::toDomain) }
+    override val summaries: Flow<List<LibrarySummary>> =
+        dao
+            .observeLibrarySummaries()
+            .map { records ->
+                records.map { LibrarySummary(it.item.toDomain(), it.place?.toDomain(), it.route?.toDomain(), it.pointCount) }
+            }.distinctUntilChanged()
+            .flowOn(Dispatchers.Default)
+
+    override fun observeRoutePreviews(
+        revisionIds: List<String>,
+        includePoints: Boolean,
+    ): Flow<Map<String, RoutePreview>> =
+        dao
+            .observeRoutePoints(revisionIds)
+            .map { points ->
+                routePreviews(points, includePoints)
+            }.flowOn(Dispatchers.Default)
+            .buffer(0)
 
     override val sortMode: Flow<FavoritesSortMode> = prefs.favoritesSortMode
 
@@ -163,7 +188,7 @@ private class RoomLibraryRepository(
         return rows.item.id
     }
 
-    override suspend fun getItem(itemId: String): LibraryItemWithContent? = dao.getLibraryItem(itemId)?.toDomain()
+    override suspend fun getItem(itemId: String): LibraryItemWithContent? = withContext(Dispatchers.Default) { dao.getLibraryItem(itemId)?.toDomain() }
 
     override fun observeLabels(itemIds: List<String>): Flow<List<LibraryItemLabel>> = dao.observeLibraryItemLabels(itemIds).distinctUntilChanged()
 

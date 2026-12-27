@@ -487,13 +487,14 @@ internal fun MapScreen(
     }
 
     if (showGoToSheet) {
-        val loadedLibraryItems by libraryRepository.items.collectAsStateWithLifecycle(initialValue = null)
+        val loadedLibraryItems by libraryRepository.summaries.collectAsStateWithLifecycle(initialValue = null)
         GoToSheet(
+            reader = libraryRepository,
             sheetState = goToSheetState,
             items = loadedLibraryItems.orEmpty(),
             itemsLoading = loadedLibraryItems == null,
             onApplyPoint = ::applyPoint,
-            onApplyItem = ::applyItem,
+            onApplyItem = { if (showGoToSheet && goToSheetState.targetValue != SheetValue.Hidden) applyItem(it) },
             onViewAllFavorites = {
                 showGoToSheet = false
                 onViewAllFavorites()

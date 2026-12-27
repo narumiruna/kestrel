@@ -2,4 +2,5 @@
 <resources>
     <string name="favorites_close_search">Tutup pencarian</string>
     <string name="favorites_delete_cloud_route">Rute akan dihapus dari perangkat ini. Salinan di cloud tidak akan dihapus.</string>
+    <string name="favorite_unavailable">Favorit ini tidak dapat dibuka. Coba lagi.</string>
 </resources>

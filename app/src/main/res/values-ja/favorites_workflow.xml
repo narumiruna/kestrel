@@ -2,4 +2,5 @@
 <resources>
     <string name="favorites_close_search">検索を閉じる</string>
     <string name="favorites_delete_cloud_route">このデバイスからルートを削除します。クラウド上のコピーは削除されません。</string>
+    <string name="favorite_unavailable">このお気に入りを開けませんでした。もう一度お試しください。</string>
 </resources>

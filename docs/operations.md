@@ -181,11 +181,11 @@ For an Android QR login feature rollback, keep `AUTH_ANDROID_QR_LOGIN_SECRET` co
 
 1. Set the repository secret `PAT_TOKEN` to a repository-scoped token with **Contents: Read and write** and **Pull requests: Read and write**. Confirm these permissions on rotation. The default `GITHUB_TOKEN` does not reliably trigger CI for the generated PR or downstream tag workflows.
 2. Confirm the repository permits Actions to create PRs. Reserve `changenote-release/main` for the bot, allow it to update that branch and create release tags, and require review and passing CI on `main`. Protect `v*` tags against unauthorized creation, changes and deletion. The bot does not approve or merge its own PR.
-3. Confirm the [signing secrets](#android-release-signing) and production prerequisites. In an authorized disposable repository, use a test key and stub deployment to verify event delivery, one tag, one signed APK, release notes and retries. Do not dispatch production workflows as a test.
+3. Confirm the [signing secrets](#android-release-signing), [private R8 storage](#android-release-crash-reports) and production prerequisites. In an authorized disposable repository, use a test key and stub deployment to verify event delivery, one tag, one signed APK, release notes and retries. Do not dispatch production workflows as a test.
 
 ### Prepare a release
 
-1. Include [changenotes](../.changenote/README.md) with release-impacting changes. Use Node.js 22.23.4, npm 10.9.9, uv, Git, Bash, jq and `sha256sum`. From a clean checkout run:
+1. Include [changenotes](../.changenote/README.md) with release-impacting changes. Use Node.js 22.23.4, npm 10.9.9, uv, Git, Bash, jq, `zip`, `unzip`, `gzip` and `sha256sum`. From a clean checkout run:
 
    ```sh
    scripts/resolve-release-metadata.sh --current
@@ -211,7 +211,7 @@ For an Android QR login feature rollback, keep `AUTH_ANDROID_QR_LOGIN_SECRET` co
 
 Release signing uses one long-lived upload keystore. Back up the keystore and alias/password recovery material in separate encrypted offline locations; losing it prevents future GitHub releases from updating installed copies.
 
-Repository secrets required by `.github/workflows/release.yml`:
+Signing secrets required by `.github/workflows/release.yml` (see [private R8 storage](#android-release-crash-reports) for the separate mapping token):
 
 - `ANDROID_RELEASE_KEYSTORE_BASE64`
 - `ANDROID_RELEASE_STORE_PASSWORD`
@@ -232,3 +232,25 @@ JAVA_HOME="/Applications/Android Studio.app/Contents/jbr/Contents/Home" \
 ```
 
 Gradle rejects release builds when signing variables are absent, preventing accidental publication of an unsigned APK. When the certificate changes, update `web/public/.well-known/assetlinks.json` with the SHA-256 certificate fingerprint and verify the deployed file before releasing.
+
+### Android release crash reports
+
+Release builds use R8 to optimize code and remove unused resources. Debug builds do not. A crash report needs the mapping from the **same build** as the installed APK. A rebuild of the same tag is not a substitute.
+
+Before merging the first Release PR with R8:
+
+1. Under the same GitHub owner, prepare a dedicated private, non-fork repository. Restrict access to release and crash report maintainers. Create a release there with the tag `android-r8` that accepts new assets. Keep this repository private and back it up. Never put mappings in this project's Git history, Actions artifacts or public releases.
+2. In Kestrel, set the Actions variable `ANDROID_MAPPING_REPOSITORY` to that repository name only, without the owner. Set the Actions secret `ANDROID_MAPPING_TOKEN` to a fine-grained token with **Contents: Read and write** only for that private repository. Do not reuse the signing credentials or `PAT_TOKEN`.
+3. In an authorized disposable setup, test a tag and a retry. Verify that the private asset downloads and that denied access stops both public uploads. Do not test with a production tag.
+
+After signature and version checks, `release.yml` compares the APK's R8 map ID with `app/build/outputs/mapping/release/mapping.txt` and checks the mapping's content hash. It uploads the compressed mapping to the private release and reads it back for a byte comparison **before** uploading the APK artifact or publishing the GitHub Release. The private file name is `<tag>-<versionCode>-<sourceCommit>-<apkSHA256>-<runID>-<attempt>.txt.gz`. Retries keep separate copies. Only a manual retry with a D8 marker and no mapping can skip retention.
+
+If verification fails, correct the configuration or storage problem and follow [Recover a release](#recover-a-release). Do not bypass the check or reuse a previous mapping. Deployment runs independently. For local builds, save the mapping privately with the APK digest, version code and source commit before building again. Decompress a downloaded mapping to `mapping.txt` in a private directory.
+
+To decode a stack trace, select the mapping by APK SHA-256 and verify the map ID if the trace includes one. Redact account data, locations and secrets from the trace. With Android SDK Command-line Tools installed, run this in the private directory containing the matching mapping and redacted trace:
+
+```sh
+"$ANDROID_HOME/cmdline-tools/latest/bin/retrace" mapping.txt trace.txt
+```
+
+Keep the decoded trace private. If the matching file is missing, report the trace as unresolved.

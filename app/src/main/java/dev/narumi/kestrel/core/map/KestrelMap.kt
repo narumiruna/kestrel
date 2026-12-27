@@ -16,6 +16,7 @@ import androidx.compose.ui.graphics.toArgb
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalResources
 import androidx.compose.ui.viewinterop.AndroidView
+import androidx.core.view.doOnPreDraw
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.LifecycleEventObserver
 import androidx.lifecycle.compose.LifecycleStartEffect
@@ -192,7 +193,9 @@ private fun BindMapLifecycle(
         var cameraListener: MapLibreMap.OnCameraIdleListener? = null
         mapView.onCreate(null)
         mapView.onStart()
-        container.addView(mapView)
+        // On restart the window can still be hidden at ON_START. Attach the SurfaceView
+        // only when this window can draw, or the replacement map can remain blank.
+        val attachment = container.doOnPreDraw { container.addView(mapView) }
         mapView.getMapAsync { readyMap ->
             if (mapView.isDestroyed) return@getMapAsync
             map = readyMap
@@ -221,6 +224,7 @@ private fun BindMapLifecycle(
             }
         lifecycle.addObserver(observer)
         onStopOrDispose {
+            attachment.removeListener()
             map?.let { camera = it.cameraPosition }
             map?.removeOnMapClickListener(listeners.click)
             map?.removeOnMapLongClickListener(listeners.longClick)
