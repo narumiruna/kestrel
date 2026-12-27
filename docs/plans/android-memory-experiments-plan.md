@@ -118,7 +118,7 @@ Updated: 2026-12-27
 
 | 路徑 | 已核對 | 尚缺 |
 |---|---|---|
-| Debug | 基準 APK SHA-256 `e0e6f0b895bab26bd19e10f4019cfc296e495e5cfdacd168081ac9a6b679cbe1`，128859112 bytes、DEX 76753632 bytes | moto g34 5G Android 15 上的 APK 雜湊不同。H1 前不安裝、不算基準樣本。 |
+| Debug | 基準 APK SHA-256 `e0e6f0b895bab26bd19e10f4019cfc296e495e5cfdacd168081ac9a6b679cbe1`，128859112 bytes、DEX 76753632 bytes | moto g34 5G Android 15 現有 0.12.1 (23) 與基準 0.12.2 (24) 雜湊不同；apksigner 已驗證兩者皆為單一簽署者且完整憑證 SHA-256 相符。未安裝，不算基準樣本。 |
 | 程序 | 唯讀查詢可取得 meminfo、RSS、熱狀態、exit-info 及 GPU 表；當下無該 PID 的 GPU 列。Perfetto 列出 android.surfaceflinger.frametimeline | GPU 缺列記 N/A；原生 Surface 歸屬及幀時間須另驗證（H1）。 |
 | Release | 四個簽章變數皆未設定；verifyReleaseSigning 按預期拒絕 | H3 前不能核對實際簽章與升級相容性。 |
 | 資料與畫質 | 僅用合成資料。Debug、Release 預定透過隔離帳號同步同一批資料、按 ID 和 revision 比對 | H2 前不動帳號或裝置資料；H4 前不採用畫質變更。 |
@@ -199,6 +199,7 @@ Updated: 2026-12-27
 
 ## External Handoff
 
+- **H1 進度（2026-12-27）**：已同意在連接的 moto g34 5G 上反覆覆蓋安裝同簽章 Debug、操作畫面及量測。未授權清除、解除安裝、降版、mock、connected instrumentation 或復原資料。唯讀檢查未見 LocationService，手機仍鎖定；待擁有者解鎖及確認主力機備份。Room 的 kestrel.db、WAL、SHM 和 DataStore 檔存在，不代表已有備份。
 - **H1｜裝置擁有者** — 指定可反覆安裝的測試機與測試窗口，確認允許的安裝、畫面操作、鎖屏、縮圖切換、模擬定位及還原範圍。優先使用專用裝置；安裝可能中斷 mock，重裝或 connected instrumentation 可能清空收藏、偏好與播放狀態。主力機未確認可驗證的完整備份和明確同意前，不執行；只備份 DataStore 不包含 Room 收藏。`MapCameraRestorationTest` 另需獲准的拋棄式模擬器與 `mapCameraRestore=true`，不可繞過保護。
 - **H2｜測試資料與帳號管理者** — 授權在隔離環境載入可重建資料、使用拋棄式帳號及執行必要的同步、遠端指令和恢復測試。若無授權，僅準備本機合成資料與 fake；不寫入正式環境，不在報告放入實際位置或帳號內容。
 - **H3｜簽章管理者** — 在授權環境提供既有四項 `KESTREL_RELEASE_*` 的安全建置能力，或提供與指定原始碼對應的已簽章比較產物。不要在對話傳送金鑰或密碼。Debug 與 Release 簽章不符時改用隔離裝置或獨立測試環境，不卸載主力機上的 App。缺少此條件時，A4 與完整 Release 矩陣無法驗收。
