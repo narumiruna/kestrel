@@ -6,9 +6,9 @@ Redesign the Kestrel Android interface around the goals of choosing, previewing,
 
 ## Context
 
-The app currently has adaptive `Map`, `Favorites`, and `Options` destinations. It already exposes authoritative playback through `LocationService.runtimeState`, ordered setup prompts, route previews, presets, stable Room library IDs, and foreground-service controls. The redesign should build on those strengths rather than replace the mock engine, MapLibre, Room, DataStore, cloud APIs, or remote-command contract.
+Build on the existing workflows without replacing the mock engine, MapLibre, Room, DataStore, cloud APIs, or remote-command contract.
 
-The main problems are silent interruption of active playback when opening a point, favorite, or map link; inconsistent immediate-save versus `Save` / `Done` behavior; active state being absent from Favorites and Options; fire-and-forget UI operations with limited failure recovery; duplicate Points/Routes navigation; implementation-oriented labels; incomplete Back/focus behavior; and insufficient interaction, responsive, accessibility, and forward-compatibility tests.
+The original problems were silent interruption of active playback when opening a point, favorite, or map link; inconsistent immediate-save versus `Save` / `Done` behavior; active state being absent from Favorites and Options; fire-and-forget UI operations with limited failure recovery; duplicate Points/Routes navigation; implementation-oriented labels; incomplete Back/focus behavior; and insufficient interaction, responsive, accessibility, and forward-compatibility tests.
 
 ## Architecture
 

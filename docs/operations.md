@@ -2,7 +2,7 @@
 
 ## Production deployment
 
-Production deploys run `.github/workflows/deploy.yml` on the self-hosted runner and use `compose.yaml`. Do not deploy with `compose.dev.yaml`; its bind mounts and watch processes are development-only.
+Use `compose.yaml` for production. Do not deploy with `compose.dev.yaml`; its bind mounts and watch processes are development-only.
 
 Required GitHub Actions secrets (`AUTH_OIDC_FLOW_ENCRYPTION_KEY` and `AUTH_OIDC_CLIENT_SECRET` are required only when OIDC is enabled; `AUTH_ANDROID_QR_LOGIN_SECRET` is required while Android QR login creation is enabled or existing attempts are draining; `ENCRYPTION_KEY` is required for AI credential methods):
 
@@ -17,7 +17,7 @@ Required GitHub Actions secrets (`AUTH_OIDC_FLOW_ENCRYPTION_KEY` and `AUTH_OIDC_
 | `AUTH_TOTP_ENCRYPTION_KEY`      | Encrypts stored TOTP secrets                                        | Do not replace directly. Re-encrypt every stored TOTP secret during a maintenance migration, then update the secret.                                                                 |
 | `ENCRYPTION_KEY`                | Encrypts stored AI credentials and authorization interaction data   | Keep the current key value when renaming the variable. Key rotation requires the maintenance procedure in [`ai-provider-settings.md`](ai-provider-settings.md).                       |
 
-`POSTGRES_DB` is optional and defaults to `kestrel`. Generic OIDC is optional and disabled unless every required value is configured. Android QR login is independently optional and disabled unless both `AUTH_ANDROID_QR_LOGIN_SECRET` and a valid `KESTREL_PUBLIC_URL` are present. Store the QR and OIDC secrets as GitHub Actions secrets; store `KESTREL_PUBLIC_URL`, `AUTH_ANDROID_QR_LOGIN_CREATION_ENABLED`, the issuer, client ID, and optional display name as repository variables listed here and in [`oidc.md`](oidc.md). The creation flag defaults to `true`; setting it to `false` hides method discovery and rejects new QR attempts without disabling claim/exchange for attempts being drained. `KESTREL_PUBLIC_URL` must be the HTTPS Web origin only; Kestrel derives the QR path at `/login/android` and Android always derives the Backend at `/api/backend`. Loopback HTTP is development-only. No deployment-specific auth value has a repository fallback. The workflow passes deployment values to Compose only through the deploy step's process environment, explicitly disables dotenv input, validates the Compose model, and then deploys production images.
+Store the QR and OIDC secrets as GitHub Actions secrets. Use repository variables for `KESTREL_PUBLIC_URL`, `AUTH_ANDROID_QR_LOGIN_CREATION_ENABLED`, the issuer, client ID, and optional display name (see [`oidc.md`](oidc.md)). Set `KESTREL_PUBLIC_URL` to the HTTPS Web origin only. Loopback HTTP is development-only. Do not rely on a local `.env` for deployment.
 
 Generate a dedicated QR secret without reusing access-token, TOTP, or OIDC keys:
 
@@ -25,7 +25,7 @@ Generate a dedicated QR secret without reusing access-token, TOTP, or OIDC keys:
 openssl rand -base64 32
 ```
 
-Before enabling it, apply source-aware ingress limits to `POST /api/backend/auth/android-login-attempts/:attemptId/claim` and `/exchange`. Do not log request bodies, fragments, or query strings. The application additionally caps all unexpired attempt rows, including denied replacements, before rendering a QR code; enforces five-minute creation expiry and a minimum five-second exchange poll interval; and returns `Retry-After`. Ingress controls remain required for volumetric abuse. Monitor `android_qr_create`, `android_qr_claim`, `android_qr_approve`, `android_qr_deny`, `android_qr_expire`, and `android_qr_exchange` audit outcomes without collecting QR secrets or exact payloads.
+Before enabling it, apply source-aware ingress limits to `POST /api/backend/auth/android-login-attempts/:attemptId/claim` and `/exchange`. Do not log request bodies, fragments, or query strings. Ingress controls remain required for volumetric abuse. Monitor `android_qr_create`, `android_qr_claim`, `android_qr_approve`, `android_qr_deny`, `android_qr_expire`, and `android_qr_exchange` audit outcomes without collecting QR secrets or exact payloads.
 
 After deployment, verify readiness and request correlation:
 
@@ -34,20 +34,17 @@ curl -fsS -D /tmp/kestrel-health.headers https://kestrel.narumi.dev/api/backend/
 rg -i '^x-request-id:' /tmp/kestrel-health.headers
 ```
 
-The backend healthcheck queries PostgreSQL before returning `200`.
-Web startup waits for this check.
-
 ## Route assistant operations
 
-The screenshot assistant uses the requesting user's saved image-capable chat configuration. There is no shared provider key, provider approval gate, routing/search supplier, or image-free fallback. See the [API contract](route-assistant-api.md), [user guide](web-cloud-guide.md#suggest-a-path-from-a-screenshot), and [source evidence](route-assistant-source-terms.md).
+See the [API contract](route-assistant-api.md), [user guide](web-cloud-guide.md#suggest-a-path-from-a-screenshot), and [source evidence](route-assistant-source-terms.md).
 
 ### Ingress and streaming
 
 These are deployment requirements, not a claim that a live ingress was configured or tested:
 
-- Bound assistant JSON uploads to **4 MiB** at ingress. Route creation/update accepts **256 KiB** so full-precision 1000-point paths remain saveable; other Backend bodies retain the existing 100 KiB limit. The Next.js proxy and Backend also count actual body chunks, including requests without a trusted `Content-Length`, before complete buffering/parsing. Keep those application limits; ingress limits do not replace them.
-- Large assistant/route writes authenticate before body reads at both application hops. Each process permits at most **16 admitted uploads** and **32 MiB** of owned raw-body buffers, including temporary growth/copy allocations. Buffers grow only after bytes arrive. Authentication and reception have one absolute **15-second** deadline; incoming bytes do not reset it. `UPLOAD_TIMEOUT` is 408 and `UPLOAD_BUSY` is 429. Completion, rejection, cancellation, and timeout release capacity. These limits are per process, not a distributed or native-memory quota.
-- The proxy uses bodyless authenticated `GET /auth/session`; keep it available at the same Backend base URL. The actual upload still revalidates the session, including revocation during reception. Do not bypass this preflight or log its Authorization header.
+- Bound assistant JSON uploads to **4 MiB** at ingress. Allow **256 KiB** for route creation and updates so full-precision 1000-point paths remain saveable. Keep the application limits at both hops; ingress limits do not replace them.
+- Do not treat per-process upload limits as distributed or native-memory quotas.
+- Keep authenticated `GET /auth/session` available at the same Backend base URL. Do not bypass this preflight or log its Authorization header.
 - Permit the **90-second** run and upload/setup overhead through every timeout hop. Forward NDJSON incrementally without response buffering or transformation. Preserve `Cache-Control: no-store, no-transform` and `X-Accel-Buffering: no`; the latter is a hint, not proof of proxy behavior.
 - Propagate downstream abort to the Backend fetch and local worker. Test explicit Stop, dropped connections, timeout, and incomplete streams. Do not automatically retry POST after an ambiguous paid request.
 - Keep Authorization in headers, not URLs. Remove request bodies, query strings, images/base64, prompts, geometry, conversion metadata, provider arguments, raw errors, and thinking from ingress, application, tracing, and telemetry logs. Collect only bounded status/error codes and operational metadata.
@@ -56,11 +53,11 @@ No reverse-proxy configuration is in this repository. Deployed edge/proxy-hop se
 
 ### Process and recovery limits
 
-Production uses `compose.yaml`, with one Backend process. Assistant rate/concurrency/recent-ID controls are in-memory **per process**, not distributed: 4 starts/minute/user, 1 active run/user, 4 active runs total, and 256 recent run IDs retained for up to 10 minutes. Do not scale Backend replicas and assume these are fleet-wide limits. Restart clears these counters as well as active runs; it does not resume inference.
+Assistant limits apply per Backend process. Do not assume that adding replicas enforces fleet-wide limits. Restart clears the rate counters and recent run IDs and does not resume active runs.
 
-Each run is limited to 90 seconds, 4 model turns, 16,384 total output tokens, 8 tools, and 3 candidates. The short-lived inference worker receives resolved user credentials in a cleared environment with fixed SDK safeguards and only required user cloud configuration. It does not inherit host provider keys, profiles, metadata credentials, proxy settings, or endpoint overrides. Bedrock uses the user's regional endpoint with one SDK attempt; Vertex requires an explicit key, not an ADC placeholder. Final provider payloads are capped after SDK thinking-budget expansion. This is not an operating-system sandbox. Production worker resource limits are 128 MiB old generation, 16 MiB young generation, and 4 MiB stack; source-mode fixtures use 256 MiB old generation. These are worker runtime limits, not a container memory quota or a guarantee about all native allocations. Compose does not define an assistant-specific resource reservation.
+Do not treat the inference worker as an operating-system sandbox. Its runtime limits are not a container memory quota or a guarantee about native allocations.
 
-Stop new runs before maintenance. Abort active work and clear unaccepted candidate/image state without deleting drafts, routes, or personal AI connections. Review expires 10 minutes after capture. Images/prompts/proposals are not stored in the database; reload/restart cannot recover chat or background work. Existing manual Save alone persists approved geometry. Saved geometry remains usable without AI; retain source attribution. No route-schema migration is introduced by this feature.
+Stop new runs before maintenance. Abort active work and clear unaccepted candidate/image state without deleting drafts, routes, or personal AI connections. Images/prompts/proposals are not stored in the database; reload/restart cannot recover chat or background work. Existing manual Save alone persists approved geometry. Saved geometry remains usable without AI; retain source attribution.
 
 Cancellation and worker termination do not prove upstream provider cancellation, deletion, or a refund. Provider charges and retention can continue after Stop, stream loss, disconnect, or process restart. There is no automatic paid retry, resume, exactly-once billing, or provider-refund guarantee. Do not replay a lost request automatically.
 
@@ -68,7 +65,7 @@ Only OSM-based captures are enabled. Esri satellite capture remains disabled unt
 
 ### Local verification and external evidence
 
-Use deterministic tiles, fake multimodal providers, and transient test state. `npm run test:ai:integration` runs registry/auth isolation, bounded image/tool loops, final provider-payload limits, file/endpoint/retry controls, and source/compiled worker fixtures under Node.js 22; `backend/test/route-assistant-browser.fixture.cjs` and `scripts/verify-route-assistant-browser.mjs` support local browser verification through Chrome DevTools. These fixtures are **local development verification, not deployment configuration**. Never expose fixture endpoints publicly or copy their test authentication into production. Keep screenshots outside the repository.
+Use deterministic tiles, fake multimodal providers, and transient test state. After building the Backend with Node.js 22, run `npm run test:ai:integration` from `backend/`. `backend/test/route-assistant-browser.fixture.cjs` and `scripts/verify-route-assistant-browser.mjs` support local browser verification through Chrome DevTools. These fixtures are **local development verification, not deployment configuration**. Never expose fixture endpoints publicly or copy their test authentication into production. Keep screenshots outside the repository.
 
 Required coding checks remain mandatory: Backend validation/PNG/conversion/ownership/run tests, Web lifecycle/proxy tests, fake-provider and browser fixtures, and affected lint, typecheck, test, and build gates. Include body-size rejection through actual chunks, missing/invalid images, settings/auth changes, stale generations, Save races, explicit Stop, no automatic retry, source credit, and no sensitive context leakage. Fixture success does not prove live model quality, provider billing/retention, deployed ingress, or physical-device behavior.
 
@@ -76,12 +73,7 @@ Source-owner permission actions, live inference/account changes, deployment/prox
 
 ## Logging
 
-The backend logs with [pino](https://getpino.io) and writes one NDJSON line per event to stdout, so `docker compose logs` and any log collector can parse it without a second pass.
-Every line carries `time` (ISO 8601), `level` (`debug`, `info`, `warn`, `error`, `fatal`), `service`, the emitting `context` (for example `HttpRequest`, `AuthService`, `Prisma`), and `msg`.
-
-The backend reads `LOG_LEVEL` and defaults to `info`; an unrecognized value falls back to `info`, and the test environment is silent.
-Both Compose files map `KESTREL_LOG_LEVEL` onto the container's `LOG_LEVEL`, defaulting to `info` in `compose.yaml` and `debug` in `compose.dev.yaml`.
-Set `LOG_LEVEL` directly when the backend runs outside Compose.
+Set `KESTREL_LOG_LEVEL` with Compose or `LOG_LEVEL` when running the backend directly.
 
 Read the stream locally by piping it through the pretty printer:
 
@@ -89,20 +81,15 @@ Read the stream locally by piping it through the pretty printer:
 docker compose -f compose.yaml logs -f backend | npx pino-pretty
 ```
 
-`npm run start:pretty` runs the dev server through the pretty printer.
-The `start` and `start:dev` scripts stay unpiped so a crash keeps the Node process exit code, which the dev Compose stack relies on.
+For local development, run `npm run start:pretty` from `backend/`. Keep `start` and `start:dev` unpiped so a crash preserves the Node process exit code for Compose.
 
 ### What may be logged
 
-Request logs under the `HttpRequest` context contain only method, path without query parameters, status, duration, request ID, and authenticated user/session IDs.
-They must never include authorization headers, request bodies, query strings, credentials, refresh tokens, TOTP codes, or location payloads.
+Limit request logs to method, path without query parameters, status, duration, request ID, and authenticated user/session IDs. Never include authorization headers, request bodies, query strings, credentials, refresh tokens, TOTP codes, or location payloads.
 
-Auth events are mirrored from the audit table to stdout under the `AuthAuditService` context with event, outcome, auth method, failure reason, and user/session IDs.
-Username, IP address, and user agent stay in the database and must not reach the log stream.
-Rate-limit logs report the limit type and attempt count without the blocked subject.
+Keep username, IP address, and user agent in the audit database and out of the log stream. Do not log the blocked subject when rate limiting.
 
-Unhandled errors are logged under `HttpException` with the request ID, so a failing response can be traced back to its request log line.
-The logger also censors password/session fields plus OIDC authorization codes, client nonces, exchange tickets, and ID tokens as a backstop; that redaction is a safety net, not a licence to pass those values to a log call.
+Use the request ID to correlate errors with request logs. Redaction is a safety net, not permission to log sensitive values.
 
 ## Local environment
 
@@ -113,16 +100,15 @@ cp .env.example .env
 chmod 600 .env
 ```
 
-The defaults in `compose.dev.yaml` are only for local development. Never reuse its database password, access-token secret, or TOTP encryption key in production. QR login remains off by default. To test it locally, set disposable values before starting the stack, then confirm `GET /auth/methods` reports `androidQrLogin.enabled=true`:
+The defaults in `compose.dev.yaml` are only for local development. Never reuse its database password, access-token secret, or TOTP encryption key in production. To test QR login locally, set disposable values before starting the stack. From a second terminal, confirm `GET /auth/methods` reports `androidQrLogin.enabled=true`:
 
 ```bash
 export KESTREL_PUBLIC_URL=http://localhost:3301
 export AUTH_ANDROID_QR_LOGIN_SECRET="$(openssl rand -base64 32)"
 just cloud-up
+# In a second terminal:
 curl -fsS http://localhost:3300/auth/methods
 ```
-
-Start and stop the live-reload stack with `just cloud-up` and `just cloud-down`.
 
 ## Database backup and bounded restore check
 
@@ -194,9 +180,9 @@ For an Android QR login feature rollback, keep `AUTH_ANDROID_QR_LOGIN_SECRET` co
    node --test scripts/release.test.mjs
    ```
 
-   The tests use temporary metadata fixtures and mock GitHub writes. They do not push tags. Keep the CLI, Action SHA and npm versions compatible when updating the workflow.
+   Keep the CLI, Action SHA and npm versions compatible when updating the workflow.
 2. Normal pushes to `main` let `release-pr.yml` create or update one Release PR. No pending notes means no new release. A manual **Release PR** run on `main` only refreshes the PR. To postpone the release, leave it open.
-3. **First release only:** review `git log --first-parent --oneline v0.10.0..main` and `git diff --stat v0.10.0..main`. Include notes for relevant earlier work, including cloud routes, localization, Web account and map changes, and the route assistant. Review the `personal_ai_settings` and `ai_login_heartbeat` migrations, the encryption key and any required user actions. Changenote does not infer notes from history.
+3. Review migrations, key requirements and any required user actions. Changenote does not infer notes from history.
 4. Review the generated `CHANGELOG.md`, removed notes and bump. Check that `appVersionName`, both workspace versions and both entries in the root lockfile match. Expect one increment of `appVersionCode`, even for Web-only releases. To correct the PR, change the source notes on `main`, not the generated files on the bot branch.
 5. Confirm the exact revision, required CI, signing, backups and production readiness before approving and merging. The Action verifies the managed merge and metadata before pushing one `vX.Y.Z` tag. Check both runs for that tag and confirm the GitHub Release contains the reviewed notes and `kestrel-X.Y.Z-release.apk`. Finish both paths before merging another Release PR.
 
@@ -211,12 +197,7 @@ For an Android QR login feature rollback, keep `AUTH_ANDROID_QR_LOGIN_SECRET` co
 
 Release signing uses one long-lived upload keystore. Back up the keystore and alias/password recovery material in separate encrypted offline locations; losing it prevents future GitHub releases from updating installed copies.
 
-Signing secrets required by `.github/workflows/release.yml` (see [private R8 storage](#android-release-crash-reports) for the separate mapping token):
-
-- `ANDROID_RELEASE_KEYSTORE_BASE64`
-- `ANDROID_RELEASE_STORE_PASSWORD`
-- `ANDROID_RELEASE_KEY_ALIAS`
-- `ANDROID_RELEASE_KEY_PASSWORD`
+Configure the [workflow signing secrets](../.github/workflows/release.yml) separately from the [private R8 storage token](#android-release-crash-reports).
 
 For a local signed build, point Gradle at the same keystore without committing credentials:
 
@@ -231,11 +212,11 @@ JAVA_HOME="/Applications/Android Studio.app/Contents/jbr/Contents/Home" \
   "$apksigner" verify --verbose --print-certs app/build/outputs/apk/release/app-release.apk
 ```
 
-Gradle rejects release builds when signing variables are absent, preventing accidental publication of an unsigned APK. When the certificate changes, update `web/public/.well-known/assetlinks.json` with the SHA-256 certificate fingerprint and verify the deployed file before releasing.
+When the certificate changes, update `web/public/.well-known/assetlinks.json` with the SHA-256 certificate fingerprint and verify the deployed file before releasing.
 
 ### Android release crash reports
 
-Release builds use R8 to optimize code and remove unused resources. Debug builds do not. A crash report needs the mapping from the **same build** as the installed APK. A rebuild of the same tag is not a substitute.
+A crash report needs the mapping from the **same build** as the installed APK. A rebuild of the same tag is not a substitute.
 
 Before merging the first Release PR with R8:
 
@@ -243,7 +224,7 @@ Before merging the first Release PR with R8:
 2. In Kestrel, set the Actions variable `ANDROID_MAPPING_REPOSITORY` to that repository name only, without the owner. Set the Actions secret `ANDROID_MAPPING_TOKEN` to a fine-grained token with **Contents: Read and write** only for that private repository. Do not reuse the signing credentials or `PAT_TOKEN`.
 3. In an authorized disposable setup, test a tag and a retry. Verify that the private asset downloads and that denied access stops both public uploads. Do not test with a production tag.
 
-After signature and version checks, `release.yml` compares the APK's R8 map ID with `app/build/outputs/mapping/release/mapping.txt` and checks the mapping's content hash. It uploads the compressed mapping to the private release and reads it back for a byte comparison **before** uploading the APK artifact or publishing the GitHub Release. The private file name is `<tag>-<versionCode>-<sourceCommit>-<apkSHA256>-<runID>-<attempt>.txt.gz`. Retries keep separate copies. Only a manual retry with a D8 marker and no mapping can skip retention.
+Verify private retention before publishing the APK. The private file name is `<tag>-<versionCode>-<sourceCommit>-<apkSHA256>-<runID>-<attempt>.txt.gz`. Retries keep separate copies. Only a manual retry with a D8 marker and no mapping can skip retention.
 
 If verification fails, correct the configuration or storage problem and follow [Recover a release](#recover-a-release). Do not bypass the check or reuse a previous mapping. Deployment runs independently. For local builds, save the mapping privately with the APK digest, version code and source commit before building again. Decompress a downloaded mapping to `mapping.txt` in a private directory.
 

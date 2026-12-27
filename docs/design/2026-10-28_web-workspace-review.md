@@ -2,7 +2,7 @@
 
 ## Outcome
 
-Five findings need implementation. The two highest-priority findings affect unsaved work. The proposed image shows a safer Map workspace and a Library return flow. This document records the evidence and the image's design contract; it does not report implemented fixes.
+At the reviewed revision, five findings needed implementation. The two highest-priority findings affected unsaved work. The proposed image shows a safer Map workspace and a Library return flow. This document records the evidence and the image's design contract; it does not report implemented fixes.
 
 Implementation tasks belong to the existing [workspace information architecture plan](../plans/2026-09-23_web-workspace-information-architecture-plan.md#plan). Do not create a second checklist for the same work.
 
@@ -16,13 +16,13 @@ Implementation tasks belong to the existing [workspace information architecture 
 - Coverage: Map Route, Map Place, Library, and Account Preferences were inspected. This is not a complete authentication, security, accessibility, localization, or responsive audit.
 - Limitation: the basemap reached loading/unavailable states during capture. Route geometry, tile quality, and production map availability are not verified. The map in the generated proposal is illustrative, not browser evidence.
 
-Current panels measured 260px on the left and 350px on the right. The Route editor already has View / Edit / Playback tabs, an expanded waypoint list, and a sticky dirty-state save bar. Account already has Preferences / AI assistant / Security navigation. Do not rebuild these features from historical plan descriptions.
+The review measured 260px on the left and 350px on the right. Do not rebuild the existing Route tabs, expanded waypoint list, sticky save bar, or Account navigation from historical plan descriptions.
 
 ## Findings
 
 ### F1 — P1: Refresh is a discard operation
 
-**Evidence:** [Map refresh handler](../../web/app/dashboard/map/page.tsx#L442-L457) sends Refresh through the draft-discard guard and resets dirty Route or Place state. The header says `Updated now`, although it reports Library request freshness, not draft persistence.
+**Evidence:** [Map refresh handler](https://github.com/narumiruna/kestrel/blob/6c78465023c850aaf9df40f019571a18fb670323/web/app/dashboard/map/page.tsx#L442-L457) reset a dirty Route or Place after confirmation. The header said `Updated now`, although it reported Library request freshness, not draft persistence.
 
 **Reproduction:**
 
@@ -37,27 +37,27 @@ Chrome confirmed that Keep editing retained `Unsaved review edit`; confirming Re
 
 ### F2 — P1: Browser Back bypasses the draft guard
 
-**Evidence:** the [Map page](../../web/app/dashboard/map/page.tsx#L257-L277) registers `beforeunload`, but does not guard same-document browser history. Chrome navigation from Library to a Route, followed by a name edit and browser Back, returned to Library without an application dialog or native unload dialog. The editor unmounted.
+**Evidence:** the [Map page](https://github.com/narumiruna/kestrel/blob/6c78465023c850aaf9df40f019571a18fb670323/web/app/dashboard/map/page.tsx#L257-L277) guarded document unload but not same-document browser history. Chrome navigation from Library to a Route, followed by a name edit and browser Back, returned to Library without an application dialog or native unload dialog. The editor unmounted.
 
-The same review found a related source-level gap: [Map passes `auth.logout` directly](../../web/app/dashboard/map/page.tsx#L516-L527) to the header. Dirty-draft Sign out was not exercised, so its runtime behavior remains unverified.
+The same review found a related source-level gap: [Map passed the Sign out action directly](https://github.com/narumiruna/kestrel/blob/6c78465023c850aaf9df40f019571a18fb670323/web/app/dashboard/map/page.tsx#L516-L527) to the header. Dirty-draft Sign out was not exercised, so its runtime behavior remains unverified.
 
 **Resolution:** give explicit navigation, Account links, Sign out, Back/Forward, and document unload one draft-exit policy. Cancel must retain the draft, session, URL, history position, and a connected focus target. Confirm must run the original action exactly once. Do not clear session state before confirmation.
 
 ### F3 — P2: Library loses the return context
 
-**Evidence:** [Library query, type, and sort](../../web/components/dashboard/LibraryCatalog.tsx#L63-L65) live only in component state. Chrome confirmed this sequence: search `Coffee` → one row → Open on map → browser Back → empty search and seven rows. The Library URL never contained the search.
+**Evidence:** [Library query, type, and sort](https://github.com/narumiruna/kestrel/blob/6c78465023c850aaf9df40f019571a18fb670323/web/components/dashboard/LibraryCatalog.tsx#L63-L65) were local to the page. Chrome confirmed this sequence: search `Coffee` → one row → Open on map → browser Back → empty search and seven rows. The Library URL never contained the search.
 
 **Resolution:** make the existing search/type/sort state URL-restorable and preserve the return row and scroll position by stable ID. Carry only a validated internal Library return target into Map. Restore focus and scroll after the relevant collection is ready; loading/error must not discard the requested context. Keep the existing direct Open on map workflow.
 
 ### F4 — P2: Delete loses keyboard focus
 
-**Evidence:** [Library deletion](../../web/components/dashboard/LibraryItemActions.tsx#L72-L85) refreshes the list and removes its row. Its [confirmation dialog](../../web/components/dashboard/LibraryItemActions.tsx#L148-L157) restores focus to the removed overflow trigger; the [shared dialog](../../web/components/ui/radix-ui.tsx#L330-L335) does not check whether that element is connected. After deleting the synthetic Coffee stop row, Chrome reported six rows and `document.activeElement === document.body`.
+**Evidence:** [Library deletion](https://github.com/narumiruna/kestrel/blob/6c78465023c850aaf9df40f019571a18fb670323/web/components/dashboard/LibraryItemActions.tsx#L72-L85) removed the row. Its [confirmation dialog](https://github.com/narumiruna/kestrel/blob/6c78465023c850aaf9df40f019571a18fb670323/web/components/dashboard/LibraryItemActions.tsx#L148-L157) targeted the removed overflow trigger; the [shared dialog](https://github.com/narumiruna/kestrel/blob/6c78465023c850aaf9df40f019571a18fb670323/web/components/ui/radix-ui.tsx#L330-L335) did not check whether it was still connected. After deleting the synthetic Coffee stop row, Chrome reported six rows and `document.activeElement === document.body`.
 
 **Resolution:** after successful deletion and refresh, focus the next visible row's Open on map link, then the previous row's link, then a focusable results heading if no rows remain. Use the current filtered/sorted order. On failure or cancellation, restore the connected trigger. Do not change the destructive confirmation or claim that deletion can be undone.
 
 ### F5 — P2: Route identity competes with route actions
 
-**Evidence:** the [Route identity and fit controls](../../web/components/dashboard/RouteEditor.tsx#L334-L405) permanently show a name input, account-wide AI setup, and a full-width fit action. The [Map viewport controls](../../web/app/dashboard/map/page.tsx#L644-L660) already provide the same fit action. Chrome counted two `Show entire route` controls.
+**Evidence:** the [Route identity and fit controls](https://github.com/narumiruna/kestrel/blob/6c78465023c850aaf9df40f019571a18fb670323/web/components/dashboard/RouteEditor.tsx#L334-L405) kept the name input and AI setup visible and duplicated the fit action in the [Map viewport controls](https://github.com/narumiruna/kestrel/blob/6c78465023c850aaf9df40f019571a18fb670323/web/app/dashboard/map/page.tsx#L644-L660). Chrome counted two `Show entire route` controls.
 
 In the five-waypoint fixture, the identity section was about 174px high. The clean Route's Save & share section started at y≈854 and ended at y≈1093, below the 884px inspector bottom. It is scrollable, not proven clipped. The existing dirty-state sticky save bar is not a missing feature.
 

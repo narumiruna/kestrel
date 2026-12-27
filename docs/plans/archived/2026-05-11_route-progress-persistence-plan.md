@@ -6,19 +6,7 @@ When `LocationService` is killed by the system (low memory, aggressive OEM backg
 
 ## Context
 
-`LocationService` already persists enough state to restart in the right mode:
-
-```kotlin
-// app/src/main/java/dev/narumi/kestrel/core/data/Preferences.kt
-data class RouteState(
-    val lats: DoubleArray,
-    val lngs: DoubleArray,
-    val speedKmh: Double,
-    val mode: String = "Once",
-)
-```
-
-On `onStartCommand(null, …)` the service calls `restoreState()`, which builds a fresh `MovementEngine(waypoints, speedKmh / 3.6, mode)` from that `RouteState`. `MovementEngine` has no constructor seed for `progress` or PingPong's `forward`, so progress always starts at `0.0`. Loop and PingPong therefore appear to "reset to origin" after the process is killed.
+Before the change (`af95bbf`), `RouteState` preserved the route but not progress or PingPong direction. Restarting the service therefore sent Loop and PingPong routes back to the origin.
 
 Foreground services protect against most memory pressure, but real devices (especially Xiaomi / Huawei / Samsung battery savers) still kill them under long-idle conditions — exactly the overnight case the user reported.
 

@@ -8,16 +8,7 @@ Success: switching to the Favorites tab while a route is playing, then switching
 
 ## Context
 
-`feature/map/MapScreen.kt`:
-
-```kotlin
-var waypoints by remember { mutableStateOf<List<LatLng>>(emptyList()) }
-var speedKmh  by remember { mutableStateOf(20.0) }
-var routeMode by remember { mutableStateOf(MovementEngine.Mode.Once) }
-var runState  by remember { mutableStateOf(RunState.Idle) }
-```
-
-`MainActivity.kt` switches screens with a `when (currentDestination)` directly inside `NavigationSuiteScaffold`, so MapScreen is fully disposed on tab change. There is no `NavHost` backstack and no `rememberSaveable` here.
+At `1358a48`, switching tabs disposed `MapScreen` and its local `remember` state without stopping `LocationService`.
 
 `LocationService` already:
 - persists `MockState` (Idle / Single / Route incl. progress + forward) into DataStore via `KestrelPrefs.setMockState`.
@@ -50,21 +41,6 @@ Source of truth split, after this change:
 | Running route's waypoints / speed / mode / progress | `LocationService` + `prefs.mockState` (persisted) | same `RuntimeState` (carries waypoints / speed / mode); UI does not need progress |
 | Mock point being streamed right now | `LocationService` | existing `currentMock: StateFlow<LatLng?>` (unchanged) |
 | User's draft (waypoints being drawn before Play, draft speed/mode chips) | `MapScreen` local state | `rememberSaveable` so config changes don't wipe drafts |
-
-`RuntimeState` is a sealed type:
-
-```kotlin
-sealed interface RuntimeState {
-    data object Idle : RuntimeState
-    data class Single(val point: LatLng) : RuntimeState
-    data class Route(
-        val waypoints: List<LatLng>,
-        val speedKmh: Double,
-        val mode: MovementEngine.Mode,
-        val paused: Boolean,
-    ) : RuntimeState
-}
-```
 
 `LocationService` updates `_runtimeState` on every state transition it already performs (`ACTION_START_ROUTE`, `ACTION_SET_LOCATION`, `ACTION_PAUSE`, `ACTION_RESUME`, `ACTION_STOP`, Once-finish transition, `restoreState`). The progress writer loop does **not** push updates — `RuntimeState` only changes on transitions, not every tick, so it stays cheap and Compose doesn't recompose every second.
 
