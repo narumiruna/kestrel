@@ -555,7 +555,7 @@ private fun TestFavoritesContent(
     }
 }
 
-private class RecordingLibrary : LibraryRepository {
+internal class RecordingLibrary : LibraryRepository {
     val events = mutableListOf<String>()
     val sortWrites = mutableListOf<FavoritesSortMode.Mode>()
     var deleteGate: CompletableDeferred<Unit>? = null
