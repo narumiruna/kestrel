@@ -143,7 +143,19 @@ Updated: 2026-12-27
 - A3：在該分支根目錄執行 `uv run --no-project python -B -m unittest discover -s scripts/android_memory`（7 項）。其中 test_summary_queries.py 直接取兩段 DAO SQL，在主機 SQLite 記憶體庫執行。摘要回傳 300 列，計數使用 revision_sequence covering index，仍需計數全部 100000 點，但不回傳座標。指定 1、3、8 個 revision 的單次查詢各取 1000、3000、8000 列，依序排列。這不是 Android 程序的記憶體量測。Room 產生碼確認摘要關聯只取 PlaceEntity 和 RouteEntity。
 - A4：H3 就緒後依 `docs/operations.md` 的簽章流程在授權環境為同版號各組執行 `just release`、`apksigner verify --verbose --print-certs app/build/outputs/apk/release/app-release.apk`，核對憑證和 APK SHA-256。下一次建置前將 `app/build/outputs/mapping/release/` 的 mapping.txt、usage.txt 及實際產生的資源報告存入 repo 外權限 0700 的專用目錄，按原始碼 SHA 和 APK 雜湊隔離；缺少的報告標缺失。不存金鑰、憑證內容或 trace 到 Git。00010、01010、11111 已確認未簽章時 guard 仍拒絕。
 - 11111（`f399644dc2907e3139a327c56f9b05c8ba9d243f`）是整合驗證分支而非最終採用版本。通過 Java 26 的 android-check、android-lint、android-resource-lint、android-test（313）、android-build、assembleDebugAndroidTest。以基準 render 重比 00000、01000、00100、01010、11111 各 36/36 一致；原本的 android-ui 本機參考圖差異仍在。主機量測工具後續另加冷啟動偵測、退出紀錄去重、配對分析與測試（研究分支共 10 項）。
-- **狀態**：實機比較 0 組、模擬器 0 組、簽章 Release 0/32。所有組的實機基準、壓力、重測、原生畫面及採用判斷都是 blocked（H1～H4）。尚未重測滑動崩潰，不能判為未重現、已修復或無收益。未指定最終組合，沒有變更正式預設或新增 changenote。
+- **狀態**：實機比較 0 組、模擬器 0 組、簽章 Release 0/32。所有組的實機基準、壓力、重測、原生畫面及採用判斷都是 blocked（H1～H4）。只有舊版滑動探測，尚未重測 00000；不能判為已修復或無收益。未指定最終組合，沒有變更正式預設或新增 changenote。
+
+### 既有安裝的滑動探測（非 00000、非 A/B）
+
+2026-12-27，moto g34 5G、Android 15、0.12.1 Debug（23），APK SHA-256 `5c918b0c275152edcec0fcd767d3a9104d6a6662aab3c75dac47e94257c10ddb`。熱啟動進入 Favorites，沿用原設定及庫，不抽取或改寫收藏。每輪先上滑兩次，再上滑與下滑各十次。各 30 秒、每秒取樣，PSS 每五秒一次。單位為 MiB。
+
+| 輪次 | PSS 起始 / 取樣峰值 / 結束 | GPU 峰值 | RSS 峰值 | 最低 MemAvailable |
+|---|---|---:|---:|---:|
+| 1 | 103.08 / 115.23 / 115.23 | 38.03 | 147.98 | 693.21 |
+| 2 | 112.48 / 115.74 / 115.67 | 38.29 | 148.86 | 702.18 |
+| 3 | 115.67 / 116.95 / 113.11 | 38.29 | 151.14 | 699.13 |
+
+共 66 次滑動，三輪各自 PID 均未變，均未重現崩潰。93 個樣本無缺失、Snapshotter 數皆為 0，PSS 取樣峰值中位數 115.74 MiB。未驗證每次滑動的列位置、原生幀時間或其他記憶體壓力下的行為。三輪是同一安裝的連續操作，不是三次獨立冷啟動，不能計算候選收益。
 
 ### 矩陣：32 組可合成，16 組不同的 Debug 建置
 
@@ -199,7 +211,7 @@ Updated: 2026-12-27
 
 ## External Handoff
 
-- **H1 進度（2026-12-27）**：已同意在連接的 moto g34 5G 上反覆覆蓋安裝同簽章 Debug、操作畫面及量測。未授權清除、解除安裝、降版、mock、connected instrumentation 或復原資料。唯讀檢查未見 LocationService，手機仍鎖定；待擁有者解鎖及確認主力機備份。Room 的 kestrel.db、WAL、SHM 和 DataStore 檔存在，不代表已有備份。
+- **H1 進度（2026-12-27）**：已同意在連接的 moto g34 5G 上反覆覆蓋安裝同簽章 Debug、操作畫面及量測。未授權清除、解除安裝、降版、mock、connected instrumentation 或復原資料。擁有者已解鎖，測前未見 LocationService。主力機覆蓋安裝前仍待確認備份，或取得建立本機備份的許可。Room 的 kestrel.db、WAL、SHM 和 DataStore 檔存在，不代表已有備份。
 - **H1｜裝置擁有者** — 指定可反覆安裝的測試機與測試窗口，確認允許的安裝、畫面操作、鎖屏、縮圖切換、模擬定位及還原範圍。優先使用專用裝置；安裝可能中斷 mock，重裝或 connected instrumentation 可能清空收藏、偏好與播放狀態。主力機未確認可驗證的完整備份和明確同意前，不執行；只備份 DataStore 不包含 Room 收藏。`MapCameraRestorationTest` 另需獲准的拋棄式模擬器與 `mapCameraRestore=true`，不可繞過保護。
 - **H2｜測試資料與帳號管理者** — 授權在隔離環境載入可重建資料、使用拋棄式帳號及執行必要的同步、遠端指令和恢復測試。若無授權，僅準備本機合成資料與 fake；不寫入正式環境，不在報告放入實際位置或帳號內容。
 - **H3｜簽章管理者** — 在授權環境提供既有四項 `KESTREL_RELEASE_*` 的安全建置能力，或提供與指定原始碼對應的已簽章比較產物。不要在對話傳送金鑰或密碼。Debug 與 Release 簽章不符時改用隔離裝置或獨立測試環境，不卸載主力機上的 App。缺少此條件時，A4 與完整 Release 矩陣無法驗收。
