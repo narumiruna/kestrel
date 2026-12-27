@@ -134,6 +134,10 @@ Updated: 2026-12-28
 - `MapCameraRestorationTest` 兩項通過，包括兩次停止／恢復的 Surface 有效性、相機、切頁、語言重建與無 mock 操作。額外的 `LocaleLayoutTest` **未通過**：新環境未完成定位設定，顯示「Finish setup above」而非測試預期的「Choose a preview target」。已核對畫面及基準相同的 `primaryLabel` 條件；未變更權限、跳過斷言或將此項算作通過。
 - **決策：保留 F0 為採用基準。** Debug 互動及單輪實機結果不能取代 H1/H2 的隔離 Release 配對、H4 原生畫面與幀時間驗收。既有參考圖差異和額外版面測試仍未通過，不發布、不封存本計畫。
 
+### 2026-12-28：交付前導航回歸
+
+- 獨立審查發現切換頁籤和 Compose 移除 Favorites 之間仍可能收到舊讀取結果。現在回傳時只在 Favorites 仍是當前頁籤時才排入預覽並轉至 Map。`FavoriteSelectionTest.navigationBeforeDisposalWinsOverAPendingFavoriteRead` 在原本的無條件套用邏輯失敗，加入檢查後通過，涵蓋停留、切到 Map、切到 Settings。上方手機用量及簽章表為修改前的實測，不當成導航修正後的實機驗收。
+
 ## Rollback / Recovery
 
 任一必要門檻失敗即停止採用，保留可重現的基準與匿名證據。按原因分別還原 A4 的 Release 設定、A3 的資料與畫面變更或 A1 的套件，保留 F0、原圖磚細節和縮圖偏好。重新建置、核對簽章及資料，再跑受影響的功能與記憶體對照。子組合不是已驗證的 10110；變更目標須先確認。若已發布，只能另行授權以同簽章、更高 versionCode 的修正版處理，不降版、不清除資料、不解除安裝。

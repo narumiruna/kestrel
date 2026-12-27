@@ -1,5 +1,7 @@
 package dev.narumi.kestrel.feature.favorites
 
+import dev.narumi.kestrel.AppDestinations
+import dev.narumi.kestrel.afterFavoriteLoaded
 import dev.narumi.kestrel.core.library.LibraryItem
 import dev.narumi.kestrel.core.library.LibraryItemKind
 import dev.narumi.kestrel.core.library.LibraryItemWithContent
@@ -41,6 +43,33 @@ class FavoriteSelectionTest {
                     release.complete(Unit)
                 }
                 assertEquals(listOfNotNull(next), results)
+            }
+        }
+
+    @Test
+    fun navigationBeforeDisposalWinsOverAPendingFavoriteRead() =
+        runBlocking {
+            for (tab in AppDestinations.entries) {
+                var destination = AppDestinations.FAVORITES
+                var pendingPreview: LibraryItemWithContent? = null
+                val started = CompletableDeferred<Unit>()
+                val result = CompletableDeferred<LibraryItemWithContent>()
+                coroutineScope {
+                    val selection =
+                        FavoriteSelection(this, {
+                            started.complete(Unit)
+                            result.await()
+                        }) { item ->
+                            destination = destination.afterFavoriteLoaded { pendingPreview = item }
+                        }
+                    selection.select("first")
+                    started.await()
+                    destination = tab
+                    result.complete(favorite("first"))
+                }
+                val stillInFavorites = tab == AppDestinations.FAVORITES
+                assertEquals(if (stillInFavorites) AppDestinations.HOME else tab, destination)
+                assertEquals(if (stillInFavorites) "first" else null, pendingPreview?.item?.id)
             }
         }
 
