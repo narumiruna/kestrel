@@ -160,7 +160,7 @@ def main():
     parser.add_argument("--playback", choices=("idle", "fixed", "Once", "Loop", "PingPong"), required=True)
     parser.add_argument("--cache", choices=("warm", "cold", "unknown"), required=True)
     parser.add_argument("--build", choices=("debug", "release"), required=True)
-    parser.add_argument("--size", choices=("empty", "small", "large"), required=True)
+    parser.add_argument("--size", choices=("empty", "small", "large", "existing"), required=True)
     parser.add_argument("--scenario", choices=(*CHECKPOINTS, "map", "scroll", "tabs", "picker", "offline"), required=True)
     args = parser.parse_args()
     if not (re.fullmatch("[01]{5}", args.bits) and (args.build != "debug" or args.bits[3] == "0")

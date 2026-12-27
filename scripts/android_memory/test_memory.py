@@ -46,7 +46,7 @@ class PairedTest(unittest.TestCase):
         self.assertFalse(mixed["meets_effect_threshold"])
 
     def test_reject_mixed_or_incomplete_runs(self):
-        for change in ({"pss_peak": None}, {"valid": False}, {"size": "other"}, {"run_id": 0}):
+        for change in ({"pss_peak": None}, {"valid": False}, {"size": "existing"}, {"run_id": 0}):
             pairs = self.pairs([(100, 90)] * 3)
             pairs[1][1].update(change)
             with self.assertRaises(ValueError):

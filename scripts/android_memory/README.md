@@ -20,9 +20,13 @@ uv run --no-project python -B scripts/android_memory/sample.py \
   --playback idle --thumbnails off --build debug
 ```
 
+Use `--size existing` only for an approved run on the same unchanged library. It labels the measurement, not the number of items. The sampler does not read the library. Never pair this group with a fixture or a different library. For the F0 comparisons, use the full F0 commit as `--base` and the five digits from the F0 table as `--bits`. Do not mix the original baseline with F0.
+
 Save stdout outside the repository. Each JSON object contains a summary and a series. Times are ms relative to the start of collection except the Unix timestamp (seconds). Memory is MiB; GPU bytes and Android KiB are converted separately. Do not add counters. `null` means unavailable. `valid` describes the sampled counters only, not scenario timing, visual acceptance or an adoption decision. Retain invalid runs and repeat them. An absent GPU row is not evidence of zero GPU usage.
 
 Each segment lasts at most 120 seconds. Align the start externally with the action under test; check elapsed times against that action. For `cold`, the sampler rejects a running app. When prompted, start the app manually within 15 seconds on the authorized device. Time zero is first PID detection, not a frame or a measure of startup latency. Record cold/return at 5 and 30 seconds and background at 10 and 90 seconds. All segments include PSS checkpoints at both ends. Map, scroll and tab segments also measure PSS every five seconds. A peak is the largest **sampled** value. Use the same segmentation for all variants. Supply `--startup-ms` and `--p95-ms` only from separately timed matching runs with verified native Surface coverage. Keep traces private. Verify any reported exit against the interval in Android exit history before attributing it to this experiment.
+
+If the renderer has no GPU row at startup, keep the incomplete cold segment. To measure the visible map separately, check that the map has rendered at the same camera position before starting a new 30-second `map` segment. Verify that the map is still visible after collection. Do not report this as a cold-start GPU peak.
 
 ## Paired results
 
