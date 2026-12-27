@@ -232,3 +232,17 @@ JAVA_HOME="/Applications/Android Studio.app/Contents/jbr/Contents/Home" \
 ```
 
 Gradle rejects release builds when signing variables are absent, preventing accidental publication of an unsigned APK. When the certificate changes, update `web/public/.well-known/assetlinks.json` with the SHA-256 certificate fingerprint and verify the deployed file before releasing.
+
+### Android release crash reports
+
+Release builds use R8 to optimize code and remove unused resources. Debug builds do not. Before you publish an APK, keep its exact `app/build/outputs/mapping/release/mapping.txt` in restricted storage with the APK SHA-256, version code, source commit and R8 map ID. Save the file before the next build. Never use a mapping from another build of the same version. Do not commit the mapping or attach it to a public release.
+
+The release workflow uploads the APK, not the mapping. Confirm private retention from the **same build** before triggering a release. A local rebuild is not a substitute for a CI mapping.
+
+To decode a stack trace, select the mapping by APK SHA-256 and verify the map ID if the trace includes one. Redact account data, locations and secrets from the trace. With Android SDK Command-line Tools installed, run this in the private directory containing the matching mapping and redacted trace:
+
+```sh
+"$ANDROID_HOME/cmdline-tools/latest/bin/retrace" mapping.txt trace.txt
+```
+
+Keep the decoded trace private. If the matching file is missing, report the trace as unresolved.
