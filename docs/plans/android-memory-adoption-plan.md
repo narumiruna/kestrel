@@ -44,19 +44,19 @@ Updated: 2026-12-28
 
 ### 2. 移植三項最佳化
 
-- [ ] **A1**：將版本目錄的 MapLibre 模組換成 `org.maplibre.gl:android-sdk-opengl`，維持基準同版（原型 13.8.0）。用 Debug、Release 的 Gradle dependencyInsight 及 APK 內容確認每個 ABI 只有對應的一份 libmaplibre.so。保留 F0、相機、OSM attribution、縮圖共用渲染器與現有快取策略。
-- [ ] **A3 資料層**：移植 `LibraryEntry`、`LibrarySummary`、摘要與路線點投影、`RoutePreview` 和單筆讀取。核對排序、同名項目、目前 revision、點數、距離及跨日期變更線。以原型 SQL 測試確認大庫只回傳 300 筆摘要，1、3、8 個指定 revision 各只讀 1,000、3,000、8,000 筆幾何資料，Room schema 維持 v2。
-- [ ] **A3 畫面**：接通 Favorites、Map 目標選擇器與展開中的啟動設定。可見 revision 去重、每批最多 32 筆，離屏、切頁或停止時取消過期工作；縮圖關閉時預覽只保留距離，開啟時只保留可見幾何。覆蓋同 revision 更新、刪除、載入中、空庫、搜尋、篩選、手動排序、預覽和管理對話框，確認不錯圖、不殘留舊距離、不重查全庫。
-- [ ] **A3 操作**：驗證連點、切至座標輸入、關閉選擇器和非同步讀取失敗時，只有最後仍有效的選取能套用；已刪除項目顯示本地化訊息，不變更既有預覽或啟動 mock。核對所有語系的 `favorite_unavailable`。
-- [ ] **清單位置**：對照 `MainActivity.kt` 的 SaveableStateProvider 與 `FavoritesContent.kt` 的載入流程，以相同篩選、排序、第一個可見 ID 與偏移重現切頁返回。先做回歸測試，不以重複名稱判定。若候選造成跳位，修正後重測；若為共有問題，記錄獨立證據，未解決前不把原 A3 位置驗收標為通過，不擴大為導覽重設計。
-- [ ] **A4**：只在 release 設定 `isMinifyEnabled = true`、`isShrinkResources = true`。保留預設優化規則和 `verifyReleaseSigning`。檢查 JNI、Room、序列化和資源載入；只對可重現失敗補精準規則，禁止全域 keep、忽略警告或更改簽章。
+- [x] **A1**：將版本目錄的 MapLibre 模組換成 `org.maplibre.gl:android-sdk-opengl`，維持基準同版（原型 13.8.0）。用 Debug、Release 的 Gradle dependencyInsight 及 APK 內容確認每個 ABI 只有對應的一份 libmaplibre.so。保留 F0、相機、OSM attribution、縮圖共用渲染器與現有快取策略。
+- [x] **A3 資料層**：移植 `LibraryEntry`、`LibrarySummary`、摘要與路線點投影、`RoutePreview` 和單筆讀取。核對排序、同名項目、目前 revision、點數、距離及跨日期變更線。以原型 SQL 測試確認大庫只回傳 300 筆摘要，1、3、8 個指定 revision 各只讀 1,000、3,000、8,000 筆幾何資料，Room schema 維持 v2。
+- [ ] **A3 畫面**：接通 Favorites、Map 目標選擇器與展開中的啟動設定。可見 revision 去重、每批最多 32 筆，離屏、切頁或停止時取消過期工作；縮圖關閉時預覽只保留距離，開啟時只保留可見幾何。覆蓋同 revision 更新、刪除、載入中、空庫、搜尋、篩選、手動排序、預覽和管理對話框，確認不錯圖、不殘留舊距離、不重查全庫。 **裝置驗證 blocked（H1）；已整合並編譯，見下方證據。**
+- [ ] **A3 操作**：驗證連點、切至座標輸入、關閉選擇器和非同步讀取失敗時，只有最後仍有效的選取能套用；已刪除項目顯示本地化訊息，不變更既有預覽或啟動 mock。核對所有語系的 `favorite_unavailable`。 **裝置驗證 blocked（H1）；已整合並編譯，見下方證據。**
+- [ ] **清單位置**：對照 `MainActivity.kt` 的 SaveableStateProvider 與 `FavoritesContent.kt` 的載入流程，以相同篩選、排序、第一個可見 ID 與偏移重現切頁返回。先做回歸測試，不以重複名稱判定。若候選造成跳位，修正後重測；若為共有問題，記錄獨立證據，未解決前不把原 A3 位置驗收標為通過，不擴大為導覽重設計。 **裝置驗證 blocked（H1）；已整合並編譯，見下方證據。**
+- [x] **A4**：只在 release 設定 `isMinifyEnabled = true`、`isShrinkResources = true`。保留預設優化規則和 `verifyReleaseSigning`。檢查 JNI、Room、序列化和資源載入；只對可重現失敗補精準規則，禁止全域 keep、忽略警告或更改簽章。
 
 ### 3. 本機驗證與候選建置
 
-- [ ] 移植 `RoutePreviewTest`、`test_summary_queries.py`、`LibrarySummariesTest`、`FavoritesPreviewInteractionTest`，補齊第 2 節的取消、最新 revision、清單位置和縮圖測試。先跑相關 JVM 測試與 `uv run --no-project python -B -m unittest discover -s scripts/android_memory`；核對搜尋、相機、縮圖、幾何與查詢計畫無回歸。
-- [ ] 以 Java 26 分次執行 `just android-check`、`just android-lint`、`just android-resource-lint`、`just android-test`、`just android-build`、`./gradlew :app:assembleDebugAndroidTest`、`just android-ui`。編譯 instrumentation 不等於已執行。若再現既有 35/36 參考圖差異，保留失敗結果並用相同工具鏈的乾淨基準在儲存庫外重比，不改參考圖、不自行豁免。
-- [ ] 驗證缺少簽章設定時仍拒絕 Release。在既有本機簽章授權範圍內，以 `just release` 從同一基準分別建置第 4 節的五個版本。依 `docs/operations.md` 用 apksigner 驗證同簽章、同版本及 ABI，逐一記錄來源、實際套件及 APK SHA-256。確認 00000 未縮減，其餘四版有 R8 標記、匹配的 mapping ID 和資源報告；把 mapping 與該次 APK 成對私存。若授權或必要工具不可用，簽章與後續 Release 測試 **blocked（H3）**，不可用 Debug 代替。
-- [ ] 比對最終來源與原型差異，確認無 A2、A5、實驗開關或額外權限。為第 4 節準備相同基準的對照、空／小／大庫摘要、裝置與版本核對表及匿名記錄格式；不把舊 APK 當成新交付版本的驗收證據。
+- [x] 移植 `RoutePreviewTest`、`test_summary_queries.py`、`LibrarySummariesTest`、`FavoritesPreviewInteractionTest`，補齊第 2 節的取消、最新 revision、清單位置和縮圖測試。先跑相關 JVM 測試與 `uv run --no-project python -B -m unittest discover -s scripts/android_memory`；核對搜尋、相機、縮圖、幾何與查詢計畫無回歸。
+- [ ] 以 Java 26 分次執行 `just android-check`、`just android-lint`、`just android-resource-lint`、`just android-test`、`just android-build`、`./gradlew :app:assembleDebugAndroidTest`、`just android-ui`。編譯 instrumentation 不等於已執行。若再現既有 35/36 參考圖差異，保留失敗結果並用相同工具鏈的乾淨基準在儲存庫外重比，不改參考圖、不自行豁免。 **既有參考圖檢查未通過；另與乾淨基準比對相同。**
+- [x] 驗證缺少簽章設定時仍拒絕 Release。在既有本機簽章授權範圍內，以 `just release` 從同一基準分別建置第 4 節的五個版本。依 `docs/operations.md` 用 apksigner 驗證同簽章、同版本及 ABI，逐一記錄來源、實際套件及 APK SHA-256。確認 00000 未縮減，其餘四版有 R8 標記、匹配的 mapping ID 和資源報告；把 mapping 與該次 APK 成對私存。若授權或必要工具不可用，簽章與後續 Release 測試 **blocked（H3）**，不可用 Debug 代替。
+- [x] 比對最終來源與原型差異，確認無 A2、A5、實驗開關或額外權限。為第 4 節準備相同基準的對照、空／小／大庫摘要、裝置與版本核對表及匿名記錄格式；不把舊 APK 當成新交付版本的驗收證據。
 
 ### 4. 功能與實機採用門檻
 
@@ -82,7 +82,7 @@ Updated: 2026-12-28
 ### 5. 收尾
 
 - [ ] 彙整實際交付版本的測試、風險、各項採用決策與回復依據。分開報告「已整合」「已實機驗證」「可採用」。未通過時保留基準，不自行改採其他組合或宣稱整體完成。
-- [ ] 在 `docs/android-app-guide.md` 說明收藏摘要與縮圖行為，在 `docs/operations.md` 說明如何保存 R8 mapping 及還原堆疊。每項獨立發布影響附 `.changenote/*.md` 的 `kestrel: patch`，不覆用 F0 的說明、不承諾固定百分比。核對文件、指令與最終 diff；不提交圖片、APK、mapping、測試庫、原始紀錄或憑證。
+- [x] 在 `docs/android-app-guide.md` 說明收藏摘要與縮圖行為，在 `docs/operations.md` 說明如何保存 R8 mapping 及還原堆疊。每項獨立發布影響附 `.changenote/*.md` 的 `kestrel: patch`，不覆用 F0 的說明、不承諾固定百分比。核對文件、指令與最終 diff；不提交圖片、APK、mapping、測試庫、原始紀錄或憑證。
 
 ## Execution evidence
 
@@ -92,13 +92,33 @@ Updated: 2026-12-28
 - 來源差異 SHA-256 `485a6569f6e124639cdf6555a3f23603bdee8dea5c6621babe4a6aa62062ef90` 與 F0 → 10110 逐位元組一致，`git apply --check` 通過。所有本輪版本以 0.12.3（25）、Java 26.0.2、AGP 9.5.3、MapLibre 13.8.0 建置。已核對 Release 簽署者符合已發佈身分且不同於 Debug。H1、H2、H4 未取得此次測試條件；未操作手機或模擬器。
 - 基準通過 android-check、android-lint、android-resource-lint、android-build、310 項 JVM、15 項主機測試及 instrumentation 編譯。`just android-ui` 使用既有本機參考圖時 35/36 有差異。將此次基準的 render 保存於儲存庫外，與先前乾淨基準相同，另以 Gradle init script 只指向此次基準重比，36/36 通過。未更新本機參考圖。已另建置簽章 00000（103.876 MiB）。
 
+### 2026-12-28：已整合，尚未通過裝置驗收
+
+- 三項分成可獨立還原的提交。A4 保留現有預設規則、消費端規則及簽章檢查，缺少設定時仍拒絕 Release。A1 的 Debug 與 Release 均只解析 OpenGL ES 13.8.0，未引入第二個渲染器。A3 比原型多了離開畫面或切換來源時取消選取、非主執行緒的完整項目轉換，以及清單載入期間的獨立捲動狀態。沒有回移較舊的研究工具。
+- 主機 SQL 測試驗證 300 筆摘要與 100,000 點的計數，以及 1、3、8 個指定 revision 的投影和索引。Debug、Release 的 Room 產生碼均維持 v2 和相同 identity hash；摘要不建立 WaypointEntity 或 RouteWithContent。新增的 JVM 測試涵蓋 67 個不重複 revision 分批 32/32/3、切換可見集合時取消舊查詢、無縮圖只留距離、延遲選取及已刪除項目。18 份語系資源均有錯誤訊息。
+- 先在改 A3 之前編譯同名列的捲動回歸案例，後續候選也編譯通過。當頁籤恢復後先顯示較短的載入清單時，不讓它量測已保存的捲動狀態。新測試核對第一列 ID 和偏移；尚未在裝置證實原因或結果。另補切換座標、關閉選擇器、讀取失敗後重試及最新 revision 的互動測試。Room、互動與相機測試只編譯，不能以此勾選裝置相關驗收。
+- `331c20c99743` 通過 android-check、android-lint、android-resource-lint、android-build、316 項 JVM、16 項主機測試及 assembleDebugAndroidTest。原 `just android-ui` 的失敗集合與基準相同（35/36），以此次 F0 產生的參考圖另驗 36/36 通過，輸出逐檔相同。既有參考圖差異仍未豁免或覆寫。
+- 實際簽章產物如下。00000 為 D8，其餘四版為 R8；00110 是從同一 A4 提交套用 A3 的本機 Vulkan 對照。各版用 `just release`，只重導 buildDirectory 至私有位置。已比對五版憑證、套件、權限、版本、APK SHA-256、四個 ABI 的 MapLibre 原生檔與相應 AAR、DEX 標記及 R8 報告。四份 mapping ID 皆與 DEX 匹配，已用 SDK retrace 分別還原合成堆疊。已檢查 JNI、Room、序列化相關產物，不代表實機路徑已通過。
+
+| 位元 | 本機來源 | APK bytes | DEX 解壓 bytes | 簽章 APK SHA-256 |
+|---|---|---:|---:|---|
+| `00000` | `f1eb981ff3d7` | 108922179 | 56841672 | `0dba53f2354e23b92bdd279c8b18d5cdcabe264bf6447aaedc7e57cb4c44ca61` |
+| `00010` | `ee1f44f98ca0` | 55997009 | 4512984 | `3f4dc71abdafae5f2b7acade8f0ba63ce09c46f37fdfc0d8596a09b90fd8884a` |
+| `00110` | `de408adcd835` | 56015297 | 4534508 | `9e4f988c544d21ea08d46c219a83259a97c24a37908a1531f1d221eb1b6f8d60` |
+| `10010` | `c9060c9f0909` | 48009221 | 4523920 | `8738c15b7c25d102b4aa6dd5c7125d2f574ee51561fe19f03ae1ad84bc6a96f8` |
+| `10110` | `331c20c99743` | 48043893 | 4545404 | `724d1da1cb64eabd887c1c6dea08df5ed9d205ace5d089e28e2d2a88ba83d4c3` |
+
+- 最終組合 APK 比 F0 小 55.89%，只代表安裝檔體積。未將過去的模擬器記憶體數字當成本次新版實測。已確認 F0 地圖生命週期、原圖示、圖磚細節、權限及資料格式未變。本次只有 Android 變更、測試、操作說明與四份獨立的 patch 發布說明；未修改原研究計畫。
+- 本機私有交接目錄：依來源與雜湊保存簽章 APK 和對應報告，含 index.tsv、fixtures.json、runs.tsv 欄位及 preflight.md，已複驗 34 個檔案的 SHA256SUMS。沒有保存帳號、裝置序號、簽章金鑰或實際收藏。對外發布前另需確認正式產物同次建置的私有 mapping 留存方式。
+- **決策：保留 F0 為採用基準。** 尚缺 H1 的拋棄式裝置授權、H1/H2 的隔離 Release 實機與資料、H4 畫面及必要效能證據。未取得前不採用、不發布、不封存本計畫。
+
 ## Rollback / Recovery
 
 任一必要門檻失敗即停止採用，保留可重現的基準與匿名證據。按原因分別還原 A4 的 Release 設定、A3 的資料與畫面變更或 A1 的套件，保留 F0、原圖磚細節和縮圖偏好。重新建置、核對簽章及資料，再跑受影響的功能與記憶體對照。子組合不是已驗證的 10110；變更目標須先確認。若已發布，只能另行授權以同簽章、更高 versionCode 的修正版處理，不降版、不清除資料、不解除安裝。
 
 ## Completion Checklist
 
-- [ ] 核對最終差異只有 F0 基準上的 A1、A3、A4 及必要的測試、文件與發布說明；保留原研究與所有未完成項目。
+- [x] 核對最終差異只有 F0 基準上的 A1、A3、A4 及必要的測試、文件與發布說明；保留原研究與所有未完成項目。
 - [ ] 核對精確提交的本機檢查、簽章、R8 mapping、裝置功能結果和實機配對資料可追溯；基準問題、缺樣和未通過項目均有明確處置。
 - [ ] 核對採用門檻與 H1～H4 外部證據。必要證據不足時保持計畫開啟；全部通過後才依儲存庫規則封存本計畫的儲存庫副本，保留本機計畫與附件。
 
