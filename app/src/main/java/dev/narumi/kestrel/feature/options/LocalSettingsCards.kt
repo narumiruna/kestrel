@@ -151,7 +151,7 @@ private fun OptionsSheetScope.StartupPreferenceEditor(
         HorizontalDivider()
         StartupRadioRow(
             label = stringResource(R.string.options_a_favorite),
-            supporting = if (items.isEmpty()) stringResource(R.string.options_create_favorite_first) else stringResource(R.string.options_choose_favorite_before_saving),
+            supporting = stringResource(startupFavoriteHelp(itemsLoading, items.isNotEmpty())),
             selected = mode == StartupPreference.Mode.Favorite,
             enabled = !itemsLoading && items.isNotEmpty() && !saving,
             onSelect = { onModeChange(StartupPreference.Mode.Favorite) },

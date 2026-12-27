@@ -46,6 +46,10 @@ class OptionsPresentationTest {
 
     @Test
     fun missingFavoriteFallsBackOnlyAfterTheLibraryLoads() {
+        assertEquals(R.string.loading_favorites, startupFavoriteHelp(itemsLoading = true, hasFavorites = false))
+        assertEquals(R.string.options_create_favorite_first, startupFavoriteHelp(itemsLoading = false, hasFavorites = false))
+        assertEquals(R.string.options_choose_favorite_before_saving, startupFavoriteHelp(itemsLoading = false, hasFavorites = true))
+
         val favorite = StartupPreference.Mode.Favorite
         assertEquals(favorite, effectiveStartupMode(favorite, favoriteExists = false, itemsLoading = true))
         assertEquals(favorite, effectiveStartupMode(favorite, favoriteExists = true, itemsLoading = false))
