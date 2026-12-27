@@ -12,11 +12,9 @@ internal fun LibraryItemRecord.toDomain(): LibraryItemWithContent {
     val routeDomain = route?.route?.toDomain()
     val revisionDomain = route?.currentRevision?.toDomain()
     val waypointDomains =
-        route
-            ?.waypoints
-            .orEmpty()
-            .map(WaypointEntity::toDomain)
-            .sortedBy { it.sequence }
+        route?.waypoints?.let { points ->
+            points.mapTo(ArrayList(points.size), WaypointEntity::toDomain).apply { sortBy(Waypoint::sequence) }
+        } ?: emptyList()
     return LibraryItemWithContent(
         item = item.toDomain(),
         name = placeDomain?.name ?: routeDomain?.name.orEmpty(),

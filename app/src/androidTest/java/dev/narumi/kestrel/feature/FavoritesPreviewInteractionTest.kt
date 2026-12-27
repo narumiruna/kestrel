@@ -46,6 +46,7 @@ import dev.narumi.kestrel.core.i18n.displayNumber
 import dev.narumi.kestrel.core.i18n.setAppContent
 import dev.narumi.kestrel.core.library.LibraryItem
 import dev.narumi.kestrel.core.library.LibraryItemKind
+import dev.narumi.kestrel.core.library.LibraryItemLabel
 import dev.narumi.kestrel.core.library.LibraryItemWithContent
 import dev.narumi.kestrel.core.library.LibraryRepository
 import dev.narumi.kestrel.core.library.Place
@@ -61,6 +62,7 @@ import dev.narumi.kestrel.feature.map.DraftPreviewActionsCard
 import dev.narumi.kestrel.ui.components.LocalMapThumbnailsEnabled
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.map
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
 import org.junit.Rule
@@ -523,6 +525,13 @@ private class RecordingLibrary : LibraryRepository {
     }
 
     override suspend fun getItem(itemId: String) = items.value.firstOrNull { it.item.id == itemId }
+
+    override fun observeLabels(itemIds: List<String>) =
+        items.map { rows ->
+            rows.filter { it.item.id in itemIds }.map { LibraryItemLabel(it.item.id, it.name, it.kind) }
+        }
+
+    override suspend fun countItems(): Int = items.value.size
 
     override suspend fun touchItem(itemId: String) {
         events.add("touch:$itemId")

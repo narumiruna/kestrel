@@ -24,6 +24,7 @@ import dev.narumi.kestrel.core.location.LatLng
 import dev.narumi.kestrel.ui.components.LocalMapThumbnailsEnabled
 import dev.narumi.kestrel.ui.components.MapThumbnail
 import dev.narumi.kestrel.ui.components.MapThumbnailCredit
+import dev.narumi.kestrel.ui.components.rememberThumbnailRenderer
 import org.junit.Rule
 import org.junit.Test
 
@@ -37,7 +38,7 @@ class MapThumbnailsInteractionTest {
             CompositionLocalProvider(LocalInspectionMode provides true, LocalMapThumbnailsEnabled provides enabled) {
                 Column {
                     MapThumbnailsSwitch(checked = enabled, enabled = true) { enabled = it }
-                    MapThumbnail(listOf(LatLng(25.0, 121.0)), Modifier.size(67.dp).testTag("thumbnail"))
+                    MapThumbnail(listOf(LatLng(25.0, 121.0)), rememberThumbnailRenderer(), Modifier.size(67.dp).testTag("thumbnail"))
                     MapThumbnailCredit()
                 }
             }

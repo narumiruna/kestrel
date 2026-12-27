@@ -78,6 +78,7 @@ import dev.narumi.kestrel.core.library.LibraryItemWithContent
 import dev.narumi.kestrel.core.library.description
 import dev.narumi.kestrel.core.location.LatLng
 import dev.narumi.kestrel.core.location.parseCoordInput
+import dev.narumi.kestrel.core.map.ThumbnailRenderer
 import dev.narumi.kestrel.feature.favorites.FavoritesFilter
 import dev.narumi.kestrel.feature.favorites.favoriteDistanceMeters
 import dev.narumi.kestrel.feature.favorites.favoritePoints
@@ -85,9 +86,9 @@ import dev.narumi.kestrel.feature.favorites.label
 import dev.narumi.kestrel.feature.favorites.visibleFavorites
 import dev.narumi.kestrel.ui.components.KestrelIcon
 import dev.narumi.kestrel.ui.components.KestrelIcons
-import dev.narumi.kestrel.ui.components.LocalMapThumbnailsEnabled
 import dev.narumi.kestrel.ui.components.MapThumbnail
 import dev.narumi.kestrel.ui.components.MapThumbnailCredit
+import dev.narumi.kestrel.ui.components.rememberThumbnailRenderer
 import dev.narumi.kestrel.ui.theme.MistSurface
 
 internal val ColorScheme.mapPreviewAccent: Color
@@ -178,7 +179,8 @@ internal fun MapTargetContent(
         remember(items, query, filter, locale) {
             visibleFavorites(items, query, filter, FavoritesSortMode.Mode.Recent, locale)
         }
-    val showCredit = LocalMapThumbnailsEnabled.current && !showCoordinates && !itemsLoading && favorites.isNotEmpty()
+    val renderer = if (!showCoordinates && !itemsLoading && favorites.isNotEmpty()) rememberThumbnailRenderer() else null
+    val showCredit = renderer != null
     Column(modifier = Modifier.fillMaxWidth()) {
         LazyColumn(
             modifier = Modifier.fillMaxWidth().weight(1f, fill = false),
@@ -207,7 +209,7 @@ internal fun MapTargetContent(
                 } else {
                     itemsIndexed(favorites, key = { _, favorite -> favorite.item.id }) { index, favorite ->
                         if (index > 0) HorizontalDivider(modifier = Modifier.padding(horizontal = 3.dp))
-                        GoToFavoriteRow(favorite, onClick = { onApplyItem(favorite) })
+                        GoToFavoriteRow(favorite, renderer, onClick = { onApplyItem(favorite) })
                     }
                 }
             }
@@ -418,14 +420,14 @@ private fun TargetField(
 @Composable
 private fun GoToFavoriteRow(
     item: LibraryItemWithContent,
+    renderer: ThumbnailRenderer?,
     onClick: () -> Unit,
 ) {
     val context = LocalContext.current
-    val points = remember(item) { item.favoritePoints() }
     val summary =
         when (item.kind) {
             LibraryItemKind.Place -> stringResource(R.string.favorites_place_summary, item.description(context))
-            LibraryItemKind.Route -> stringResource(R.string.route_summary, mapPreviewDistance(points))
+            LibraryItemKind.Route -> stringResource(R.string.route_summary, mapPreviewDistance(remember(item) { item.favoriteDistanceMeters() }))
         }
     Row(
         modifier =
@@ -436,7 +438,13 @@ private fun GoToFavoriteRow(
         horizontalArrangement = Arrangement.spacedBy(13.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
-        MapThumbnail(points, modifier = Modifier.size(width = 60.dp, height = 58.dp).clip(RoundedCornerShape(18.dp)))
+        if (renderer != null) {
+            MapThumbnail(
+                points = remember(item) { item.favoritePoints() },
+                renderer = renderer,
+                modifier = Modifier.size(width = 60.dp, height = 58.dp).clip(RoundedCornerShape(18.dp)),
+            )
+        }
         Column(modifier = Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(4.dp)) {
             Text(item.name, style = MaterialTheme.typography.titleMedium, fontSize = 16.sp, lineHeight = 22.sp)
             Text(summary, style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
@@ -446,9 +454,11 @@ private fun GoToFavoriteRow(
 }
 
 @Composable
-internal fun mapPreviewDistance(points: List<LatLng>): String {
+internal fun mapPreviewDistance(points: List<LatLng>): String = mapPreviewDistance(remember(points) { favoriteDistanceMeters(points) })
+
+@Composable
+private fun mapPreviewDistance(meters: Double): String {
     val context = LocalContext.current
-    val meters = remember(points) { favoriteDistanceMeters(points) }
     return if (meters >= 1000.0) {
         stringResource(R.string.display_kilometers, context.displayNumber(meters / 1000.0, 2))
     } else {

@@ -122,6 +122,10 @@ class FavoritesSearchTest {
         val points = route.favoritePoints()
         assertEquals((0..999).map { LatLng(0.0, it / 1000.0) }, points)
         assertEquals(111084.0, favoriteDistanceMeters(points), 2.0)
+        assertEquals(favoriteDistanceMeters(points), route.favoriteDistanceMeters(), 0.0)
+        val ordered = route.copy(waypoints = waypoints.reversed())
+        assertEquals(favoriteDistanceMeters(points), ordered.favoriteDistanceMeters(), 0.0)
+        assertEquals(0.0, route.copy(waypoints = emptyList()).favoriteDistanceMeters(), 0.0)
         assertEquals(998, route.waypoints.first().sequence)
         assertEquals(0.0, favoriteDistanceMeters(emptyList()), 0.0)
     }

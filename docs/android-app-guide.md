@@ -17,6 +17,8 @@ A preview does not change the system location. If another mock is active, choose
 
 After you rotate the map, tap the compass beside the search bar to point the map north again.
 
+When Kestrel goes into the background, it releases the map to save memory. This does not stop an active mock. When you return to the same screen, Kestrel restores the view. Map tiles can take a moment to reappear.
+
 With no mock running, tap the heart (**Save point**) beside a new point to keep a point preview in Favorites without starting it. You can also hold any map location and choose **Save favorite**.
 
 ## Preview and play a route
@@ -77,7 +79,7 @@ Kestrel supports `geo:` coordinate links and Google Maps links containing coordi
 
 **Settings → Map and startup → Map thumbnails** is off by default to reduce memory use when scrolling. The switch saves your choice on this device. It controls the small maps in Favorites, the target chooser, and replacement comparisons. It does not affect the main map or the ability to preview a Favorite.
 
-When thumbnails are on, MapLibre can request [OpenStreetMap](https://www.openstreetmap.org/copyright) tiles for visible items. Tile requests can reveal the map area to the tile provider, even when cloud sync is off.
+When thumbnails are on, each list or comparison draws them one at a time. MapLibre can request [OpenStreetMap](https://www.openstreetmap.org/copyright) tiles for visible items. Tile requests can reveal the map area to the tile provider, even when cloud sync is off.
 
 ### Random routes
 

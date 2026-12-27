@@ -33,6 +33,7 @@ import dev.narumi.kestrel.core.i18n.appTestContext
 import dev.narumi.kestrel.core.i18n.setAppContent
 import dev.narumi.kestrel.core.library.LibraryItem
 import dev.narumi.kestrel.core.library.LibraryItemKind
+import dev.narumi.kestrel.core.library.LibraryItemLabel
 import dev.narumi.kestrel.core.library.LibraryItemWithContent
 import dev.narumi.kestrel.core.library.Place
 import org.junit.Assert.assertEquals
@@ -207,6 +208,7 @@ class OptionsDraftInteractionTest {
             StartupPreferenceCard(
                 items = items,
                 itemsLoading = false,
+                selectedItem = items.find { it.item.id == saved.libraryItemId }?.let { LibraryItemLabel(it.item.id, it.name, it.kind) },
                 startup = saved,
                 expanded = expanded,
                 onExpandedChange = { expanded = it },

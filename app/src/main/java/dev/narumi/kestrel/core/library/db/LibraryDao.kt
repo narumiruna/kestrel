@@ -5,6 +5,7 @@ import androidx.room.Insert
 import androidx.room.OnConflictStrategy
 import androidx.room.Query
 import androidx.room.Transaction
+import dev.narumi.kestrel.core.library.LibraryItemLabel
 import kotlinx.coroutines.flow.Flow
 
 @Dao
@@ -13,6 +14,20 @@ abstract class LibraryDao {
     @Transaction
     @Query("SELECT * FROM library_items ORDER BY sort_order ASC, created_at ASC")
     abstract fun observeLibraryItems(): Flow<List<LibraryItemRecord>>
+
+    @Query(
+        """
+        SELECT i.id, i.kind, COALESCE(p.name, r.name, '') AS name
+        FROM library_items i
+        LEFT JOIN places p ON p.id = i.place_id
+        LEFT JOIN routes r ON r.id = i.route_id
+        WHERE i.id IN (:itemIds)
+        """,
+    )
+    abstract fun observeLibraryItemLabels(itemIds: List<String>): Flow<List<LibraryItemLabel>>
+
+    @Query("SELECT COUNT(*) FROM library_items")
+    abstract suspend fun countLibraryItems(): Int
 
     @Transaction
     @Query("SELECT * FROM library_items WHERE id = :itemId")

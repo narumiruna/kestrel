@@ -48,8 +48,10 @@ import dev.narumi.kestrel.core.i18n.speed
 import dev.narumi.kestrel.core.location.LatLng
 import dev.narumi.kestrel.core.location.MovementEngine
 import dev.narumi.kestrel.core.location.RuntimeState
+import dev.narumi.kestrel.core.map.ThumbnailRenderer
 import dev.narumi.kestrel.ui.components.MapThumbnail
 import dev.narumi.kestrel.ui.components.MapThumbnailCredit
+import dev.narumi.kestrel.ui.components.rememberThumbnailRenderer
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -89,6 +91,7 @@ internal fun ComparisonContent(
             is RuntimeState.Single -> listOf(current.point)
             is RuntimeState.Route -> current.waypoints
         }
+    val renderer = rememberThumbnailRenderer()
     val paused = current is RuntimeState.Route && current.paused
     val status =
         when {
@@ -113,6 +116,7 @@ internal fun ComparisonContent(
                         ComparisonTarget(
                             label = "${stringResource(R.string.map_current)} · ${stringResource(status)}",
                             points = currentPoints,
+                            renderer = renderer,
                             name = activeName,
                             summary = currentMockSummary(context, current),
                             namedRoute =
@@ -123,6 +127,7 @@ internal fun ComparisonContent(
                         ComparisonTarget(
                             label = stringResource(R.string.map_after_replacement),
                             points = draft.waypoints,
+                            renderer = renderer,
                             name = draftName,
                             summary = draft.summary(context),
                             namedRoute =
@@ -186,6 +191,7 @@ private fun namedRouteDetails(
 @Composable
 private fun ComparisonTarget(
     label: String,
+    renderer: ThumbnailRenderer?,
     points: List<LatLng>,
     name: String?,
     summary: String,
@@ -200,7 +206,7 @@ private fun ComparisonTarget(
                 .padding(horizontal = 16.dp, vertical = 13.dp),
         verticalArrangement = Arrangement.spacedBy(4.dp),
     ) {
-        MapThumbnail(points, modifier = Modifier.fillMaxWidth().height(103.dp).clip(RoundedCornerShape(14.dp)))
+        MapThumbnail(points, renderer, modifier = Modifier.fillMaxWidth().height(103.dp).clip(RoundedCornerShape(14.dp)))
         Text(
             label,
             style = MaterialTheme.typography.bodyMedium,

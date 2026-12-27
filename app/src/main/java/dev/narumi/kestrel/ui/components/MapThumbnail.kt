@@ -12,6 +12,7 @@ import androidx.compose.runtime.compositionLocalOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -36,23 +37,39 @@ import androidx.compose.ui.text.withLink
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.toIntSize
 import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.compose.LifecycleStartEffect
 import androidx.lifecycle.compose.LocalLifecycleOwner
 import androidx.lifecycle.repeatOnLifecycle
 import dev.narumi.kestrel.R
 import dev.narumi.kestrel.core.location.LatLng
 import dev.narumi.kestrel.core.map.ThumbnailFrame
+import dev.narumi.kestrel.core.map.ThumbnailRenderer
 import dev.narumi.kestrel.core.map.thumbnailFrame
-import dev.narumi.kestrel.core.map.thumbnailSnapshot
 import dev.narumi.kestrel.ui.theme.MapTrace
+import kotlinx.coroutines.Dispatchers
 
 internal val LocalMapThumbnailsEnabled = compositionLocalOf { false }
 
 @Composable
+internal fun rememberThumbnailRenderer(): ThumbnailRenderer? {
+    if (!LocalMapThumbnailsEnabled.current) return null
+    val context = LocalContext.current.applicationContext
+    // MapLibre resets its callbacks after onSnapshotReady returns. Never resume the next request inline.
+    val scope = rememberCoroutineScope { Dispatchers.Main }
+    val renderer = remember(context, scope) { ThumbnailRenderer(context, scope) }
+    LifecycleStartEffect(renderer) {
+        onStopOrDispose { renderer.clear() }
+    }
+    return renderer
+}
+
+@Composable
 internal fun MapThumbnail(
     points: List<LatLng>,
+    renderer: ThumbnailRenderer?,
     modifier: Modifier = Modifier,
 ) {
-    if (!LocalMapThumbnailsEnabled.current) return
+    if (renderer == null) return
     val colors = MaterialTheme.colorScheme
     var visible by remember { mutableStateOf(false) }
     BoxWithConstraints(
@@ -63,7 +80,7 @@ internal fun MapThumbnail(
     ) {
         val frame = remember(points, constraints) { thumbnailFrame(points, constraints.maxWidth, constraints.maxHeight) }
         if (frame != null) {
-            val image = rememberThumbnail(frame, visible)
+            val image = rememberThumbnail(frame, visible, renderer)
             val ink = if (image == null) colors.primary else MapTrace
             val pin = painterResource(R.drawable.map_preview_pin)
             Canvas(Modifier.fillMaxSize()) {
@@ -75,8 +92,8 @@ internal fun MapThumbnail(
                     val path =
                         Path().apply {
                             moveTo(start.x, start.y)
-                            frame.line.drop(1).forEach { point ->
-                                val next = project(point)
+                            for (index in 1 until frame.line.size) {
+                                val next = project(frame.line[index])
                                 lineTo(next.x, next.y)
                             }
                         }
@@ -110,14 +127,14 @@ internal fun MapThumbnail(
 private fun rememberThumbnail(
     frame: ThumbnailFrame,
     visible: Boolean,
+    renderer: ThumbnailRenderer,
 ): ImageBitmap? {
-    val context = LocalContext.current
     val lifecycle = LocalLifecycleOwner.current.lifecycle
     var image by remember(frame) { mutableStateOf<ImageBitmap?>(null) }
     if (visible && !LocalInspectionMode.current && frame.zoom >= 0 && image == null) {
-        LaunchedEffect(frame, lifecycle) {
+        LaunchedEffect(frame, lifecycle, renderer) {
             lifecycle.repeatOnLifecycle(Lifecycle.State.STARTED) {
-                image = thumbnailSnapshot(context, frame)?.asImageBitmap()
+                image = renderer.snapshot(frame)?.asImageBitmap()
             }
         }
     }

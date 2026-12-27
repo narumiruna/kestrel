@@ -41,6 +41,7 @@ import dev.narumi.kestrel.core.library.LibraryItemWithContent
 import dev.narumi.kestrel.ui.components.KestrelEmptyState
 import dev.narumi.kestrel.ui.components.KestrelIcons
 import dev.narumi.kestrel.ui.components.MapThumbnailCredit
+import dev.narumi.kestrel.ui.components.rememberThumbnailRenderer
 
 @Suppress("LongParameterList", "LongMethod")
 @Composable
@@ -77,7 +78,13 @@ internal fun FavoritesContent(
     }
 
     BackHandler(enabled = searchExpanded && !loading && items.isNotEmpty()) { closeSearch() }
-    val indicesById = remember(items) { items.mapIndexed { index, item -> item.item.id to index }.toMap() }
+    val renderer = if (!loading && visibleItems.isNotEmpty()) rememberThumbnailRenderer() else null
+    val indicesById =
+        remember(items) {
+            buildMap(items.size) {
+                items.forEachIndexed { index, item -> put(item.item.id, index) }
+            }
+        }
     Box(modifier = modifier.fillMaxSize(), contentAlignment = Alignment.TopCenter) {
         Column(modifier = Modifier.widthIn(max = 840.dp).fillMaxSize()) {
             LazyColumn(
@@ -147,6 +154,7 @@ internal fun FavoritesContent(
                                     ?.let(indicesById::get)
                             FavoriteRow(
                                 item = item,
+                                renderer = renderer,
                                 playing = item.item.id == activeItemId,
                                 enabled = !operationBusy,
                                 canReorder = sortMode == FavoritesSortMode.Mode.Manual,

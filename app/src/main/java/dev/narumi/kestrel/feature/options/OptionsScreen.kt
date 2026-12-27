@@ -74,6 +74,7 @@ import dev.narumi.kestrel.ui.components.KestrelActionRow
 import dev.narumi.kestrel.ui.components.KestrelCard
 import dev.narumi.kestrel.ui.components.KestrelSectionHeader
 import dev.narumi.kestrel.ui.components.PersistedActionResult
+import dev.narumi.kestrel.ui.components.rememberFavoriteLabels
 import dev.narumi.kestrel.ui.components.runPersistedAction
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.delay
@@ -129,9 +130,6 @@ fun OptionsScreen(
     // Mutations stay composition-scoped: recreation cancels them rather than replaying them.
     val scope = rememberCoroutineScope()
 
-    val loadedItems by
-        libraryRepository.items.collectAsStateWithLifecycle(initialValue = null)
-    val items = loadedItems.orEmpty()
     val loadedStartup by prefs.startupPreference.collectAsStateWithLifecycle(initialValue = null)
     val mapThumbnailsEnabled by prefs.mapThumbnailsEnabled.collectAsStateWithLifecycle(initialValue = null)
     val loadedRandomRoute by prefs.randomRoutePreference.collectAsStateWithLifecycle(initialValue = null)
@@ -210,11 +208,16 @@ fun OptionsScreen(
         }
 
         OptionsTaskGroup(stringResource(R.string.settings_map_startup)) {
+            val startup = loadedStartup ?: StartupPreference()
+            val labels = libraryRepository.rememberFavoriteLabels(startup.libraryItemId)
+            val editingStartup = activeSection == OptionsSection.Startup
+            val choices = if (editingStartup) libraryRepository.items.collectAsStateWithLifecycle(initialValue = null).value else emptyList()
             StartupPreferenceCard(
-                items = items,
-                itemsLoading = loadedItems == null,
-                startup = loadedStartup ?: StartupPreference(),
-                expanded = activeSection == OptionsSection.Startup,
+                items = choices.orEmpty(),
+                itemsLoading = choices == null || labels == null,
+                selectedItem = labels?.singleOrNull(),
+                startup = startup,
+                expanded = editingStartup,
                 onExpandedChange = { showSection(OptionsSection.Startup, it) },
                 saving = settingsBusy || loadedStartup == null,
                 error = settingsError?.text(),

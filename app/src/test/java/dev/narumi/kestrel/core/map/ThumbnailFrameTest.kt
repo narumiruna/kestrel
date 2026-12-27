@@ -59,7 +59,7 @@ class ThumbnailFrameTest {
     }
 
     @Test
-    fun leavingViewportCancelsNativeWorkAndLateCallbackCannotReplaceTheNextRow() =
+    fun stoppingSurfaceCancelsNativeWorkAndLateCallbackCannotReplaceTheNextRow() =
         runBlocking {
             var cancelled = 0
             var image: String? = null

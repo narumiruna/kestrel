@@ -55,6 +55,17 @@ internal fun startupSummary(
     }
 
 @StringRes
+internal fun startupFavoriteHelp(
+    itemsLoading: Boolean,
+    hasFavorites: Boolean,
+): Int =
+    when {
+        itemsLoading -> R.string.loading_favorites
+        hasFavorites -> R.string.options_choose_favorite_before_saving
+        else -> R.string.options_create_favorite_first
+    }
+
+@StringRes
 internal fun startupFavoriteEffect(kind: LibraryItemKind): Int =
     when (kind) {
         LibraryItemKind.Place -> R.string.options_startup_place_effect

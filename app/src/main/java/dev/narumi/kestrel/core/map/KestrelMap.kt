@@ -1,6 +1,7 @@
 package dev.narumi.kestrel.core.map
 
 import android.graphics.drawable.Drawable
+import android.widget.FrameLayout
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
@@ -17,7 +18,7 @@ import androidx.compose.ui.platform.LocalResources
 import androidx.compose.ui.viewinterop.AndroidView
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.LifecycleEventObserver
-import androidx.lifecycle.compose.LocalLifecycleOwner
+import androidx.lifecycle.compose.LifecycleStartEffect
 import dev.narumi.kestrel.R
 import dev.narumi.kestrel.core.data.CameraSnapshot
 import dev.narumi.kestrel.core.location.LatLng
@@ -97,7 +98,6 @@ fun KestrelMap(
     onCameraMoveEnded: (CameraSnapshot, CameraSnapshot) -> Unit = { _, _ -> },
 ) {
     val context = LocalContext.current
-    val lifecycleOwner = LocalLifecycleOwner.current
     val currentMapClick by rememberUpdatedState(onMapClick)
     val currentMapLongClick by rememberUpdatedState(onMapLongClick)
     val currentCameraIdle by rememberUpdatedState(onCameraIdle)
@@ -115,11 +115,7 @@ fun KestrelMap(
                 onPrimary = android.graphics.Color.WHITE,
             )
         }
-    val mapView =
-        remember {
-            MapLibre.getInstance(context, null, WellKnownTileServer.MapLibre)
-            MapView(context)
-        }
+    val container = remember(context) { FrameLayout(context) }
     val listeners =
         remember {
             MapListeners(
@@ -139,8 +135,7 @@ fun KestrelMap(
     var styleRef by remember { mutableStateOf<Style?>(null) }
 
     BindMapLifecycle(
-        mapView = mapView,
-        lifecycle = lifecycleOwner.lifecycle,
+        container = container,
         initialCenter = initialCamera?.let { LatLng(it.lat, it.lng) } ?: initialCenter,
         initialZoom = initialCamera?.zoom ?: initialZoom,
         colors = colors,
@@ -165,13 +160,12 @@ fun KestrelMap(
     UpdateRoute(styleRef, currentRoute, SOURCE_LINE, SOURCE_WAYPOINTS)
     UpdateRoute(styleRef, previewRoute, SOURCE_PREVIEW_LINE, SOURCE_PREVIEW_WAYPOINTS)
 
-    AndroidView(modifier = modifier, factory = { mapView })
+    AndroidView(modifier = modifier, factory = { container })
 }
 
 @Composable
 private fun BindMapLifecycle(
-    mapView: MapView,
-    lifecycle: Lifecycle,
+    container: FrameLayout,
     initialCenter: LatLng,
     initialZoom: Double,
     colors: MapColors,
@@ -181,59 +175,76 @@ private fun BindMapLifecycle(
     onStyleReady: (Style) -> Unit,
     onDisposeMap: () -> Unit,
 ) {
-    DisposableEffect(lifecycle) {
+    var camera by remember {
+        mutableStateOf(
+            CameraPosition
+                .Builder()
+                .target(MlLatLng(initialCenter.lat, initialCenter.lng))
+                .zoom(initialZoom)
+                .build(),
+        )
+    }
+    // Dispose synchronously on stop: Compose can stop drawing frames before a state change removes an AndroidView.
+    LifecycleStartEffect(container) {
+        MapLibre.getInstance(container.context, null, WellKnownTileServer.MapLibre)
+        val mapView = MapView(container.context)
         var map: MapLibreMap? = null
         var cameraListener: MapLibreMap.OnCameraIdleListener? = null
         mapView.onCreate(null)
         mapView.onStart()
-        mapView.onResume()
+        container.addView(mapView)
         mapView.getMapAsync { readyMap ->
+            if (mapView.isDestroyed) return@getMapAsync
             map = readyMap
             onMapReady(readyMap)
-            initializeMap(readyMap, initialCenter, initialZoom, colors, onStyleReady)
+            readyMap.setPrefetchZoomDelta(0)
+            readyMap.setTileCacheEnabled(false)
+            readyMap.cameraPosition = camera
+            readyMap.setStyle(Style.Builder().fromJson(OSM_RASTER_STYLE_JSON)) { style ->
+                if (mapView.isDestroyed) return@setStyle
+                addMapLayers(style, colors)
+                onStyleReady(style)
+            }
             readyMap.addOnMapClickListener(listeners.click)
             readyMap.addOnMapLongClickListener(listeners.longClick)
             val readyCameraListener = createCameraListener(readyMap, onCameraIdle)
             cameraListener = readyCameraListener
             readyMap.addOnCameraIdleListener(readyCameraListener)
         }
-        val observer = createLifecycleObserver(mapView)
+        val observer =
+            LifecycleEventObserver { _, event ->
+                when (event) {
+                    Lifecycle.Event.ON_RESUME -> mapView.onResume()
+                    Lifecycle.Event.ON_PAUSE -> mapView.onPause()
+                    else -> Unit
+                }
+            }
         lifecycle.addObserver(observer)
-        onDispose {
+        onStopOrDispose {
+            map?.let { camera = it.cameraPosition }
             map?.removeOnMapClickListener(listeners.click)
             map?.removeOnMapLongClickListener(listeners.longClick)
             cameraListener?.let { map?.removeOnCameraIdleListener(it) }
             lifecycle.removeObserver(observer)
             // Destruction can cancel a move. Keep its pending target for the replacement view.
             onDisposeMap()
-            mapView.onPause()
+            if (lifecycle.currentState.isAtLeast(Lifecycle.State.RESUMED)) mapView.onPause()
             mapView.onStop()
+            container.removeView(mapView)
             mapView.onDestroy()
         }
     }
 }
 
-private fun initializeMap(
-    map: MapLibreMap,
-    initialCenter: LatLng,
-    initialZoom: Double,
+private fun addMapLayers(
+    style: Style,
     colors: MapColors,
-    onStyleReady: (Style) -> Unit,
 ) {
-    map.cameraPosition =
-        CameraPosition
-            .Builder()
-            .target(MlLatLng(initialCenter.lat, initialCenter.lng))
-            .zoom(initialZoom)
-            .build()
-    map.setStyle(Style.Builder().fromJson(OSM_RASTER_STYLE_JSON)) { style ->
-        style.addImage(ROUTE_DIRECTION, colors.direction)
-        addRouteLayers(style, colors)
-        addPreviewLayers(style, colors)
-        addMyLocationLayers(style, colors)
-        addMockLayers(style, colors)
-        onStyleReady(style)
-    }
+    style.addImage(ROUTE_DIRECTION, colors.direction)
+    addRouteLayers(style, colors)
+    addPreviewLayers(style, colors)
+    addMyLocationLayers(style, colors)
+    addMockLayers(style, colors)
 }
 
 private fun addRouteLayers(
@@ -396,17 +407,6 @@ private fun createCameraListener(
 ) = MapLibreMap.OnCameraIdleListener {
     onCameraIdle(map.cameraSnapshot())
 }
-
-private fun createLifecycleObserver(mapView: MapView) =
-    LifecycleEventObserver { _, event ->
-        when (event) {
-            Lifecycle.Event.ON_PAUSE -> mapView.onPause()
-            Lifecycle.Event.ON_STOP -> mapView.onStop()
-            Lifecycle.Event.ON_RESUME -> mapView.onResume()
-            Lifecycle.Event.ON_START -> mapView.onStart()
-            else -> Unit
-        }
-    }
 
 @Composable
 private fun UpdatePointSource(
