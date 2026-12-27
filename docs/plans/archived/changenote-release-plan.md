@@ -15,20 +15,7 @@ Before this change, `bump-version.yml` ran `scripts/bump-version.py` and pushed 
 
 ## Architecture
 
-Use one package, not a fixed group. The `.changenote/config.json` configuration is:
-
-```json
-{
-  "packages": {
-    "kestrel": {
-      "path": ".",
-      "version_file": "gradle.properties",
-      "version_outputs": ["backend/package.json", "web/package.json"],
-      "tag_prefix": "v"
-    }
-  }
-}
-```
+Use one [Changenote package](../../../.changenote/config.json), not a fixed group.
 
 Changenote increments `appVersionCode` once per release, including Web-only changes. It refreshes the root npm lockfile through the workspace manifests. Do not add a root npm version, a `VERSION` file, per-platform tags, or a second version calculator.
 

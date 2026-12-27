@@ -28,11 +28,9 @@ Updated: 2026-12-28
 
 ## Architecture
 
-以下 Kotlin 路徑相對於 `app/src/main/java/dev/narumi/kestrel/`。
-
-- `core/library/db/LibraryDao.kt`、`LibraryItemRelations.kt` 與 `core/library/LibraryRepository.kt` 分開「清單摘要」、「可見路線預覽」和「完整單筆」。摘要仍用索引計算航點數，不代表資料庫完全不讀航點；目標是不把全庫座標載入 App。
-- `feature/favorites/VisibleRoutes.kt` 依可見項目的穩定 ID 找出目前 revision，分批讀取座標計算距離。縮圖關閉仍要算距離，但不保留預覽座標。完整操作由 `FavoriteSelection.kt` 按 ID 讀取最新一筆，不以名稱、列索引或過期預覽代替。
-- `gradle/libs.versions.toml` 決定唯一的 MapLibre Native 套件；`app/build.gradle.kts` 控制 Release 縮減。三項分開整合、可獨立還原，最後必須以同一個交付組合重新驗證。
+- 清單摘要、可見路線預覽和完整單筆分開讀取。目標是不把全庫座標載入 App，不是讓資料庫完全不讀航點。
+- 縮圖關閉仍要算距離，但不保留預覽座標。操作時按穩定 ID 讀取最新一筆，不以名稱、列索引或過期預覽代替。
+- 三項分開整合、可獨立還原，最後必須以同一個交付組合重新驗證。
 
 ## Plan
 

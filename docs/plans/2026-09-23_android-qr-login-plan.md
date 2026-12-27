@@ -8,11 +8,7 @@ Success means the QR carries no password, TOTP, access token, refresh token, or 
 
 ## Context
 
-- Backend already provides short-lived access tokens, rotating refresh tokens, server-side session revocation, auth audit logs, rate limiting, and owner-scoped session management.
-- `backend/src/auth/oidc.service.ts` already implements one-time exchange tickets, client binding, atomic consumption, deterministic credential recovery, and response-loss retry behavior. QR login should reuse those security patterns rather than introduce a direct token-transfer path.
-- Web already has an authenticated Account page with Active sessions, and Backend already depends on `qrcode` for TOTP QR generation.
-- Android already maps the standard auth response to `CloudSession`, encrypts stored sessions through `CloudSessionStore`, pins OIDC attempts to their initiating server, and begins sync after interactive login.
-- Android currently has no barcode-scanning dependency or camera permission. Google Code Scanner would avoid a camera permission but would introduce a Google Play services runtime dependency.
+- Reuse OIDC's client-bound, retry-safe exchange pattern rather than transfer Web tokens directly.
 - This flow is informed by RFC 8628 device authorization security guidance, but Web initiates the QR and Android scans it, so it must be documented as a Kestrel cross-device login flow rather than standards-compliant OAuth Device Authorization Grant.
 
 ## Architecture
@@ -81,10 +77,10 @@ All responses use `Cache-Control: no-store`. Public claim/exchange endpoints hav
 
 ## Tech Stack
 
-- Backend: Hono, Prisma/PostgreSQL, Node crypto, existing access-token/session/audit services, and existing `qrcode` package.
-- Web: Next.js/React with existing Radix UI components and authenticated Account page patterns; no second QR or UI package.
-- Android scanner recommendation: Google Code Scanner restricted to QR format, pending the first discovery task confirming Google Play services is an accepted runtime requirement. Keep scanner invocation behind an interface so parsing/repository behavior remains JVM-testable.
-- Android auth: existing `CloudApiClient`, `CloudAuthRepository`, app-private pending-attempt persistence, `CloudSessionStore`, and existing sync trigger.
+- Backend: reuse existing access-token, session, and audit services and the `qrcode` package.
+- Web: reuse the authenticated Account page's Radix UI patterns; no second QR or UI package.
+- Android scanner: restrict Google Code Scanner to QR codes. Keep scanner invocation behind an interface so parsing/repository behavior remains JVM-testable.
+- Android auth: reuse authentication, session storage, and sync. Keep pending attempts app-private.
 
 ## Non-Goals
 
@@ -106,7 +102,7 @@ All responses use `Cache-Control: no-store`. Public claim/exchange endpoints hav
 
 - The first release uses Google Code Scanner and therefore requires Google Play services only for the optional QR scan action. It adds no camera permission; devices without Google Play services retain local credential and OIDC login.
 - Attempt creation requires the originating Web `Session.createdAt` to be no more than 10 minutes old. A stale session receives a generic reauthentication-required response and must complete the normal password or OIDC sign-in flow before creating a QR. The same still-active session must later approve; no separate password-only step-up is added, preserving OIDC-only account support.
-- Supported production deployments expose the Backend at `${KESTREL_PUBLIC_URL}/api/backend`. Android derives exactly that API URL after confirming the scanned origin; QR payloads cannot provide an arbitrary API URL or path. Production requires HTTPS, while HTTP is accepted only for loopback development origins.
+- Supported production deployments expose the Backend at `${KESTREL_PUBLIC_URL}/api/backend`. QR payloads cannot provide an arbitrary API URL or path. Production requires HTTPS, while HTTP is accepted only for loopback development origins.
 
 ## Plan
 

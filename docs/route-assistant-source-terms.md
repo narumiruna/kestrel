@@ -4,7 +4,7 @@ Reviewed against public source documentation on 2026-10-28. This records the sup
 
 ## Supported capture sources
 
-`plain`, `dark`, and `terrain` use the same OpenStreetMap standard raster source. The last two are color treatments. Capture reuses a rendered frame; it does not fetch tiles, prefetch another area, query map features, or download a dataset.
+`plain`, `dark`, and `terrain` use the same OpenStreetMap standard raster source. Capture reuses a rendered frame; it does not fetch tiles, prefetch another area, query map features, or download a dataset.
 
 Official evidence:
 
@@ -17,20 +17,20 @@ The supported operation is one attributed, user-selected screenshot sent with a 
 
 ## Attribution after Apply and Save
 
-The PNG contains `© OpenStreetMap contributors` and the full copyright URL in a separate footer. The footer is outside the path coordinate rectangle. Route editing and preview maps keep an OSM attribution link even when their base style changes. The Android map already uses an attributed OSM source and keeps its native attribution control visible.
+The PNG contains `© OpenStreetMap contributors` and the full copyright URL in a separate footer. Route editing and preview maps keep an OSM attribution link even when their base style changes. Keep Android's native attribution control visible.
 
-Only OSM-derived capture is enabled, so application-level route attribution can remain available without persisting an image or adding route provenance fields. Existing route JSON, revision, sync, Share, and Android waypoint schemas remain unchanged. Public route consumers must retain the source credit and applicable ODbL obligations described here. A future source with different persistence requirements needs a separate review; do not enable it by assuming this decision applies.
+Only OSM-derived capture is enabled, so application-level route attribution can remain available without persisting an image or adding route provenance fields. Public route consumers must retain the source credit and applicable ODbL obligations described here. A future source with different persistence requirements needs a separate review; do not enable it by assuming this decision applies.
 
 ## Disabled source
 
-`satellite` uses [Esri World Imagery](https://www.arcgis.com/home/item.html?id=10df2279f9684e4a9f6a7f08febac2a9). Its attribution names Esri and imagery suppliers. [Esri legal terms](https://www.esri.com/en-us/legal/terms/full-master-agreement) and [data attribution terms](https://www.esri.com/en-us/legal/terms/data-attributions) do not, by themselves, establish permission for this application's MapLibre screenshot-to-model and derived-path flow.
+`satellite` uses [Esri World Imagery](https://www.arcgis.com/home/item.html?id=10df2279f9684e4a9f6a7f08febac2a9). [Esri legal terms](https://www.esri.com/en-us/legal/terms/full-master-agreement) and [data attribution terms](https://www.esri.com/en-us/legal/terms/data-attributions) do not, by themselves, establish permission for this application's MapLibre screenshot-to-model and derived-path flow.
 
-Satellite capture is disabled. Existing satellite rendering/manual editing is unchanged. Do not treat an AI-training restriction as a proven inference prohibition; the unresolved transfer and derived-output permission is enough to keep this capture source disabled. The source/account owner must obtain the required supplier permissions and resolve output attribution before enabling it. No account action or supplier request was performed.
+Satellite capture is disabled. Do not treat an AI-training restriction as a proven inference prohibition; the unresolved transfer and derived-output permission is enough to keep this capture source disabled. The source/account owner must obtain the required supplier permissions and resolve output attribution before enabling it. No account action or supplier request was performed.
 
 ## AI provider and retention
 
-The user chooses an image-capable chat model through existing personal AI settings and supplies its credential. No shared AI account or routing/search supplier is used. Each run requires confirmation of the exact screenshot and disclosure of precise-position exposure, possible image charges, and provider retention.
+Users supply their own provider credentials. No shared AI account or routing/search supplier is used. Each run requires confirmation of the exact screenshot and disclosure of precise-position exposure, possible image charges, and provider retention.
 
-Kestrel keeps only bounded editor/run memory, clears images on removal, invalidation, cancellation, expiry, Apply/discard, or session end, and never saves assistant prompts/images to the database. Existing manual Save stores approved route geometry. `cacheRetention: none` asks the SDK not to request prompt caching; it is not a promise that the upstream provider keeps no data or does no training. Account owners must check their chosen provider's current product/account terms. No provider approval gate or silent model substitution is added.
+Kestrel keeps assistant prompts and images only in memory for the editor session. Manual Save stores approved route geometry. Asking the SDK not to cache prompts does not guarantee upstream deletion or prevent training. Account owners must check their chosen provider's current product/account terms.
 
-A disconnected stream is not proof that upstream processing stopped. Cancellation aborts the local request and worker; billing, provider-side cancellation, and provider retention are not guaranteed. No live inference or provider-account permission change is part of fixture verification.
+A disconnected stream is not proof that upstream processing stopped. Local cancellation does not guarantee that the provider will stop processing, waive charges, or delete data. No live inference or provider-account permission change is part of fixture verification.

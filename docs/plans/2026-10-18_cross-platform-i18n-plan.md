@@ -17,28 +17,28 @@ Implementation is on `narumi/feat/cross-platform-i18n`, based on `origin/main` a
 
 ## Language contract
 
-Use these canonical BCP 47 tags in product documentation, Web catalogs, and locale tests. Android resource qualifiers map to the same language set.
+Use these canonical BCP 47 tags in product documentation, Web catalogs, and locale tests. Keep the Android qualifier mapping checked by `just i18n-check`, including the legacy `values-in` for Indonesian.
 
-| Language | Canonical tag | Android resource directory |
-| --- | --- | --- |
-| Traditional Chinese | `zh-TW` | `values-zh-rTW` |
-| English | `en` | `values` (complete default catalog) |
-| Japanese | `ja` | `values-ja` |
-| Korean | `ko` | `values-ko` |
-| Hindi | `hi` | `values-hi` |
-| Spanish | `es` | `values-es` |
-| French | `fr` | `values-fr` |
-| Portuguese | `pt` | `values-pt` |
-| Indonesian | `id` | `values-in` (Android legacy resource qualifier) |
-| German | `de` | `values-de` |
-| Vietnamese | `vi` | `values-vi` |
-| Turkish | `tr` | `values-tr` |
-| Filipino | `fil` | `values-b+fil` |
-| Thai | `th` | `values-th` |
-| Italian | `it` | `values-it` |
-| Polish | `pl` | `values-pl` |
-| Malay | `ms` | `values-ms` |
-| Dutch | `nl` | `values-nl` |
+| Language | Canonical tag |
+| --- | --- |
+| Traditional Chinese | `zh-TW` |
+| English | `en` |
+| Japanese | `ja` |
+| Korean | `ko` |
+| Hindi | `hi` |
+| Spanish | `es` |
+| French | `fr` |
+| Portuguese | `pt` |
+| Indonesian | `id` |
+| German | `de` |
+| Vietnamese | `vi` |
+| Turkish | `tr` |
+| Filipino | `fil` |
+| Thai | `th` |
+| Italian | `it` |
+| Polish | `pl` |
+| Malay | `ms` |
+| Dutch | `nl` |
 
 - Effective language is a valid saved selection, otherwise `en`. Do not select a language automatically from browser headers or device language on first use.
 - Honor an explicitly selected supported Android per-app language. Treat an empty selection or “system default” as the product default, `en`.

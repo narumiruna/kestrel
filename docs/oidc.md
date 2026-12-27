@@ -25,7 +25,7 @@ Create an OAuth2/OpenID Provider and Application using Authorization Code flow. 
 
 ## Backend configuration
 
-OIDC is enabled only when all required values below are non-empty and valid. Leaving them unset disables OIDC without affecting local authentication. `AUTH_OIDC_DISPLAY_NAME` is optional and defaults to `OpenID Connect`.
+OIDC is enabled only when all required values below are non-empty and valid. `AUTH_OIDC_DISPLAY_NAME` is optional and defaults to `OpenID Connect`.
 
 ```dotenv
 KESTREL_PUBLIC_URL=https://kestrel.example.com
@@ -42,30 +42,15 @@ Generate the flow-encryption key separately from every other application key:
 openssl rand -base64 32
 ```
 
-`KESTREL_PUBLIC_URL` must contain only the public origin, without a path, query, or fragment. Kestrel derives the fixed callback URLs from it:
-
-- Backend provider redirect: `${KESTREL_PUBLIC_URL}/api/backend/auth/oidc/callback`
-- Web sign-in callback: `${KESTREL_PUBLIC_URL}/login/oidc`
-- Web account-link callback: `${KESTREL_PUBLIC_URL}/dashboard/account/oidc`
-- Android callback: `${KESTREL_PUBLIC_URL}/login/oidc/android`
+`KESTREL_PUBLIC_URL` must contain only the public origin, without a path, query, or fragment.
 
 Production requires HTTPS. Outside `NODE_ENV=production`, HTTP provider and public URLs are accepted for local integration testing; the public URL may use HTTP only on `localhost`, `127.0.0.1`, or `[::1]` so browser Web Crypto remains available.
 
-For GitHub Actions deployment, configure these repository variables:
+For GitHub Actions deployment, store `AUTH_OIDC_CLIENT_SECRET` and `AUTH_OIDC_FLOW_ENCRYPTION_KEY` as repository secrets. Set the other values in the configuration example as repository variables.
 
-- `KESTREL_PUBLIC_URL`
-- `AUTH_OIDC_CLIENT_ID`
-- `AUTH_OIDC_DISPLAY_NAME`
-- `AUTH_OIDC_ISSUER`
+Copy client IDs and secrets exactly, including special characters and any leading or trailing whitespace.
 
-Configure these repository secrets:
-
-- `AUTH_OIDC_CLIENT_SECRET`
-- `AUTH_OIDC_FLOW_ENCRYPTION_KEY`
-
-No deployment-specific issuer, client ID, or public origin is stored in the repository. Client IDs and secrets are opaque values and are used exactly as configured, including any leading or trailing whitespace; the deploy workflow passes them directly from step-scoped process environment values to Compose so characters such as `$`, `'`, spaces, `#`, and backslashes are preserved. Compose passes empty values when OIDC is unconfigured, so local authentication remains available.
-
-Production ingress must apply a per-source rate limit to `POST /auth/oidc/start` and `GET /auth/oidc/callback` before requests reach Kestrel. Use only the ingress connection address or an address header that the ingress overwrites; never trust a client-supplied forwarding header. Kestrel additionally rejects callback claims above 120 new rows per minute or 1,000 active rows and prunes expired rows before admission. These global backstops bound database writes/storage but do not replace source-aware edge limits.
+Production ingress must apply a per-source rate limit to `POST /auth/oidc/start` and `GET /auth/oidc/callback` before requests reach Kestrel. Use only the ingress connection address or an address header that the ingress overwrites; never trust a client-supplied forwarding header. Kestrel's global limits on database writes and storage do not replace per-source limits.
 
 ## Android App Link
 
@@ -83,6 +68,14 @@ Provider tokens stay in the backend and are not persisted. Web and Android recei
 
 ## Security flow
 
-The backend validates discovery issuer, ID-token signature, audience, authorized party, expiry, nonce, and subject. Authorization start is stateless: the PKCE verifier, client binding, client type, and expiry travel only in authenticated AES-256-GCM-encrypted state. A callback first rejects missing, oversized, or non-printable authorization codes without storage. A callback carrying a validly shaped code then atomically records a state-hash claim before contacting the provider, so replaying an in-progress state cannot repeat the outbound token request. Provider and completion work has a two-minute processing deadline, while the claim remains a replay barrier through both that deadline and the authorization-state lifetime. Kestrel rejects provider endpoint redirects so authorization codes, PKCE verifiers, client secrets, and access tokens are never forwarded to an unvalidated redirect target. It fetches signing keys before redeeming the one-time authorization code, keeping transport failures and retryable HTTP responses (`408`, `425`, `429`, and `5xx`) safely retryable. If the returned ID token uses an unknown key after code redemption, Kestrel re-fetches JWKS and verifies the retained token response again to tolerate routine provider key rotation. Provider error callbacks do not contact the provider or write an attempt row. A transient discovery or signing-key failure releases an incomplete claim and returns a retryable server error. Once a token request might have reached the provider, an ambiguous transport, body, or retryable HTTP failure keeps the claim because the one-time code may already be consumed; terminal provider/code/token-validation failures consume the claim. After successful code redemption, transient UserInfo and callback-storage failures retry within the processing lease and likewise never release the claim for unsafe code reuse. Each UserInfo request is capped to the remaining lease with time reserved for callback completion.
+The backend verifies the discovery issuer and the signed ID token for the configured client and the current sign-in attempt. It rejects provider endpoint redirects so credentials never go to an unvalidated redirect target.
 
-The backend redirects to fixed client callbacks derived from `KESTREL_PUBLIC_URL` with a short-lived, one-time Kestrel exchange ticket in the URL fragment. The ticket is bound to a nonce retained by the initiating Web tab or Android app and consumed atomically. If that redirect is lost, a completed callback can reproduce it while the ticket remains live even after the original authorization state expires. Web commits pending exchange data to tab-scoped storage before removing the URL fragment; if storage fails, the fragment remains available for reload. Each Web exchange request has a 15-second bound, so a hung connection reaches the retry path without discarding the durable ticket. Android keeps the ticket in app-private storage through synchronized compare-and-set, pins authorization and exchange requests to the attempt's saved server, serializes authentication and attempt cleanup, and validates the callback against the current attempt. A completed exchange remains recoverable by the same ticket and nonce for 20 minutes so ambiguous network failures and transient `408`, `425`, or `429` responses can retry without creating another session, including after that session's refresh token rotates. Concurrent Web callbacks that recover that same session are idempotent and do not revoke the already-saved session. Android logout clears both local session state and any recoverable OIDC attempt under the authentication mutex, preventing a stale ticket from restoring an intentionally removed session; session cleanup still runs if attempt storage reports a failure. Recovery derives the same refresh token from those client-held secrets instead of persisting a decryptable raw session credential. Provider tokens and Kestrel session tokens never appear in callback URLs.
+Authorization starts are stateless. Authenticated, encrypted state protects the PKCE verifier and binds the attempt to the client. The backend claims that state before contacting the provider so replaying an in-progress callback cannot trigger a second token request.
+
+Transient discovery or signing-key failures are safe to retry before code redemption. Once a token request might have reached the provider, the one-time code may already be consumed. Retries after signing-key rotation, UserInfo failures, or storage errors must not resubmit the code.
+
+The backend redirects to fixed client callbacks derived from `KESTREL_PUBLIC_URL` with a short-lived, one-time Kestrel exchange ticket in the URL fragment. The ticket is bound to the initiating client's nonce and consumed atomically. Provider tokens and Kestrel session tokens never appear in callback URLs.
+
+If the redirect is lost, a completed callback can reproduce it while the ticket remains valid, even after the original authorization state expires. For 20 minutes after a successful exchange, the same ticket and nonce can recover the session even after refresh-token rotation. A retry must not create a second session or revoke one already saved by another callback.
+
+Web keeps the fragment available for reload if it cannot save the ticket. Android keeps the ticket private and binds the exchange to the original attempt and server. Android logout clears the pending attempt so a stale ticket cannot restore the session. Failure to clear the attempt must not prevent local session cleanup.

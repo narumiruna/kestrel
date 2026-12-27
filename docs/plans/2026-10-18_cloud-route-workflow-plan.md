@@ -4,15 +4,14 @@
 
 Use the Android App palette for Map / Routes, fit routes inside the visible map, and provide clear View / Edit / Playback workflows without changing APIs or stored data.
 
-The user's latest color instruction replaces the initial deep-teal requirement. Android uses #0066B8 in light mode and #9DCAFF in dark mode, with Mist / Night surfaces. Orange #C2410C remains a route accent.
+The user's latest color instruction replaces the initial deep-teal requirement. The Android palette at the time used #0066B8 in light mode and #9DCAFF in dark mode, with Mist / Night surfaces. Orange #C2410C remains a route accent.
 
 ## Context
 
-- `web/app/dashboard/map/page.tsx` owns route drafts, selection, workflow state, save lifecycle and dirty-navigation protection.
 - `RouteEditor.tsx` previously nested Path / Playback and Overview / Edit points controls and independently scrolled the waypoint list.
 - `RouteMapEditor.tsx` used fixed 56px fit padding and disabled marker selection outside editing.
-- Desktop map bounds already exclude panel widths. Camera padding must reserve overlapping tools without counting panels twice.
-- Web uses Radix, MapLibre and English strings. No translation framework is present. No new application dependency, migration or API change was needed.
+- Camera padding must reserve overlapping tools without counting panels twice.
+- No new application dependency, migration or API change was needed.
 
 ## Plan
 

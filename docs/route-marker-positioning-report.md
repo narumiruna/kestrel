@@ -17,41 +17,14 @@ The issue has been fixed, and the user manually confirmed that the markers now s
 
 ## Investigation
 
-1. Checked route marker related code:
-   - `web/components/RouteMapEditor.tsx`
-   - `web/components/RouteMapPreview.tsx`
-   - `web/app/globals.css`
-2. Confirmed the line and markers use the same waypoint coordinates:
-   - line: `[waypoint.longitude, waypoint.latitude]`
-   - marker: `.setLngLat([waypoint.longitude, waypoint.latitude])`
-3. Because the coordinate source was shared, the issue was not waypoint ordering or swapped latitude/longitude. The problem had to be in marker DOM/CSS positioning.
-4. Measured markers with Chrome DevTools Protocol:
+1. Confirmed that the line and markers used the same waypoint coordinates. This ruled out ordering and swapped latitude/longitude as causes of the drift relative to the line.
+2. Measured markers with Chrome DevTools Protocol:
    - Before the fix, the `transform: translate(...)` written by MapLibre did not match the actual `getBoundingClientRect()` center of each marker.
    - The error increased for marker 2, 3, 4, and so on, matching the behavior of marker elements still participating in inline layout before MapLibre transforms were applied.
 
 ## Root Cause
 
-`web/app/globals.css` contained this rule:
-
-```css
-button.route-marker {
-  position: relative;
-}
-```
-
-That overrode MapLibre's built-in marker CSS:
-
-```css
-.maplibregl-marker {
-  position: absolute;
-}
-```
-
-The selector `button.route-marker` has higher specificity than `.maplibregl-marker`, and each route marker element has both classes:
-
-```html
-<button class="route-marker ... maplibregl-marker ...">
-```
+The rule `button.route-marker { position: relative; }` in `web/app/globals.css` was more specific than MapLibre's `.maplibregl-marker { position: absolute; }`. Both selectors matched the same button.
 
 As a result, markers were no longer absolutely positioned. They stayed in normal inline flow, while MapLibre still applied `transform: translate(...)`. The transform was applied from the wrong inline-layout starting point, so each marker's inline width accumulated into a progressively larger offset.
 
@@ -59,19 +32,7 @@ As a result, markers were no longer absolutely positioned. They stayed in normal
 
 Removed `button.route-marker { position: relative; }` so MapLibre owns marker positioning again.
 
-Changed file:
-
-- `web/app/globals.css`
-
-Actual change:
-
-```diff
--button.route-marker {
--  position: relative;
--}
-```
-
-This is the smallest fix: no route data changes, no MapLibre marker creation changes, and no extra wrapper elements.
+No route data changes, marker creation changes, or extra wrapper elements were needed.
 
 ## Verification
 
