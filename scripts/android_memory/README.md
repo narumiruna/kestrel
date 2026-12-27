@@ -28,6 +28,18 @@ Each segment lasts at most 120 seconds. Align the start externally with the acti
 
 If the renderer has no GPU row at startup, keep the incomplete cold segment. To measure the visible map separately, check that the map has rendered at the same camera position before starting a new 30-second `map` segment. Verify that the map is still visible after collection. Do not report this as a cold-start GPU peak.
 
+## Native map presentation intervals
+
+If Perfetto FrameTimeline does not identify actual buffer frames for the map, inspect one newly created Kestrel `SurfaceView` on Android 15. Use only an approved device. Verify the APK, PID and camera before and after the run. Warm up once. Switch to Favorites for about one second, return to Map, wait 3.5 seconds and run:
+
+```sh
+uv run --no-project python -B scripts/android_memory/frames.py
+```
+
+The command only reads SurfaceFlinger. It selects the map's BLAST layer, not the activity, and subtracts consecutive actual presentation timestamps in that layer. If it cannot identify a unique stable layer or the ring may be incomplete, repeat the segment. Never clear the device's latency history. Check that the surface ID changes on each return. Keep five separate `intervals_ms` lists per build and run. From the `scripts/android_memory` directory, call `frames.p95(lists)` in Python to calculate the nearest-rank p95 over those intervals. Do not form intervals between surfaces, discard long gaps or average the five percentiles.
+
+Record the interval count and maximum as well. A map can stop drawing when its content is unchanged. These intervals do not measure time to the first frame, GPU render duration, or panning performance. Do not use them for `sample.py --p95-ms`.
+
 ## Paired results
 
 Use different numeric run IDs for all runs. Match one device and scenario manually, alternate acquisition order, then list each pair in **baseline, candidate** order. Do not discard failures. Use matched valid reruns for estimates and report every excluded run separately.
