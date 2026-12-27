@@ -133,6 +133,7 @@ fun OptionsScreen(
         libraryRepository.items.collectAsStateWithLifecycle(initialValue = null)
     val items = loadedItems.orEmpty()
     val loadedStartup by prefs.startupPreference.collectAsStateWithLifecycle(initialValue = null)
+    val mapThumbnailsEnabled by prefs.mapThumbnailsEnabled.collectAsStateWithLifecycle(initialValue = null)
     val loadedRandomRoute by prefs.randomRoutePreference.collectAsStateWithLifecycle(initialValue = null)
     val randomRoute = loadedRandomRoute ?: RandomRoutePreference()
     val loadedPlayback by prefs.mockPlaybackSettings.collectAsStateWithLifecycle(initialValue = null)
@@ -162,8 +163,8 @@ fun OptionsScreen(
     }
 
     fun runSettingsAction(
-        successMessage: Int,
-        onSuccess: () -> Unit,
+        successMessage: Int? = null,
+        onSuccess: () -> Unit = {},
         block: suspend () -> Unit,
     ) {
         if (settingsBusy) return
@@ -180,7 +181,7 @@ fun OptionsScreen(
                 ) {
                     PersistedActionResult.Success -> {
                         onSuccess()
-                        settingsMessage = optionsMessage(successMessage)
+                        settingsMessage = successMessage?.let { optionsMessage(it) }
                     }
 
                     is PersistedActionResult.Failure -> {
@@ -228,6 +229,15 @@ fun OptionsScreen(
                 expanded = activeSection == OptionsSection.MapLinks,
                 onExpandedChange = { showSection(OptionsSection.MapLinks, it) },
             )
+            HorizontalDivider()
+            MapThumbnailsSwitch(
+                checked = mapThumbnailsEnabled == true,
+                enabled = !settingsBusy && mapThumbnailsEnabled != null,
+                onCheckedChange = { enabled ->
+                    runSettingsAction { prefs.setMapThumbnailsEnabled(enabled) }
+                },
+            )
+            if (activeSection == null) SettingsError(settingsError?.text())
         }
 
         OptionsTaskGroup(stringResource(R.string.settings_route_playback)) {

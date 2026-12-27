@@ -392,9 +392,9 @@ internal fun FavoriteRow(
     ) {
         MapThumbnail(
             points = points,
-            modifier = Modifier.size(67.dp).clip(favoritesShape),
+            modifier = Modifier.padding(end = 13.dp).size(67.dp).clip(favoritesShape),
         )
-        FavoriteRowDetails(item.name, summary, modifier = Modifier.weight(1f).padding(start = 13.dp))
+        FavoriteRowDetails(item.name, summary, modifier = Modifier.weight(1f))
         Box {
             IconButton(
                 onClick = { menuExpanded = true },

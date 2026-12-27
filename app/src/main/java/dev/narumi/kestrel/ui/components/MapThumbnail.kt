@@ -8,6 +8,7 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.compositionLocalOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -44,11 +45,14 @@ import dev.narumi.kestrel.core.map.thumbnailFrame
 import dev.narumi.kestrel.core.map.thumbnailSnapshot
 import dev.narumi.kestrel.ui.theme.MapTrace
 
+internal val LocalMapThumbnailsEnabled = compositionLocalOf { false }
+
 @Composable
 internal fun MapThumbnail(
     points: List<LatLng>,
     modifier: Modifier = Modifier,
 ) {
+    if (!LocalMapThumbnailsEnabled.current) return
     val colors = MaterialTheme.colorScheme
     var visible by remember { mutableStateOf(false) }
     BoxWithConstraints(
@@ -122,6 +126,7 @@ private fun rememberThumbnail(
 
 @Composable
 internal fun MapThumbnailCredit(modifier: Modifier = Modifier) {
+    if (!LocalMapThumbnailsEnabled.current) return
     Text(
         buildAnnotatedString {
             withLink(LinkAnnotation.Url("https://www.openstreetmap.org/copyright")) {

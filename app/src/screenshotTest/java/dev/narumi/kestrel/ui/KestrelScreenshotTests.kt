@@ -11,6 +11,7 @@ import androidx.compose.material.icons.outlined.StarBorder
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
@@ -43,6 +44,7 @@ import dev.narumi.kestrel.feature.options.OptionsDisclosureCard
 import dev.narumi.kestrel.feature.options.OptionsSheetContent
 import dev.narumi.kestrel.feature.options.RecoveryEditor
 import dev.narumi.kestrel.ui.components.KestrelEmptyState
+import dev.narumi.kestrel.ui.components.LocalMapThumbnailsEnabled
 import dev.narumi.kestrel.ui.components.PlaybackStatusBar
 import dev.narumi.kestrel.ui.theme.KestrelTheme
 
@@ -235,7 +237,7 @@ fun FavoritesEmptyScreenshot() {
 @Preview(name = "Favorite row", widthDp = 320, fontScale = 1.2f, showBackground = true)
 @Composable
 fun FavoriteRowScreenshot() {
-    ScreenshotTheme {
+    ScreenshotTheme(mapThumbnailsEnabled = true) {
         FavoriteRow(
             item = previewPlace,
             canReorder = true,
@@ -255,7 +257,7 @@ fun FavoriteRowScreenshot() {
 @Preview(name = "Favorite row 2x text", widthDp = 360, fontScale = 2.0f, showBackground = true)
 @Composable
 fun FavoriteRowLargeTextScreenshot() {
-    ScreenshotTheme {
+    ScreenshotTheme(mapThumbnailsEnabled = true) {
         FavoriteRow(
             item = previewPlace,
             canReorder = false,
@@ -352,7 +354,7 @@ fun OptionsExpandedScreenshot() {
 @Preview(name = "Favorites large text", widthDp = 360, heightDp = 800, fontScale = 2f, showBackground = true)
 @Composable
 fun FavoritesSearchScreenshot() {
-    ScreenshotTheme {
+    ScreenshotTheme(mapThumbnailsEnabled = true) {
         FavoritesContent(
             items = listOf(previewPlace),
             visibleItems = listOf(previewPlace),
@@ -394,9 +396,14 @@ fun SavePointPreviewScreenshot() {
 }
 
 @Composable
-internal fun ScreenshotTheme(content: @Composable () -> Unit) {
-    KestrelTheme {
-        Surface(color = MaterialTheme.colorScheme.background, content = content)
+internal fun ScreenshotTheme(
+    mapThumbnailsEnabled: Boolean = false,
+    content: @Composable () -> Unit,
+) {
+    CompositionLocalProvider(LocalMapThumbnailsEnabled provides mapThumbnailsEnabled) {
+        KestrelTheme {
+            Surface(color = MaterialTheme.colorScheme.background, content = content)
+        }
     }
 }
 

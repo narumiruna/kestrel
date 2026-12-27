@@ -1,6 +1,8 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <string name="settings_map_startup">Mapa i uruchamianie</string>
+    <string name="settings_map_thumbnails">Miniatury map</string>
+    <string name="settings_map_thumbnails_summary">Ulubione i podglądy zużywają więcej pamięci.</string>
     <string name="settings_route_playback">Odtwarzanie trasy</string>
     <string name="settings_preferences_connections">Preferencje i połączenia</string>
     <string name="settings_seconds">%1$s s</string>

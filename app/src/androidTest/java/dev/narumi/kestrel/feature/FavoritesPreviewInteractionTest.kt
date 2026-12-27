@@ -58,6 +58,7 @@ import dev.narumi.kestrel.feature.favorites.FavoritesLibrary
 import dev.narumi.kestrel.feature.favorites.FavoritesToolbar
 import dev.narumi.kestrel.feature.favorites.visibleFavorites
 import dev.narumi.kestrel.feature.map.DraftPreviewActionsCard
+import dev.narumi.kestrel.ui.components.LocalMapThumbnailsEnabled
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.flow.MutableStateFlow
 import org.junit.Assert.assertEquals
@@ -160,6 +161,7 @@ class FavoritesPreviewInteractionTest {
             }
         }
         composeRule.onNode(hasScrollAction()).performScrollToNode(hasText("Taipei 101"))
+        composeRule.onNodeWithText("© OpenStreetMap contributors").assertDoesNotExist()
         composeRule.onNodeWithText("Taipei 101").assertIsDisplayed().performClick()
         composeRule.runOnIdle { assertEquals(1, previews) }
     }
@@ -186,11 +188,14 @@ class FavoritesPreviewInteractionTest {
     @Test
     fun noMatchesOffersResetInsteadOfLeavingFavorites() {
         composeRule.setAppContent {
-            MaterialTheme { TestFavoritesContent(initialQuery = "missing") }
+            CompositionLocalProvider(LocalMapThumbnailsEnabled provides true) {
+                MaterialTheme { TestFavoritesContent(initialQuery = "missing") }
+            }
         }
         composeRule.onNodeWithText("© OpenStreetMap contributors").assertDoesNotExist()
         composeRule.onNode(SemanticsMatcher.keyIsDefined(SemanticsActions.ScrollToIndex)).performScrollToNode(hasText(appString(R.string.clear_search_and_filters)))
         composeRule.onNodeWithText(appString(R.string.clear_search_and_filters)).performClick()
+        composeRule.onNodeWithText("© OpenStreetMap contributors").assertIsDisplayed()
         composeRule.onNode(hasScrollAction()).performScrollToNode(hasText("Taipei 101"))
         composeRule.onNodeWithText("Taipei 101").assertIsDisplayed()
     }

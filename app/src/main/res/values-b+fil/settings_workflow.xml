@@ -1,6 +1,8 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <string name="settings_map_startup">Mapa at pagsisimula</string>
+    <string name="settings_map_thumbnails">Mga thumbnail ng mapa</string>
+    <string name="settings_map_thumbnails_summary">Mas maraming memory ang gagamitin sa Mga Paborito at mga preview.</string>
     <string name="settings_route_playback">Pag-play ng ruta</string>
     <string name="settings_preferences_connections">Mga kagustuhan at koneksyon</string>
     <string name="settings_seconds">%1$s s</string>

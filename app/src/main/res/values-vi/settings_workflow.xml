@@ -1,6 +1,8 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <string name="settings_map_startup">Bản đồ và khởi động</string>
+    <string name="settings_map_thumbnails">Hình thu nhỏ bản đồ</string>
+    <string name="settings_map_thumbnails_summary">Mục Yêu thích và bản xem trước sẽ dùng nhiều bộ nhớ hơn.</string>
     <string name="settings_route_playback">Phát tuyến đường</string>
     <string name="settings_preferences_connections">Tuỳ chọn và kết nối</string>
     <string name="settings_seconds">%1$s giây</string>

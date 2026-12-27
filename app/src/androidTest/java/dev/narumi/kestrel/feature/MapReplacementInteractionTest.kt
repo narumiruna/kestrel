@@ -32,6 +32,7 @@ import dev.narumi.kestrel.feature.map.ConfirmReplaceMockDialog
 import dev.narumi.kestrel.feature.map.MapDraft
 import dev.narumi.kestrel.feature.map.currentMockSummary
 import dev.narumi.kestrel.feature.map.summary
+import dev.narumi.kestrel.ui.components.LocalMapThumbnailsEnabled
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
 import org.junit.Rule
@@ -52,7 +53,7 @@ class MapReplacementInteractionTest {
         draftName: String? = null,
     ) {
         composeRule.setAppContent {
-            CompositionLocalProvider(LocalInspectionMode provides true) {
+            CompositionLocalProvider(LocalInspectionMode provides true, LocalMapThumbnailsEnabled provides true) {
                 MaterialTheme {
                     ConfirmReplaceMockDialog(
                         current = current,

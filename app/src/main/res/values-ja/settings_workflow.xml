@@ -1,6 +1,8 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <string name="settings_map_startup">地図と起動</string>
+    <string name="settings_map_thumbnails">地図のサムネイル</string>
+    <string name="settings_map_thumbnails_summary">お気に入りやプレビューでのメモリ使用量が増えます。</string>
     <string name="settings_route_playback">ルート再生</string>
     <string name="settings_preferences_connections">環境設定と接続</string>
     <string name="settings_seconds">%1$s 秒</string>

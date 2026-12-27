@@ -4,8 +4,6 @@ import android.content.res.Configuration
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
-import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Surface
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.tooling.preview.Preview
@@ -24,7 +22,6 @@ import dev.narumi.kestrel.core.location.RuntimeState
 import dev.narumi.kestrel.feature.favorites.FavoritesContent
 import dev.narumi.kestrel.feature.favorites.FavoritesFilter
 import dev.narumi.kestrel.ui.components.PlaybackStatusBar
-import dev.narumi.kestrel.ui.theme.KestrelTheme
 
 @PreviewTest
 @Preview(name = "Favorites playing", widthDp = 360, heightDp = 560, showBackground = true)
@@ -34,49 +31,47 @@ import dev.narumi.kestrel.ui.theme.KestrelTheme
 @Preview(name = "Favorites playing short landscape", widthDp = 600, heightDp = 240)
 @Composable
 fun FavoritesPlayingScreenshot() {
-    KestrelTheme {
-        Surface(color = MaterialTheme.colorScheme.background) {
-            Column(Modifier.fillMaxSize()) {
-                FavoritesContent(
-                    modifier = Modifier.weight(1f),
-                    items = layoutPreviewItems,
-                    visibleItems = layoutPreviewItems,
-                    loading = false,
-                    query = "",
-                    selectedFilter = FavoritesFilter.All,
-                    sortMode = FavoritesSortMode.Mode.Manual,
-                    operationMessage = null,
-                    operationError = null,
-                    operationBusy = false,
-                    onQueryChange = {},
-                    onFilterChange = {},
-                    onSortModeChange = {},
-                    onClearFilters = {},
-                    onChooseOnMap = {},
-                    onApply = {},
-                    onRename = {},
-                    onEdit = {},
-                    onMove = { _, _ -> },
-                    onDelete = {},
-                )
-                PlaybackStatusBar(
-                    runtime =
-                        RuntimeState.Route(
-                            waypoints = listOf(LatLng(25.0, 121.0), LatLng(25.1, 121.1)),
-                            speedKmh = 12.0,
-                            mode = MovementEngine.Mode.Loop,
-                            paused = false,
-                            playbackId = "playing-route",
-                        ),
-                    busy = false,
-                    error = null,
-                    onViewMap = {},
-                    onPause = {},
-                    onResume = {},
-                    onStop = {},
-                    modifier = Modifier.padding(horizontal = 12.dp, vertical = 4.dp),
-                )
-            }
+    ScreenshotTheme(mapThumbnailsEnabled = true) {
+        Column(Modifier.fillMaxSize()) {
+            FavoritesContent(
+                modifier = Modifier.weight(1f),
+                items = layoutPreviewItems,
+                visibleItems = layoutPreviewItems,
+                loading = false,
+                query = "",
+                selectedFilter = FavoritesFilter.All,
+                sortMode = FavoritesSortMode.Mode.Manual,
+                operationMessage = null,
+                operationError = null,
+                operationBusy = false,
+                onQueryChange = {},
+                onFilterChange = {},
+                onSortModeChange = {},
+                onClearFilters = {},
+                onChooseOnMap = {},
+                onApply = {},
+                onRename = {},
+                onEdit = {},
+                onMove = { _, _ -> },
+                onDelete = {},
+            )
+            PlaybackStatusBar(
+                runtime =
+                    RuntimeState.Route(
+                        waypoints = listOf(LatLng(25.0, 121.0), LatLng(25.1, 121.1)),
+                        speedKmh = 12.0,
+                        mode = MovementEngine.Mode.Loop,
+                        paused = false,
+                        playbackId = "playing-route",
+                    ),
+                busy = false,
+                error = null,
+                onViewMap = {},
+                onPause = {},
+                onResume = {},
+                onStop = {},
+                modifier = Modifier.padding(horizontal = 12.dp, vertical = 4.dp),
+            )
         }
     }
 }

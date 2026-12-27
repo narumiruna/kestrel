@@ -9,7 +9,7 @@ Kestrel uses Android's official mock-location APIs. Before starting a mock, enab
 3. Check the blue preview marker and coordinates before you start.
 4. Choose **Mock this point**.
 
-A preview does not change the system location. If another mock is active, choose **Compare and replace** to compare **Current** and **After replacement**. Check the coordinates or the route name, distance, speed, and mode. For unnamed routes or matching names, check the endpoints. If either target changes, review the updated comparison before confirming. The text remains available even if map tiles cannot load.
+A preview does not change the system location. If another mock is active, choose **Compare and replace** to compare **Current** and **After replacement**. Check the coordinates or the route name, distance, speed, and mode. For unnamed routes or matching names, check the endpoints. If either target changes, review the updated comparison before confirming. The comparison works with or without map thumbnails.
 
 - **Back** or the close button closes the comparison and keeps the preview.
 - **Cancel preview** discards the draft. Neither action stops or resumes the current mock.
@@ -34,9 +34,7 @@ If Kestrel cannot apply a point or route, it keeps the previous valid mock when 
 
 ## Favorites
 
-**Favorites** shows saved points and routes in one scrolling list. Check each thumbnail and summary to distinguish items with the same name. When the base map is unavailable, use the marker or route outline and the text.
-
-MapLibre can request [OpenStreetMap](https://www.openstreetmap.org/copyright) tiles for visible Favorites (including those in the target sheet) and for both targets in a replacement comparison. Tile requests can reveal the map area to the tile provider, even when cloud sync is off.
+**Favorites** shows saved points and routes in one scrolling list. Use the coordinates or route summary to distinguish items with the same name. [Map thumbnails](#map-thumbnails) are off by default.
 
 - Choose **All / Places / Routes** first. Tap the magnifying glass (**Search Favorites**) to search names without matching case. Closing search clears the query, not the type filter.
 - The number beside **Favorites** shows how many saved items match. **Clear search** removes only the text; **Clear search and filters** restores the full list when nothing matches.
@@ -51,11 +49,11 @@ Favorite names do not have to be unique; Kestrel identifies saved items independ
 
 ## Settings
 
-Each row shows the current value or status. Tap it to open a sheet with the effect and available actions.
+Each row shows the current value or status. Tap **Map thumbnails** to switch it on or off. Other rows open a sheet with the available actions.
 
 | Group | Settings |
 | --- | --- |
-| Map and startup | When app opens, Map links |
+| Map and startup | When app opens, Map links, Map thumbnails |
 | Route playback | Random routes, Route recovery |
 | Preferences and connections | Language, Cloud sync, Web remote control |
 
@@ -74,6 +72,12 @@ Choosing **A Favorite** never silently selects the first item; select an item an
 ### Map links
 
 Kestrel supports `geo:` coordinate links and Google Maps links containing coordinates. Android controls which app opens a link. Testing a link creates a preview and does not stop active playback.
+
+### Map thumbnails
+
+**Settings → Map and startup → Map thumbnails** is off by default to reduce memory use when scrolling. The switch saves your choice on this device. It controls the small maps in Favorites, the target chooser, and replacement comparisons. It does not affect the main map or the ability to preview a Favorite.
+
+When thumbnails are on, MapLibre can request [OpenStreetMap](https://www.openstreetmap.org/copyright) tiles for visible items. Tile requests can reveal the map area to the tile provider, even when cloud sync is off.
 
 ### Random routes
 

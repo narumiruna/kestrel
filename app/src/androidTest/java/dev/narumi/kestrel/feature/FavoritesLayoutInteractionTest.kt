@@ -43,6 +43,7 @@ import dev.narumi.kestrel.core.location.RuntimeState
 import dev.narumi.kestrel.feature.favorites.FavoritesContent
 import dev.narumi.kestrel.feature.favorites.FavoritesFilter
 import dev.narumi.kestrel.feature.favorites.FavoritesToolbar
+import dev.narumi.kestrel.ui.components.LocalMapThumbnailsEnabled
 import dev.narumi.kestrel.ui.components.PlaybackStatusBar
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
@@ -159,7 +160,7 @@ class FavoritesLayoutInteractionTest {
             }
         composeRule.setAppContent {
             MaterialTheme {
-                CompositionLocalProvider(LocalInspectionMode provides true) {
+                CompositionLocalProvider(LocalInspectionMode provides true, LocalMapThumbnailsEnabled provides true) {
                     Column(Modifier.size(width = 320.dp, height = 360.dp)) {
                         FavoritesContent(
                             modifier = Modifier.weight(1f),

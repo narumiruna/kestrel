@@ -1,6 +1,8 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <string name="settings_map_startup">Carte et démarrage</string>
+    <string name="settings_map_thumbnails">Miniatures de carte</string>
+    <string name="settings_map_thumbnails_summary">Les favoris et les aperçus utilisent plus de mémoire.</string>
     <string name="settings_route_playback">Lecture des itinéraires</string>
     <string name="settings_preferences_connections">Préférences et connexions</string>
     <string name="settings_seconds">%1$s s</string>

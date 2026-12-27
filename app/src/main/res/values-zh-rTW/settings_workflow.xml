@@ -1,6 +1,8 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <string name="settings_map_startup">地圖與啟動</string>
+    <string name="settings_map_thumbnails">地圖縮圖</string>
+    <string name="settings_map_thumbnails_summary">開啟後，收藏和預覽會使用更多記憶體。</string>
     <string name="settings_route_playback">路線播放</string>
     <string name="settings_preferences_connections">偏好與連線</string>
     <string name="settings_seconds">%1$s 秒</string>

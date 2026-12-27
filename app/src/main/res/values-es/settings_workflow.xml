@@ -1,6 +1,8 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <string name="settings_map_startup">Mapa e inicio</string>
+    <string name="settings_map_thumbnails">Miniaturas de mapas</string>
+    <string name="settings_map_thumbnails_summary">Aumenta el uso de memoria en Favoritos y en las vistas previas.</string>
     <string name="settings_route_playback">Reproducción de rutas</string>
     <string name="settings_preferences_connections">Preferencias y conexiones</string>
     <string name="settings_seconds">%1$s s</string>
