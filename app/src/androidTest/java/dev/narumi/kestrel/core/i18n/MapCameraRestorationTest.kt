@@ -1,6 +1,7 @@
 package dev.narumi.kestrel.core.i18n
 
 import android.graphics.Rect
+import android.view.SurfaceView
 import android.view.View
 import android.view.ViewGroup
 import androidx.compose.ui.geometry.Offset
@@ -113,13 +114,15 @@ class MapCameraRestorationTest {
                 native.map.moveCamera(CameraUpdateFactory.newLatLngZoom(LatLng(pan.lat, pan.lng), pan.zoom))
             }
             val observedPan = awaitCamera(native, pan)
-            rule.activityRule.scenario.moveToState(Lifecycle.State.CREATED)
-            rule.runOnUiThread { assertTrue(native.view.isDestroyed) }
-            rule.activityRule.scenario.moveToState(Lifecycle.State.RESUMED)
-            native = awaitMap(native.view)
-            awaitCamera(native, observedPan)
-            assertPreview()
-            assertNoMock()
+            repeat(2) {
+                rule.activityRule.scenario.moveToState(Lifecycle.State.CREATED)
+                rule.runOnUiThread { assertTrue(native.view.isDestroyed) }
+                rule.activityRule.scenario.moveToState(Lifecycle.State.RESUMED)
+                native = awaitMap(native.view)
+                awaitCamera(native, observedPan)
+                assertPreview()
+                assertNoMock()
+            }
             for (destination in listOf(R.string.nav_settings, R.string.nav_favorites)) {
                 click(destination)
                 click(R.string.nav_map)
@@ -183,7 +186,10 @@ class MapCameraRestorationTest {
                 val activity = rule.activity
                 if (!activity.isDestroyed && activity.lifecycle.currentState.isAtLeast(Lifecycle.State.RESUMED)) {
                     val view = findMap(activity.window.decorView)
-                    if (view != null && view !== previous && view !== requested && view.isShown && view.isAttachedToWindow) {
+                    // A laid-out MapView can still have no rendering surface after returning from Home.
+                    if (view != null && view !== previous && view !== requested && view.isShown && view.isAttachedToWindow &&
+                        view.children.filterIsInstance<SurfaceView>().any { it.holder.surface.isValid }
+                    ) {
                         requested = view
                         view.getMapAsync { map ->
                             val native = NativeMap(view, map)
