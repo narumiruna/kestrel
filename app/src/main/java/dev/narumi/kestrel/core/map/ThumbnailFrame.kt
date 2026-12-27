@@ -39,10 +39,10 @@ internal fun thumbnailFrame(
     val ratio = min(1.0, MAX_EDGE.toDouble() / maxOf(width, height))
     val w = (width * ratio).roundToInt().coerceAtLeast(1)
     val h = (height * ratio).roundToInt().coerceAtLeast(1)
-    val longitudes = points.map { it.lng }
-    val wrapped = longitudes.map { if (it < 0) it + 360 else it }
+    val longitudes = DoubleArray(points.size) { points[it].lng }
+    val wrapped = DoubleArray(points.size) { index -> longitudes[index].let { if (it < 0) it + 360 else it } }
     val x = if (wrapped.span() < longitudes.span()) wrapped else longitudes
-    val y = points.map { -asinh(tan(Math.toRadians(it.lat.coerceIn(-MAX_LATITUDE, MAX_LATITUDE)))) * 180 / PI }
+    val y = DoubleArray(points.size) { -asinh(tan(Math.toRadians(points[it].lat.coerceIn(-MAX_LATITUDE, MAX_LATITUDE)))) * 180 / PI }
     val cx = (x.min() + x.max()) / 2
     val cy = (y.min() + y.max()) / 2
     val scale = min(w / x.span(), h / y.span()) * 0.72
@@ -59,4 +59,4 @@ internal fun thumbnailFrame(
     return ThumbnailFrame(w, h, center, zoom, line)
 }
 
-private fun List<Double>.span(): Double = max() - min()
+private fun DoubleArray.span(): Double = max() - min()

@@ -5,6 +5,7 @@ import dev.narumi.kestrel.core.data.FavoritesSortMode
 import dev.narumi.kestrel.core.i18n.UiMessage
 import dev.narumi.kestrel.core.library.LibraryItemKind
 import dev.narumi.kestrel.core.library.LibraryItemWithContent
+import dev.narumi.kestrel.core.library.orderedWaypoints
 import dev.narumi.kestrel.core.library.primaryPoint
 import dev.narumi.kestrel.core.library.routeWaypoints
 import dev.narumi.kestrel.core.library.sortedFor
@@ -28,6 +29,7 @@ internal fun visibleFavorites(
     locale: java.util.Locale = java.util.Locale.getDefault(),
 ): List<LibraryItemWithContent> {
     val search = query.trim()
+    if (search.isEmpty() && filter == FavoritesFilter.All) return items.sortedFor(sortMode, locale)
     return items
         .filter { filter.includes(it.kind) && it.name.contains(search, ignoreCase = true) }
         .sortedFor(sortMode, locale)
@@ -38,6 +40,15 @@ internal fun LibraryItemWithContent.favoritePoints(): List<LatLng> =
         LibraryItemKind.Place -> listOfNotNull(primaryPoint())
         LibraryItemKind.Route -> routeWaypoints()
     }
+
+internal fun LibraryItemWithContent.favoriteDistanceMeters(): Double {
+    val points = orderedWaypoints()
+    return (1 until points.size).sumOf { index ->
+        val start = points[index - 1]
+        val end = points[index]
+        haversineMeters(start.lat, start.lng, end.lat, end.lng)
+    }
+}
 
 internal fun favoriteDistanceMeters(points: List<LatLng>): Double = (1 until points.size).sumOf { haversineMeters(points[it - 1], points[it]) }
 

@@ -84,6 +84,7 @@ import dev.narumi.kestrel.ui.components.KestrelActionRow
 import dev.narumi.kestrel.ui.components.KestrelIcon
 import dev.narumi.kestrel.ui.components.KestrelIcons
 import dev.narumi.kestrel.ui.components.PersistedActionResult
+import dev.narumi.kestrel.ui.components.rememberFavoriteLabels
 import dev.narumi.kestrel.ui.components.runPersistedAction
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
@@ -248,8 +249,6 @@ internal fun MapScreen(
     val libraryRepository = remember { LibraryRepository.getInstance(context) }
     val scope = rememberCoroutineScope()
 
-    val loadedLibraryItems by libraryRepository.items.collectAsStateWithLifecycle(initialValue = null)
-    val libraryItems = loadedLibraryItems.orEmpty()
     val randomRoutePref by
         prefs.randomRoutePreference.collectAsStateWithLifecycle(RandomRoutePreference())
 
@@ -311,9 +310,7 @@ internal fun MapScreen(
             }
 
             StartupPreference.Mode.Favorite -> {
-                val currentItems = libraryRepository.items.first()
-                val startupItem =
-                    pref.libraryItemId?.let { itemId -> currentItems.firstOrNull { it.item.id == itemId } }
+                val startupItem = pref.libraryItemId?.let { libraryRepository.getItem(it) }
                 if (startupItem == null) {
                     prefs.setStartupPreference(StartupPreference(StartupPreference.Mode.Last))
                     prefs.lastCamera.first()?.let(cameraState::moveTo)
@@ -490,9 +487,10 @@ internal fun MapScreen(
     }
 
     if (showGoToSheet) {
+        val loadedLibraryItems by libraryRepository.items.collectAsStateWithLifecycle(initialValue = null)
         GoToSheet(
             sheetState = goToSheetState,
-            items = libraryItems,
+            items = loadedLibraryItems.orEmpty(),
             itemsLoading = loadedLibraryItems == null,
             onApplyPoint = ::applyPoint,
             onApplyItem = ::applyItem,
@@ -516,7 +514,7 @@ internal fun MapScreen(
             },
             onConfirm = {
                 if (favoriteSaving) return@SaveFavoriteDialog
-                val name = favoriteName.trim().ifEmpty { resources.getString(R.string.favorite_1_s, context.displayNumber(libraryItems.size + 1, 0)) }
+                var name = favoriteName.trim()
                 favoriteSaving = true
                 favoriteError = null
                 scope.launch {
@@ -527,6 +525,10 @@ internal fun MapScreen(
                                 runPersistedAction(
                                     failureMessage = UiMessage(R.string.could_not_save_the_favorite_check_storage_and_try_again),
                                 ) {
+                                    if (name.isEmpty()) {
+                                        val number = context.displayNumber(libraryRepository.countItems() + 1, 0)
+                                        name = resources.getString(R.string.favorite_1_s, number)
+                                    }
                                     savedItemId =
                                         when (pending) {
                                             is PendingFavorite.Point -> {
@@ -597,9 +599,10 @@ internal fun MapScreen(
 
     val renderedDraft = currentDraft()
     val renderedRuntime = runtimeState
-    val draftName = libraryItems.firstOrNull { it.item.id == draftItemId }?.name
     val activeId = playback.favoriteId(renderedRuntime)
-    val activeName = libraryItems.firstOrNull { it.item.id == activeId }?.name
+    val labels = libraryRepository.rememberFavoriteLabels(draftItemId, activeId)
+    val draftName = labels?.firstOrNull { it.id == draftItemId }?.name
+    val activeName = labels?.firstOrNull { it.id == activeId }?.name
     if (showReplaceConfirmation) {
         if (renderedRuntime == RuntimeState.Idle || renderedDraft.waypoints.isEmpty() || !ready) {
             LaunchedEffect(Unit) { showReplaceConfirmation = false }

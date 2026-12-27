@@ -18,16 +18,25 @@ import dev.narumi.kestrel.core.library.db.WaypointEntity
 import dev.narumi.kestrel.core.location.LatLng
 import kotlinx.coroutines.NonCancellable
 import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.withContext
 import kotlinx.serialization.encodeToString
 import kotlinx.serialization.json.Json
 import java.util.UUID
 
-interface LibraryRepository {
+interface LibraryReader {
     val items: Flow<List<LibraryItemWithContent>>
     val sortMode: Flow<FavoritesSortMode>
 
+    suspend fun getItem(itemId: String): LibraryItemWithContent?
+
+    fun observeLabels(itemIds: List<String>): Flow<List<LibraryItemLabel>>
+
+    suspend fun countItems(): Int
+}
+
+interface LibraryRepository : LibraryReader {
     suspend fun addPlace(
         name: String,
         lat: Double,
@@ -43,8 +52,6 @@ interface LibraryRepository {
         mode: String,
         description: String? = null,
     ): String
-
-    suspend fun getItem(itemId: String): LibraryItemWithContent?
 
     suspend fun renameItem(
         itemId: String,
@@ -157,6 +164,10 @@ private class RoomLibraryRepository(
     }
 
     override suspend fun getItem(itemId: String): LibraryItemWithContent? = dao.getLibraryItem(itemId)?.toDomain()
+
+    override fun observeLabels(itemIds: List<String>): Flow<List<LibraryItemLabel>> = dao.observeLibraryItemLabels(itemIds).distinctUntilChanged()
+
+    override suspend fun countItems(): Int = dao.countLibraryItems()
 
     override suspend fun renameItem(
         itemId: String,

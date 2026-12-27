@@ -67,6 +67,12 @@ data class LibraryItem(
     val updatedAt: Long,
 ) : java.io.Serializable
 
+data class LibraryItemLabel(
+    val id: String,
+    val name: String,
+    val kind: LibraryItemKind,
+)
+
 data class LibraryItemWithContent(
     val item: LibraryItem,
     val name: String,
@@ -83,10 +89,13 @@ fun LibraryItemWithContent.primaryPoint(): LatLng? =
         LibraryItemKind.Route -> waypoints.firstOrNull()?.let { LatLng(it.lat, it.lng) }
     }
 
-fun LibraryItemWithContent.routeWaypoints(): List<LatLng> =
-    waypoints
-        .sortedBy(Waypoint::sequence)
-        .map { LatLng(it.lat, it.lng) }
+fun LibraryItemWithContent.routeWaypoints(): List<LatLng> = orderedWaypoints().map { LatLng(it.lat, it.lng) }
+
+internal fun LibraryItemWithContent.orderedWaypoints(): List<Waypoint> {
+    // The Room mapper already orders these. Other callers can supply unsorted revisions.
+    val ordered = (1 until waypoints.size).all { waypoints[it - 1].sequence <= waypoints[it].sequence }
+    return if (ordered) waypoints else waypoints.sortedBy(Waypoint::sequence)
+}
 
 fun LibraryItemWithContent.description(context: Context): String {
     return when (kind) {
@@ -113,9 +122,10 @@ fun List<LibraryItemWithContent>.sortedFor(
         }
 
         FavoritesSortMode.Mode.Recent -> {
+            val collator = Collator.getInstance(locale)
             sortedWith(
                 compareByDescending<LibraryItemWithContent> { it.item.lastUsedAt ?: Long.MIN_VALUE }
-                    .thenComparator { a, b -> Collator.getInstance(locale).compare(a.name, b.name) }
+                    .thenComparator { a, b -> collator.compare(a.name, b.name) }
                     .thenBy { it.item.id },
             )
         }

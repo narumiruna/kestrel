@@ -113,6 +113,12 @@ class MapCameraRestorationTest {
                 native.map.moveCamera(CameraUpdateFactory.newLatLngZoom(LatLng(pan.lat, pan.lng), pan.zoom))
             }
             val observedPan = awaitCamera(native, pan)
+            rule.activityRule.scenario.moveToState(Lifecycle.State.CREATED)
+            rule.runOnUiThread { assertTrue(native.view.isDestroyed) }
+            rule.activityRule.scenario.moveToState(Lifecycle.State.RESUMED)
+            native = awaitMap(native.view)
+            awaitCamera(native, observedPan)
+            assertPreview()
             assertNoMock()
             for (destination in listOf(R.string.nav_settings, R.string.nav_favorites)) {
                 click(destination)

@@ -59,6 +59,7 @@ import dev.narumi.kestrel.ui.components.KestrelIcon
 import dev.narumi.kestrel.ui.components.KestrelIcons
 import dev.narumi.kestrel.ui.components.LocalMapThumbnailsEnabled
 import dev.narumi.kestrel.ui.components.PlaybackStatusBar
+import dev.narumi.kestrel.ui.components.rememberFavoriteLabels
 import dev.narumi.kestrel.ui.theme.KestrelTheme
 import kotlinx.coroutines.launch
 
@@ -214,8 +215,7 @@ fun KestrelApp(
                     null
                 } else {
                     val repository = remember(context) { LibraryRepository.getInstance(context) }
-                    val items by repository.items.collectAsStateWithLifecycle(initialValue = null)
-                    items?.firstOrNull { it.item.id == activeId }?.name
+                    repository.rememberFavoriteLabels(activeId)?.singleOrNull()?.name
                 }
             PlaybackStatusBar(
                 runtime = renderedRuntime,

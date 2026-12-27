@@ -28,6 +28,7 @@ import androidx.compose.ui.semantics.semantics
 import dev.narumi.kestrel.R
 import dev.narumi.kestrel.core.data.RandomRoutePreference
 import dev.narumi.kestrel.core.data.StartupPreference
+import dev.narumi.kestrel.core.library.LibraryItemLabel
 import dev.narumi.kestrel.core.library.LibraryItemWithContent
 import dev.narumi.kestrel.core.library.description
 import dev.narumi.kestrel.ui.components.KestrelIcons
@@ -58,6 +59,7 @@ internal fun MapThumbnailsSwitch(
 internal fun StartupPreferenceCard(
     items: List<LibraryItemWithContent>,
     itemsLoading: Boolean,
+    selectedItem: LibraryItemLabel?,
     startup: StartupPreference,
     expanded: Boolean,
     onExpandedChange: (Boolean) -> Unit,
@@ -67,7 +69,6 @@ internal fun StartupPreferenceCard(
 ) {
     var draftMode by rememberSaveable { mutableStateOf(startup.mode) }
     var draftItemId by rememberSaveable { mutableStateOf(startup.libraryItemId) }
-    val selectedItem = items.firstOrNull { it.item.id == startup.libraryItemId }
     val savedMode = effectiveStartupMode(startup.mode, selectedItem != null, itemsLoading)
 
     OptionsPanel(
@@ -86,7 +87,7 @@ internal fun StartupPreferenceCard(
         onExpandedChange = { next ->
             if (next) {
                 draftMode = savedMode
-                draftItemId = selectedItem?.item?.id.takeIf { savedMode == StartupPreference.Mode.Favorite }
+                draftItemId = selectedItem?.id.takeIf { savedMode == StartupPreference.Mode.Favorite }
             }
             onExpandedChange(next)
         },

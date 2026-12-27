@@ -61,9 +61,11 @@ import dev.narumi.kestrel.core.library.isStartupFavoriteItem
 import dev.narumi.kestrel.core.location.LatLng
 import dev.narumi.kestrel.core.location.MovementEngine
 import dev.narumi.kestrel.core.location.parseCoordInput
+import dev.narumi.kestrel.core.map.ThumbnailRenderer
 import dev.narumi.kestrel.ui.components.KestrelIcon
 import dev.narumi.kestrel.ui.components.MapThumbnail
 import dev.narumi.kestrel.ui.components.PersistedActionResult
+import dev.narumi.kestrel.ui.components.rememberThumbnailRenderer
 import dev.narumi.kestrel.ui.components.runPersistedAction
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.launch
@@ -360,6 +362,7 @@ private fun FavoriteManagementDialog(
 @Composable
 internal fun FavoriteRow(
     item: LibraryItemWithContent,
+    renderer: ThumbnailRenderer? = rememberThumbnailRenderer(),
     enabled: Boolean = true,
     playing: Boolean = false,
     canReorder: Boolean,
@@ -375,8 +378,7 @@ internal fun FavoriteRow(
     val context = LocalContext.current
     var menuExpanded by remember(item.item.id, enabled) { mutableStateOf(false) }
     val actions = favoriteRowActions(item.kind, canReorder, canMoveUp, canMoveDown)
-    val points = remember(item) { item.favoritePoints() }
-    val details = favoriteSummary(item, points)
+    val details = favoriteSummary(item)
     val summary = if (playing) stringResource(R.string.speed_and_mode, stringResource(R.string.map_current), details) else details
     Row(
         modifier =
@@ -390,10 +392,13 @@ internal fun FavoriteRow(
                 ).padding(vertical = 15.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
-        MapThumbnail(
-            points = points,
-            modifier = Modifier.padding(end = 13.dp).size(67.dp).clip(favoritesShape),
-        )
+        if (renderer != null) {
+            MapThumbnail(
+                points = remember(item) { item.favoritePoints() },
+                renderer = renderer,
+                modifier = Modifier.padding(end = 13.dp).size(67.dp).clip(favoritesShape),
+            )
+        }
         FavoriteRowDetails(item.name, summary, modifier = Modifier.weight(1f))
         Box {
             IconButton(
@@ -460,10 +465,7 @@ private fun FavoriteRowDetails(
 }
 
 @Composable
-private fun favoriteSummary(
-    item: LibraryItemWithContent,
-    points: List<LatLng>,
-): String {
+private fun favoriteSummary(item: LibraryItemWithContent): String {
     val context = LocalContext.current
     return when (item.kind) {
         LibraryItemKind.Place -> {
@@ -471,7 +473,7 @@ private fun favoriteSummary(
         }
 
         LibraryItemKind.Route -> {
-            val meters = remember(points) { favoriteDistanceMeters(points) }
+            val meters = remember(item) { item.favoriteDistanceMeters() }
             val distance =
                 if (meters >= 1000.0) {
                     val kilometers = String.format(LocalConfiguration.current.locales[0], "%.2f", meters / 1000.0)
@@ -479,7 +481,7 @@ private fun favoriteSummary(
                 } else {
                     stringResource(R.string.display_meters, context.displayNumber(meters, 0))
                 }
-            val count = LocalResources.current.getQuantityString(R.plurals.favorites_route_points, points.size, context.displayNumber(points.size, 0))
+            val count = LocalResources.current.getQuantityString(R.plurals.favorites_route_points, item.waypoints.size, context.displayNumber(item.waypoints.size, 0))
             stringResource(R.string.route_details, stringResource(R.string.route), distance, count)
         }
     }
@@ -506,7 +508,7 @@ private fun ConfirmDeleteFavoriteDialog(
                     style = MaterialTheme.typography.titleSmall,
                 )
                 Text(
-                    text = favoriteSummary(item, remember(item) { item.favoritePoints() }),
+                    text = favoriteSummary(item),
                     style = MaterialTheme.typography.bodySmall,
                 )
                 Text(

@@ -12,11 +12,18 @@ private const val EARTH_RADIUS_M = 6_371_000.0
 fun haversineMeters(
     a: LatLng,
     b: LatLng,
+): Double = haversineMeters(a.lat, a.lng, b.lat, b.lng)
+
+internal fun haversineMeters(
+    startLat: Double,
+    startLng: Double,
+    endLat: Double,
+    endLng: Double,
 ): Double {
-    val lat1 = Math.toRadians(a.lat)
-    val lat2 = Math.toRadians(b.lat)
+    val lat1 = Math.toRadians(startLat)
+    val lat2 = Math.toRadians(endLat)
     val dLat = lat2 - lat1
-    val dLng = Math.toRadians(b.lng - a.lng)
+    val dLng = Math.toRadians(endLng - startLng)
     val h =
         sin(dLat / 2) * sin(dLat / 2) +
             cos(lat1) * cos(lat2) * sin(dLng / 2) * sin(dLng / 2)
