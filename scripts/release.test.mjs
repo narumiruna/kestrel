@@ -5,6 +5,7 @@ import { mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "nod
 import { tmpdir } from "node:os";
 import { join, resolve } from "node:path";
 import test from "node:test";
+import { gunzipSync } from "node:zlib";
 
 const metadata = resolve("scripts/resolve-release-metadata.sh");
 const publisher = resolve("scripts/publish-release.sh");
@@ -154,6 +155,126 @@ test("pre-tag checks reject drift, invalid codes and unexpected release identiti
     writeFileSync(gradle, properties.replace("appVersionCode=20", "appVersionCode=" + code));
     assert.throws(() => validate([release]), /Invalid appVersionCode/);
   }
+});
+
+test("the release job verifies private retention before either public upload", () => {
+  const workflow = read(".github/workflows/release.yml");
+  const verify = workflow.indexOf('"$apksigner" verify');
+  const retain = workflow.indexOf('git show "$GITHUB_WORKFLOW_SHA:scripts/retain-release-mapping.sh"');
+  const upload = workflow.indexOf("uses: actions/upload-artifact@");
+  const publish = workflow.indexOf("bash scripts/publish-release.sh");
+  assert.ok(verify > 0 && verify < retain && retain < upload && upload < publish);
+  assert.match(workflow.slice(retain, upload), /bash "\$RUNNER_TEMP\/retain-release-mapping.sh"/);
+  assert.doesNotMatch(workflow.slice(verify, publish), /continue-on-error|if: always\(\)/);
+  assert.equal(workflow.match(/secrets\.ANDROID_MAPPING_TOKEN/g)?.length, 1);
+});
+
+function mappingFixture(t, compiler = "R8") {
+  const dir = directory(t);
+  const apk = "kestrel-0.10.1-release.apk";
+  const folder = join(dir, "app/build/outputs/apk/release");
+  const maps = join(dir, "app/build/outputs/mapping/release");
+  const mapping = join(maps, "mapping.txt");
+  mkdirSync(folder, { recursive: true });
+  mkdirSync(maps, { recursive: true });
+  const id = "a".repeat(64);
+  const marker = compiler === "R8" ? { "pg-map-id": id } : { backend: "dex" };
+  writeFileSync(join(dir, "classes.dex"), `dex\0~~${compiler}${JSON.stringify(marker)}\0`);
+  run(dir, "zip", ["-q", join(folder, apk), "classes.dex"]);
+  const sha = (bytes) => createHash("sha256").update(bytes).digest("hex");
+  const body = "example.Secret -> a:\n";
+  const text = `# pg_map_id: ${id}\n# pg_map_hash: SHA-256 ${sha(body)}\n${body}`;
+  const head = run(".", "git", ["rev-parse", "HEAD"]).trim();
+  const gitDir = run(".", "git", ["rev-parse", "--absolute-git-dir"]).trim();
+  const digest = sha(readFileSync(join(folder, apk)));
+  writeFileSync(
+    join(dir, "gh"),
+    `#!/usr/bin/env bash
+set -eu
+[[ $GH_TOKEN == fake && $GH_REPO == owner/vault ]]
+case "$1 $2" in
+  'api repos/owner/vault')
+    printf '%s' "$META" | jq -r "$4" ;;
+  'release upload')
+    [[ $3 == android-r8 && $# == 4 && $FAIL != upload ]]
+    cp "$4" "$(basename "$4")" ;;
+  'release download')
+    [[ $3 == android-r8 && $4 == --pattern && $6 == --output && $7 == - && $FAIL != download ]]
+    if [[ $FAIL == corrupt ]]; then printf bad; else cat "$5"; fi ;;
+  *) exit 1 ;;
+esac
+`,
+    { mode: 0o755 },
+  );
+  const retain = (env = {}) =>
+    run(dir, "bash", [resolve("scripts/retain-release-mapping.sh")], {
+      PATH: dir + ":" + process.env.PATH,
+      GIT_DIR: gitDir,
+      RUNNER_TEMP: dir,
+      GITHUB_EVENT_NAME: "push",
+      GITHUB_REPOSITORY_OWNER: "owner",
+      GITHUB_RUN_ID: "42",
+      GITHUB_RUN_ATTEMPT: "1",
+      GH_TOKEN: "fake",
+      ANDROID_MAPPING_REPOSITORY: "vault",
+      META: JSON.stringify({ full_name: "owner/vault", visibility: "private", fork: false }),
+      FAIL: "",
+      APK_NAME: apk,
+      RELEASE_TAG: "v0.10.1",
+      VERSION_CODE: "21",
+      ...env,
+    });
+  const asset = (attempt) => join(dir, `v0.10.1-21-${head}-${digest}-42-${attempt}.txt.gz`);
+  return { retain, mapping, text, asset };
+}
+
+test("tag and retry retain the exact mapping under distinct APK-bound names", (t) => {
+  const { retain, mapping, text, asset } = mappingFixture(t);
+  writeFileSync(mapping, text);
+  assert.doesNotMatch(retain(), /example\.Secret/);
+  retain({ GITHUB_EVENT_NAME: "workflow_dispatch", GITHUB_RUN_ATTEMPT: "2" });
+  for (const n of [1, 2]) assert.equal(gunzipSync(readFileSync(asset(n))).toString(), text);
+});
+
+test("reject missing, stale or damaged mappings and unsafe destinations before upload", (t) => {
+  const { retain, mapping, text, asset } = mappingFixture(t);
+  assert.throws(() => retain(), /Missing R8 marker or mapping/);
+  for (const [data, error] of [
+    ["", /Missing R8 marker or mapping/],
+    [text.replace("a".repeat(64), "b".repeat(64)), /map ID does not match/],
+    [text + "changed", /Invalid mapping content hash/],
+  ]) {
+    writeFileSync(mapping, data);
+    assert.throws(() => retain(), error);
+  }
+  writeFileSync(mapping, text);
+  assert.throws(() => retain({ GH_TOKEN: "" }), /Missing ANDROID_MAPPING_TOKEN/);
+  assert.throws(() => retain({ ANDROID_MAPPING_REPOSITORY: "other/vault" }), /repository name/);
+  for (const [full_name, visibility, fork] of [
+    ["owner/vault", "public", false],
+    ["other/vault", "private", false],
+    ["owner/vault", "private", true],
+  ]) {
+    assert.throws(
+      () => retain({ META: JSON.stringify({ full_name, visibility, fork }) }),
+      /Expected a dedicated private mapping repository/,
+    );
+  }
+  assert.throws(() => readFileSync(asset(1)), { code: "ENOENT" });
+});
+
+test("an upload error or failed read-back stops the release", (t) => {
+  const { retain, mapping, text } = mappingFixture(t);
+  writeFileSync(mapping, text);
+  for (const FAIL of ["upload", "download", "corrupt"]) assert.throws(() => retain({ FAIL }));
+});
+
+test("only a confirmed legacy D8 retry can run without a mapping", (t) => {
+  const { retain } = mappingFixture(t, "D8");
+  assert.throws(() => retain());
+  retain({ GITHUB_EVENT_NAME: "workflow_dispatch", GH_TOKEN: "" });
+  const unknown = mappingFixture(t, "unknown");
+  assert.throws(() => unknown.retain({ GITHUB_EVENT_NAME: "workflow_dispatch" }));
 });
 
 test("publication retries never replace a release or recreate a tag", (t) => {

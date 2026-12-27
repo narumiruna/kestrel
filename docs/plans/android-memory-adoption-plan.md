@@ -20,7 +20,7 @@ Updated: 2026-12-28
 - 對照 F0：`12f0abab977743ea8a6329a94357323bb291f70f`。原型：`6ecf728cee36306282630a3c54e24c6b694dc8ef`，位於本機 `narumi/perf/android-memory-release` 的歷史中。**比較兩棵樹，不直接 cherry-pick 原型提交**：其父版是 10111，單獨套用只會移除 A5；也不要合併整條實驗分支或用原型覆寫較新的量測工具。
 - 原型移植範圍：以上述兩個完整 SHA 對照 `app/`、`gradle/libs.versions.toml` 及 `scripts/android_memory/test_summary_queries.py`。原差異共 38 個檔案，已核對來源。審查整合後的實作請以本分支下列 F0 基準為起點，不需取得私有的實驗 APK。
 - `scripts/android_memory/README.md`、`fixtures.py`、`sample.py`、`paired.py`、`frames.py`（後四者同目錄）：沿用目前分支的合成資料、數字正規化及採樣規則。若目標分支缺少這些檔案，從 `9e4831f1abad97909c1bd764db90da0843df97ce` 取得對應測試依賴，不倒退到舊工具。工具不負責安裝或匯入資料。
-- `docs/android-app-guide.md`、`docs/operations.md` 的 Android release signing、`.github/workflows/release.yml`、`.changenote/README.md`：維持使用者行為、簽章保護及發布說明規則，不變更發布流程。
+- `docs/android-app-guide.md`、`docs/operations.md` 的 Android release signing、`.github/workflows/release.yml`、`.changenote/README.md`：維持使用者行為、簽章保護、發布觸發條件和公開 APK 流程。PR #453 審查發現 A4 的 mapping 在觸發後才產生，故在公開 APK 前增加同次建置的私有留存檢查。
 
 ## Non-Goals
 
@@ -57,6 +57,7 @@ Updated: 2026-12-28
 - [ ] 以 Java 26 分次執行 `just android-check`、`just android-lint`、`just android-resource-lint`、`just android-test`、`just android-build`、`./gradlew :app:assembleDebugAndroidTest`、`just android-ui`。編譯 instrumentation 不等於已執行。若再現既有 35/36 參考圖差異，保留失敗結果並用相同工具鏈的乾淨基準在儲存庫外重比，不改參考圖、不自行豁免。 **既有參考圖檢查未通過；另與乾淨基準比對相同。**
 - [x] 驗證缺少簽章設定時仍拒絕 Release。在既有本機簽章授權範圍內，以 `just release` 從同一基準分別建置第 4 節的五個版本。依 `docs/operations.md` 用 apksigner 驗證同簽章、同版本及 ABI，逐一記錄來源、實際套件及 APK SHA-256。確認 00000 未縮減，其餘四版有 R8 標記、匹配的 mapping ID 和資源報告；把 mapping 與該次 APK 成對私存。若授權或必要工具不可用，簽章與後續 Release 測試 **blocked（H3）**，不可用 Debug 代替。
 - [x] 比對最終來源與原型差異，確認無 A2、A5、實驗開關或額外權限。為第 4 節準備相同基準的對照、空／小／大庫摘要、裝置與版本核對表及匿名記錄格式；不把舊 APK 當成新交付版本的驗收證據。
+- [x] **A4 發布檢查（PR #453）**：在同一個 Release job 核對已簽章 APK 與 mapping 的 ID 和內容雜湊，再將 mapping 傳至同擁有者的私有儲存庫並讀回比對。以模擬 GitHub 及本機產物驗證標籤發布、重試、舊 D8、資料不符、非私有目的地和傳輸失敗，不觸發正式發布。11 項發布測試、actionlint 與 zizmor 通過。以 `4ba28d1` 的簽章 APK 和模擬 GitHub 驗證兩條路徑，解壓後均與 57,890,840 bytes 的 mapping 完全相同；移除測試連結後 R8 重試失敗，F0 的 D8 重試通過。未連線寫入，正式環境設定與驗收見 H3。
 
 ### 4. 功能與實機採用門檻
 
@@ -144,7 +145,7 @@ Updated: 2026-12-28
 
 ## Completion Checklist
 
-- [x] 核對最終差異只有 F0 基準上的 A1、A3、A4 及必要的測試、文件與發布說明；保留原研究與所有未完成項目。
+- [x] 核對最終差異只有 F0 基準上的 A1、A3、A4 及必要的測試、A4 私有留存檢查、文件與發布說明；保留原研究與所有未完成項目。
 - [ ] 核對精確提交的本機檢查、簽章、R8 mapping、裝置功能結果和實機配對資料可追溯；基準問題、缺樣和未通過項目均有明確處置。
 - [ ] 核對採用門檻與 H1～H4 外部證據。必要證據不足時保持計畫開啟；全部通過後才依儲存庫規則封存本計畫的儲存庫副本，保留本機計畫與附件。
 
@@ -152,5 +153,5 @@ Updated: 2026-12-28
 
 - **H1｜裝置擁有者** — 已獲准使用本輪拋棄式模擬器做本機互動測試，及在 moto g34 5G 覆蓋安裝同簽章 Debug、停止定位和操作量測。仍需指定可反覆安裝同簽章 Release 的獨立測試手機及隔離 mock 測試範圍；額外語系版面驗證需具備定位設定的拋棄式環境。安裝或 instrumentation 可能中斷播放或清除收藏與偏好。原手機的 Debug 與 Release 簽章不同，不在該手機解除安裝或以 Release 取代。
 - **H2｜資料與帳號管理者** — 核准隔離合成庫載入與同簽章升級路徑、拋棄式帳號、測試伺服器及同步／遠端指令範圍。未提供前，僅完成不依賴它們的本機測試與準備，不使用正式資料。
-- **H3｜簽章與發布維護者** — 沿用已授權的本機建置及驗證範圍；僅在權限失效時由擁有者恢復本機簽章環境，不在對話傳送祕密。正式發布前須確認能私下保存與正式 APK 完全配對的 R8 mapping；不能用本機測試版 mapping 代替。不得公開上傳。
+- **H3｜簽章與發布維護者** — 沿用已授權的本機建置及驗證範圍；僅在權限失效時由擁有者恢復本機簽章環境，不在對話傳送祕密。正式發布前須依 `docs/operations.md` 設定專用私有儲存庫、限定範圍的權杖，在獲准的隔離環境驗證同次建置留存、下載與重試；不能用本機測試版 mapping 代替。不得公開上傳。
 - **H4｜畫面驗收者** — 依相同視角的對照確認地圖可讀性、切頁、滑動及縮圖品質。未確認前不宣稱硬體相容或可發布。推送、開 PR、合併與發布依各自授權另行處理。
