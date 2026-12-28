@@ -1,5 +1,19 @@
 # Changelog
 
+## 0.12.4
+
+### Patch Changes
+
+- Keep the Favorites scroll position while the list reloads after returning from another tab.
+
+- Reduce memory use in Favorites and the map target chooser by loading route geometry only for visible rows and selected items. A pending preview no longer takes you back to the map after you leave Favorites.
+
+- Fixed a blank map on Android after returning from the Home screen. Kestrel still releases the map while in the background.
+
+- Use OpenGL ES for Android maps to reduce graphics memory use without lowering map detail.
+
+- Reduce the size and startup memory footprint of Android release builds by removing unused code and resources.
+
 ## 0.12.3
 
 ### Patch Changes
