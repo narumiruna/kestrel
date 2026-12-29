@@ -37,7 +37,7 @@ Navigation and content were designed to share a surface hierarchy. Map polish he
 
 ## Visual artifacts
 
-The connected Android device was initially available over adb but locked behind the system keyguard during this run. `adb shell wm dismiss-keyguard` did not dismiss it, so real device screenshots could not be captured without user interaction. A later retry restarted adb, but no devices/emulators were attached. To keep the plan verifiable in-repo, source-based before / after visual snapshot SVGs were saved here:
+The connected Android device was initially available over adb but locked behind the system keyguard during this run. `adb shell wm dismiss-keyguard` did not dismiss it, so real device screenshots could not be captured without user interaction. A later retry restarted adb, but no devices/emulators were attached. The following SVGs illustrate the changes from source code. They are not device screenshots:
 
 | Screen | Before | After |
 |---|---|---|

@@ -1,6 +1,6 @@
 # Kestrel Cloud Backend
 
-Hono + Prisma backend workspace for the location/route sync platform described in `docs/plans/2026-05-10_product-roadmap-plan.md`.
+The Backend uses Hono and Prisma to sync locations and routes.
 
 ## Included foundation
 

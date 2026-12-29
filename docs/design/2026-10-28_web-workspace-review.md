@@ -4,8 +4,6 @@
 
 At the reviewed revision, five findings needed implementation. The two highest-priority findings affected unsaved work. The proposed image shows a safer Map workspace and a Library return flow. This document records the evidence and the image's design contract; it does not report implemented fixes.
 
-Implementation tasks belong to the existing [workspace information architecture plan](../plans/2026-09-23_web-workspace-information-architecture-plan.md#plan). Do not create a second checklist for the same work.
-
 ## Review conditions
 
 - Source: `main` at `6c78465023c850aaf9df40f019571a18fb670323`, after PRs #368 and #369.
@@ -16,7 +14,7 @@ Implementation tasks belong to the existing [workspace information architecture 
 - Coverage: Map Route, Map Place, Library, and Account Preferences were inspected. This is not a complete authentication, security, accessibility, localization, or responsive audit.
 - Limitation: the basemap reached loading/unavailable states during capture. Route geometry, tile quality, and production map availability are not verified. The map in the generated proposal is illustrative, not browser evidence.
 
-The review measured 260px on the left and 350px on the right. Do not rebuild the existing Route tabs, expanded waypoint list, sticky save bar, or Account navigation from historical plan descriptions.
+The review measured 260px on the left and 350px on the right. Reuse the existing Route tabs, expanded waypoint list, sticky save bar, and Account navigation.
 
 ## Findings
 
@@ -91,7 +89,7 @@ The image is not a literal data or control specification:
 - Its pictured Share label means the latest saved revision, not a fixed Revision 2.
 - Existing marker/list selection behavior, focus visibility, and accessible names remain required.
 - No new preview pane, autosave, offline draft storage, bulk operation, map/search provider, AI generation action, or device-assignment feature is part of this review.
-- The broader plan's existing master-detail, Account, and responsive tasks remain open. This image neither completes nor removes them.
+- The image does not resolve the outstanding work on the master-detail layout, Account, or responsive behavior.
 
 ### Regeneration brief
 
@@ -99,9 +97,7 @@ Generate a landscape engineering design board titled `Kestrel Cloud · safer wor
 
 ## Implementation verification
 
-The [plan](../plans/2026-09-23_web-workspace-information-architecture-plan.md#plan) owns the unchecked implementation tasks. Apply these acceptance cases to those tasks:
-
-| Finding | Required evidence before checking its task |
+| Finding | Required evidence for the fix |
 | --- | --- |
 | F1 | Dirty/new Place and Route retain exact draft values and selection after successful, failed, changed-source, and deleted-source Refresh. No discard dialog opens. A clean item can refresh. Header freshness is distinct from Save status. |
 | F2 | Back/Forward, context links, Account links, Sign out, and unload have explicit dirty/clean cases. Repeated Cancel retains draft/session/history and returns focus. Confirm replays once, with no history growth or double logout. |
@@ -109,13 +105,13 @@ The [plan](../plans/2026-09-23_web-workspace-information-architecture-plan.md#pl
 | F4 | Delete first/middle/last/only row under filtering and sorting. Verify next/previous/results-heading focus. Failure and cancellation retain a connected trigger and do not lose context. |
 | F5 | At 1440×900 light, five-waypoint clean/dirty/new/error states expose their completion actions within the inspector. One fit control remains. Long names wrap safely. Existing keyboard waypoint operations and 50/1000-point behavior do not regress. |
 
-For the focused review fixes, use Chrome DevTools at the existing desktop baseline. Do not add viewport or appearance matrices to this review; the broader plan retains its separately requested checks. Keep captures outside the repository.
+For the focused review fixes, use Chrome DevTools at the existing desktop baseline. Keep additional viewport and appearance checks separate from this review. Keep captures outside the repository.
 
 ## Documentation PR checks
 
 The current source passed `just web-check`, `just web-lint`, `just web-test` (209 tests), `just web-typecheck`, `just web-build`, and `just i18n-check` (18 locales). The local runtime was Node.js 26.10.0, not the CI Node.js 22 runtime. Web check/lint retained 43 existing warnings and one Biome schema-version notice; no source or configuration was changed to suppress them.
 
-Document hooks passed. Link/source-range validation passed for 21 existing or added references and confirmed that all 34 unfinished tasks and completion checks remain open. One unchanged broken README link to `2026-10-22_personal-ai-provider-settings-plan.md` remains outside this review's scope. The browser results above reproduce existing issues; these checks do not establish that F1–F5 are fixed.
+Document hooks passed. The review verified 21 links and source ranges. The browser results above reproduce existing issues; these checks do not establish that F1–F5 are fixed.
 
 ## Retained local evidence
 
