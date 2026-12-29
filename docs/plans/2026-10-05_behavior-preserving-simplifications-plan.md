@@ -12,7 +12,7 @@ The original, untracked root `PLAN.md` was deleted at the user's explicit reques
 
 Keep shared behavior inside its owning workspace. Use concrete domain operations, not generic CRUD, search, request, or UI frameworks.
 
-This plan covers the original eight findings. The six changes in `archived/2026-09-21_behavior-preserving-simplifications-plan.md` are already delivered and are not repeated here. The evidence paragraphs in steps 2–9 describe the pre-refactor source at base `5bac5a3`; they are not descriptions of current duplication or unused code. Checked tasks retain the historical execution evidence below, subject to the reopened verification tasks. Recheck current callers before further work.
+This plan covers the original eight findings, not the six changes already delivered under `archived/2026-09-21_behavior-preserving-simplifications-plan.md`. The evidence paragraphs in steps 2–9 describe the pre-refactor source at base `5bac5a3`; they are not descriptions of current duplication or unused code. Checked tasks retain the historical execution evidence below, subject to the reopened verification tasks. Recheck current callers before further work.
 
 ### Review-session baseline
 

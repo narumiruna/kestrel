@@ -4,7 +4,7 @@
 
 Add complete UI localization to the Android app and Web UI for the 18 languages below. Use English (`en`) for first use and as the fallback. Let users change and save their language without an account. Preserve mock playback, local data, cloud sessions, remote control, and existing URLs.
 
-Implementation is on `narumi/feat/cross-platform-i18n`, based on `origin/main` at `faae335`. The newer 15 km/h and PingPong route defaults are preserved. Unchecked items remain acceptance requirements; qualified translation review and missing screenshot references block completion.
+Implementation is on `narumi/feat/cross-platform-i18n`, based on `origin/main` at `faae335`. The newer 15 km/h and PingPong route defaults are preserved. Unchecked items remain acceptance requirements. Completion is blocked because qualified translation review is pending and screenshot references are missing.
 
 ## Context (pre-change baseline)
 

@@ -20,11 +20,11 @@ To end the current session, select **Sign out** beside your username at the bott
 
 ## Sign in to Android with a QR code
 
-When the server enables Android QR login, open **Account → Security → Sign in with a QR code** and choose **Create Android login code**. The code lasts five minutes and requires a Web session created within the previous ten minutes; sign in again through the normal login page when prompted.
+You can create a code only if the server enables Android QR login and your Web session was created within the previous ten minutes. If prompted, sign in again through the normal login page. If QR login or Google Play services is unavailable, use your password and an authenticator or recovery code, or OIDC if enabled.
 
-Scan the code from the signed-out Android app. Before approving, compare the username, server, Android device label, and six-digit matching code on both screens. Only the same active Web session that created the attempt can approve or cancel it. The completed Android session appears under **Active sessions** and can be revoked independently. QR login starts cloud sync but does not enable Web remote control.
+Open **Account → Security → Sign in with a QR code** and choose **Create Android login code**. The code lasts five minutes. Do not send a QR screenshot to another person: it is a short-lived bearer capability even though it contains no password or session token.
 
-Cancel or create a new code if the device is unexpected, any displayed value differs, or another device claimed the code. Do not send a QR screenshot to another person: it is a short-lived bearer capability even though it contains no password or session token. If QR login or Google Play services is unavailable, use your password and an authenticator or recovery code, or OIDC if enabled.
+Scan the code from the signed-out Android app. Only the same active Web session that created the attempt can approve or cancel it. Before approving, compare the username, server, Android device label, and six-digit matching code on both screens. Cancel or create a new code if the device is unexpected, any displayed value differs, or another device claimed the code. The completed Android session appears under **Active sessions** and can be revoked independently. QR login starts cloud sync but does not enable Web remote control.
 
 ## Create or edit a route
 
@@ -43,6 +43,8 @@ The map is a live preview of the draft. Kestrel does not auto-save routes.
 
 ## Add and edit waypoints
 
+Routes require 2–1000 waypoints. Latitude must be from −90 to 90 and longitude from −180 to 180.
+
 You can build the same path with pointer, touch, or keyboard:
 
 - In **Edit**, choose **Add on map** in the bottom bar and click the map to append points. Press Escape to stop adding.
@@ -51,8 +53,6 @@ You can build the same path with pointer, touch, or keyboard:
 - Drag a numbered map marker to move it.
 - Select a marker or a row in **Waypoints**. At low zoom, some marker labels are hidden. Use the list to select a point precisely.
 - Open **Waypoints** to reorder, duplicate, edit, or remove a point.
-
-Routes require 2–1000 waypoints. Latitude must be from −90 to 90 and longitude from −180 to 180.
 
 ### Undo and Redo
 
@@ -76,14 +76,14 @@ This adds a visible return segment instead of letting playback jump directly fro
 
 Manual editing needs no AI setup. It connects ordered waypoints with direct segments, not road snapping. Moving or removing points can cut corners, including after an assistant proposal.
 
-In **Editor → Edit**, choose **Suggest a path**.
+In **Account → AI assistant**, connect your provider and save an image-capable **chat** model and thinking setting. Kestrel does not substitute another model.
 
-1. In **Account → AI assistant**, connect your provider and save an image-capable **chat** model and thinking setting. Kestrel does not substitute another model.
+1. In **Editor → Edit**, choose **Suggest a path**.
 2. Describe a visible path change (up to 2000 characters). Optionally enter a loop target from **0.1 to 20 km**.
 3. Choose **Capture map**. Review the exact PNG, capture time, dimensions, source, and selected provider/model. Capture includes the map, visible route markers/labels/leaders, and attribution, not the whole page, inspector, account UI, Places, or device data.
 4. Confirm image transfer, then choose **Generate path**. Opening the assistant, typing, and capture do not call the inference provider. Removing the image prevents submission; capture and confirm a new one. There is no image-free fallback.
-5. Review the separate approximate candidate on the existing map, point count, measured distance, source, and any loop error. Use **Apply path** once to replace only the path as one Undo step, or **Discard suggestion**. Confirm separately if event-bearing waypoints will be removed.
-6. Use **Save route** when ready. Apply does not save, share, sync, or send a device command. Retained and moved waypoints keep their speed and pause settings. New points have no speed or pause overrides.
+5. Review the separate approximate candidate on the existing map. Check its point count, measured distance, source, and any loop error. Use **Apply path** once to replace only the path as one Undo step, or **Discard suggestion**. Confirm separately if event-bearing waypoints will be removed.
+6. Apply does not save, share, sync, or send a device command. Retained and moved waypoints keep their speed and pause settings. New points have no speed or pause overrides. Use **Save route** when ready.
 
 ### Capture limits and source permission
 

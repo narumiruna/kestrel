@@ -27,7 +27,7 @@ Implementation is ready for a PR checkpoint, not final UI acceptance. Keep this 
 - [ ] Launch a new isolated Android Emulator, install the debug app and interaction APK, verify the changed flows and save actual emulator screenshots outside the repository.
 - User requested emulator verification. Do not operate a physical device or wipe an existing AVD.
 - Emulator installation has not started. The original disk-space blocker cleared after free space rose from about 5 GiB to 14 GiB (about 13 GiB at PR preparation). The user then requested a PR handoff to another computer, so verification remains pending there rather than blocked by disk space on this machine.
-- Provision an Emulator and an AOSP system image matching the new computer's CPU architecture. The inspected macOS ARM64 Emulator and API 35 image require about 2.8 GiB extracted, plus download staging and writable AVD storage; check the destination's free space before installing.
+- Before installing, check the destination's free space. The inspected macOS ARM64 Emulator and API 35 image require about 2.8 GiB extracted, plus download staging and writable AVD storage. Provision an Emulator and an AOSP system image that match the new computer's CPU architecture.
 
 ## Validation boundaries
 
@@ -64,7 +64,7 @@ Implementation is ready for a PR checkpoint, not final UI acceptance. Keep this 
    ```
 
 3. Create a disposable AVD and identify its serial with `adb devices -l`. Target that emulator explicitly for every install, instrumentation, input and screenshot command. Install the debug app and interaction APK from `app/build/outputs/apk/`; run only `FavoritesPreviewInteractionTest` and `WorkflowInteractionTest` with `AndroidJUnitRunner`. Do not run cloud/device smoke tests, connect a real account, or target a physical device.
-4. Verify the real App: save a point preview and a route preview, search/filter/sort Favorites, clear an empty search, and reach row actions at short height and 2x text. Confirm preview saving does not start playback. Record emulator/API details and test results here; keep screenshots outside the repository.
+4. Test the installed app on that emulator: save a point preview and a route preview, search/filter/sort Favorites, clear an empty search, and reach row actions at short height and 2x text. Confirm preview saving does not start playback. Record emulator/API details and test results here; keep screenshots outside the repository.
 5. For host preview regeneration, create a local Gradle init script that redirects `validateDebugScreenshotTest.testEngineInput.previewImageOutputDir`, `diffImageOutputDir`, `junitXmlOutputDirectory` and the task's HTML report to an external directory. The previous `/tmp` script is not a repository dependency. Run `:app:validateDebugScreenshotTest --init-script <local-script>`; rendering can succeed while comparison still reports missing reference images. Only approved references may establish a comparison baseline, and image binaries must never enter Git.
 
 Related work: open PR #271 (`narumi/fix/favorites-list-space`) also changes Favorites layout and toolbar behavior. Review merge ordering and resolve overlapping edits before combining the branches; it has not been merged or incorporated here.

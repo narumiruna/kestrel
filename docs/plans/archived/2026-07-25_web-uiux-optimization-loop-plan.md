@@ -169,7 +169,7 @@
 - [x] 實作Iteration 1 approved theme，保留capabilities／state／cancel semantics；抽出shared `BrandMark`、統一Map chrome高度／brand、收斂Library scale與row action emphasis，並補account username autofill context；三個sampled journeys均保留原流程。
 - [x] 重跑Iteration 1 journeys並執行`just web-check`、`just web-lint`、`cd web && npm run typecheck`、`git diff --check`；全部通過，Chrome after evidence無horizontal overflow或新console error，`web/next-env.d.ts`已恢復為pre-existing diff且未納入stage。
 - [x] 若仍有P0／P1／P2，依同一protocol逐輪新增並完成「random audit → one coherent improvement → Chrome after-smoke → required gates → focused commit」tasks；Iteration 2修正Auth identity，Iteration 3修正controlled confirmation focus recovery，均有獨立evidence與commit。
-- [x] 執行一輪全新的三journeyfinal audit；`2026-07-25T05:38:58.655576+00:00`隨機抽中Share、Map Route、Device，三者在所有修正後均無P0／P1／P2、無app console error且無horizontal overflow，evidence見Iteration 3。
+- [x] 針對三個 journey 執行一輪全新的 final audit；`2026-07-25T05:38:58.655576+00:00`隨機抽中Share、Map Route、Device，三者在所有修正後均無P0／P1／P2、無app console error且無horizontal overflow，evidence見Iteration 3。
 
 ### Phase 3 — Final verification and archive
 
@@ -252,4 +252,4 @@ Commit: <hash and Conventional Commit message>
 - [x] Keyboard、focus return、accessible names、non-color cues、contrast、target sizing與gesture alternatives在受影響flows通過review。
 - [x] Radix Themes／Radix Colors／radix-ui primitives維持唯一UI system，MapLibre維持唯一map backend，沒有新增重複dependency。
 - [x] 每輪required checks及最終Web build均通過，所有commits均focused、Conventional、無push、無image binaries、未包含pre-existing `web/next-env.d.ts`。
-- [x] 一輪新的三journeyaudit無P0／P1／P2，plan已完整勾選並移至`docs/plans/archived/`。
+- [x] 新一輪 audit 涵蓋三個 journey，未發現 P0／P1／P2，plan已完整勾選並移至`docs/plans/archived/`。

@@ -10,7 +10,7 @@ The user's latest color instruction replaces the initial deep-teal requirement. 
 
 - `RouteEditor.tsx` previously nested Path / Playback and Overview / Edit points controls and independently scrolled the waypoint list.
 - `RouteMapEditor.tsx` used fixed 56px fit padding and disabled marker selection outside editing.
-- Camera padding must reserve overlapping tools without counting panels twice.
+- Camera padding must reserve space for overlapping tools without counting panels twice.
 - No new application dependency, migration or API change was needed.
 
 ## Plan

@@ -2,7 +2,7 @@
 
 ## Goal
 
-Redesign the Kestrel Android interface around the goals of choosing, previewing, starting, monitoring, replacing, and saving mock locations and routes. Make consequential changes explicit and atomic, keep active state visible, preserve every existing workflow and stored value, and provide responsive and accessible behavior across supported Android form factors. Completion requires automated evidence for primary flows, preview/confirm/cancel semantics, navigation, failures, compatibility, responsive layouts, accessibility, and updated user documentation.
+Redesign the Kestrel Android interface so users can choose, preview, start, monitor, replace, and save mock locations and routes. Make consequential changes explicit and atomic. Keep active state visible and preserve every existing workflow and stored value. Provide responsive, accessible behavior across supported Android form factors. Completion requires automated evidence for primary flows, preview/confirm/cancel semantics, navigation, failures, compatibility, responsive layouts, accessibility, and updated user documentation.
 
 ## Context
 
@@ -14,7 +14,7 @@ The original problems were silent interruption of active playback when opening a
 
 - Keep three shallow destinations: `Map`, `Favorites`, and renamed `Settings`. `MainActivity` owns destination/back behavior and a compact playback-status surface outside Map.
 - Move screen orchestration into injectable feature state holders or ViewModels. Composables render explicit loading, empty, preview, active, saving/applying, success, error, disabled, and partial states instead of calling repositories directly.
-- Keep `LocationService.runtimeState` authoritative. Add request-correlated local operation outcomes so point/route start or replacement is acknowledged before UI success, and validate/prepare replacements before altering the old runtime. Never implement replacement as `stop()` followed by `setLocation()` / `startRoute()`.
+- Keep `LocationService.runtimeState` authoritative. Validate and prepare replacements before changing the existing runtime. Add request-correlated local operation outcomes so the UI shows success only after a point/route start or replacement is acknowledged. Never implement replacement as `stop()` followed by `setLocation()` / `startRoute()`.
 - Keep preview state separate from runtime state. `KestrelMap` renders distinguishable Current and Preview markers/routes while the current mock continues until confirmation.
 - Keep Room and DataStore as sources of truth. Editors hold drafts and persist only on explicit confirmation; failed writes retain the prior stored value and the editor draft.
 - Preserve existing JSON fields during known-field writes, including unknown future fields, while retaining `Json { ignoreUnknownKeys = true }`, nullable/defaulted new fields, stable `libraryItemId` identity, route modes, cloud registration, pending ACK, and session semantics.

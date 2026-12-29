@@ -13,19 +13,19 @@ Official evidence:
 - [Attribution Guidelines](https://osmfoundation.org/wiki/Licence/Attribution_Guidelines), static images, routing engines, and machine learning: attribute static images and the application. The routing safe harbour does not require attribution on each instruction unless the result forms a Derivative Database. The machine-learning example concerns training; it is not a source-specific ban on sending an attributed screenshot for inference. Recreating substantial OSM data remains subject to ODbL.
 - [Standard tile policy](https://operations.osmfoundation.org/policies/tiles/): normal rendering must keep attribution, browser Referer, identification, and HTTP cache behavior. Bulk download, prefetch, and default cache bypass are prohibited. Availability is best effort. OSMF can block access; the open-data license does not supply commercial hosting capacity.
 
-The supported operation is one attributed, user-selected screenshot sent with a request for transient visual inference. This permission comes from the content license, not from successful canvas export. Kestrel does not create a training dataset or reconstruct a road database. Users must retain applicable ODbL obligations if they redistribute derived data; this feature does not grant a different license to OSM content.
+The content license, not the ability to export the canvas, permits this use: sending one attributed, user-selected screenshot for transient visual inference. Kestrel does not create a training dataset or reconstruct a road database. Users who redistribute derived data must comply with the applicable ODbL obligations. This feature does not grant a different license to OSM content.
 
 ## Attribution after Apply and Save
 
 The PNG contains `© OpenStreetMap contributors` and the full copyright URL in a separate footer. Route editing and preview maps keep an OSM attribution link even when their base style changes. Keep Android's native attribution control visible.
 
-Only OSM-derived capture is enabled, so application-level route attribution can remain available without persisting an image or adding route provenance fields. Public route consumers must retain the source credit and applicable ODbL obligations described here. A future source with different persistence requirements needs a separate review; do not enable it by assuming this decision applies.
+Because capture uses only OSM-derived imagery, the application can retain route attribution without storing images or adding route provenance fields. Public route consumers must keep the source credit and meet the applicable ODbL obligations. Review any source with different persistence requirements separately before enabling it.
 
 ## Disabled source
 
 `satellite` uses [Esri World Imagery](https://www.arcgis.com/home/item.html?id=10df2279f9684e4a9f6a7f08febac2a9). [Esri legal terms](https://www.esri.com/en-us/legal/terms/full-master-agreement) and [data attribution terms](https://www.esri.com/en-us/legal/terms/data-attributions) do not, by themselves, establish permission for this application's MapLibre screenshot-to-model and derived-path flow.
 
-Satellite capture is disabled. Do not treat an AI-training restriction as a proven inference prohibition; the unresolved transfer and derived-output permission is enough to keep this capture source disabled. The source/account owner must obtain the required supplier permissions and resolve output attribution before enabling it. No account action or supplier request was performed.
+Satellite capture remains disabled because permission to transfer images and derive paths is unresolved. A restriction on AI training does not by itself establish a ban on inference. Before enabling capture, the source or account owner must obtain the required supplier permissions and resolve output attribution. The review involved no account action or supplier request.
 
 ## AI provider and retention
 
@@ -33,4 +33,4 @@ Users supply their own provider credentials. No shared AI account or routing/sea
 
 Kestrel keeps assistant prompts and images only in memory for the editor session. Manual Save stores approved route geometry. Asking the SDK not to cache prompts does not guarantee upstream deletion or prevent training. Account owners must check their chosen provider's current product/account terms.
 
-A disconnected stream is not proof that upstream processing stopped. Local cancellation does not guarantee that the provider will stop processing, waive charges, or delete data. No live inference or provider-account permission change is part of fixture verification.
+Neither a disconnected stream nor local cancellation proves that the provider stopped processing. Cancellation does not guarantee that the provider will waive charges or delete data. Fixture verification does not include live inference or changes to provider account permissions.
