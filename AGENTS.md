@@ -4,10 +4,8 @@
 
 ## Documentation
 
-- Read the [project memory](docs/MEMORY.md) before complex debugging, design work, or changes to workflows or security.
-  - Treat the current code and configuration as the source of truth.
-  - Keep entries brief and record only verified, reusable pitfalls (`GOTCHA`) or lasting preferences (`TASTE`).
-  - Do not record task history, speculation, or secrets.
+- Treat current code and configuration as the source of truth for implementation details.
+- Keep only verified, reusable project guidance here, not task history, speculation, or secrets.
 - For files in `web/public/docs/`, edit only the originals in `docs/`, then follow the [publishing instructions](web/README.md#public-api-documentation) to rebuild and verify the copies.
 
 ## Android and UI
@@ -15,13 +13,18 @@
 - Use Spotless and ktlint for Kotlin, keep trailing commas, and follow the [Detekt configuration](detekt.yml).
 - Declare new DataStore fields as nullable with a default value (for example, `T? = null`).
   - Read with `ignoreUnknownKeys = true` and write with `encodePreservingUnknown` to preserve unknown fields.
+  - Carry unknown fields across list updates only when the entries have matching stable IDs.
 - Identify places, routes, and library items by stable IDs such as `libraryItemId`; `name` is for display only and need not be unique.
 - In Compose, collect `LocationService.runtimeState` to determine the mock location state instead of inferring it from `remember`.
 - Replace an active mock directly with `setLocation()` or `startRoute()`.
   - Do not call `LocationService.stop()` first, as this can cause a race between foreground service start IDs.
+- Keep `MainActivity` in `singleTask` mode so external map links open in Kestrel's task.
 - Ensure `RouteGenerator` produces the same route for the same parameters and random seed.
+- In Backend mappers, sort stored waypoints by `sequence` rather than trusting the array order.
 - Use only MapLibre for Android and Web maps.
   - On the Web, do not resize markers with global `button` styles or override marker placement with `position`.
+  - In `RouteMapEditor`, update the route when its source exists or the style is ready; otherwise wait for `style.load`, not another `load`.
+- Prefer a consistent sans-serif typeface for English and CJK text on the Web.
 - Make the primary task and next step obvious, and reveal secondary actions as needed through clearly labeled, easy-to-find controls.
 - Check the existing workflow before adding buttons, navigation, or modes to avoid duplicate features and unnecessary clicks.
 
@@ -30,6 +33,7 @@
 - Run `just --list` at the repository root and prefer existing recipes.
 - Use JDK 26 for Android and Gradle, and Node.js 22 for Backend and Web.
   - Run `npm ci` at the repository root when first setting up Backend or Web and whenever `package-lock.json` changes.
+  - Use `node_modules/.bin/biome` from the repository root for Web checks because `npm exec -- biome` can install an unrelated package.
 - `just build` builds Android only.
 - `just format`, `just check`, and `just lint` cover only Android and Web; use `just backend-format` to format Backend code.
 
@@ -43,12 +47,13 @@
   - Writing to external systems (including pushes, merges, releases, and deployments) or performing any operation in production.
     - Merging a Release PR triggers production deployment and APK publication.
   - Deleting or overwriting data or modifying a database.
-    - This includes `just cloud-up`, which automatically runs migrations and seeds the database.
+    - Both `just cloud-up` and `just webtest-up` run migrations and seed their databases.
   - Changing the state of a physical device, including with `just br`, `just install`, or `just run`.
     - Confirm the target device and purpose first.
   - Running `just reset`, `pm clear`, connected instrumentation tests, or any workflow that uninstalls or might reinstall the app.
     - First warn the user that these actions can erase favorites, preferences, and mock location state.
-    - If the data must be preserved, back up DataStore with `adb shell run-as` before proceeding.
+    - If the data must be preserved, back up DataStore (including `files/datastore/kestrel_prefs.preferences_pb`) with `adb shell run-as` before proceeding.
+    - Never use `just reset` for smoke-test setup or rely on automatic restore.
 - The user must select Kestrel as the mock location app in Android Developer options.
 - Do not bypass Play Integrity or SafetyNet or claim that Kestrel can evade detection.
 - Do not implement track recording or GPX/KML import or export.
@@ -56,11 +61,16 @@
 ## Security and databases
 
 - Preserve the existing rules for safe retries, idempotency, revocation, and expiration across authentication, sessions, refresh tokens, TOTP, sync, and remote commands.
+  - Persist `refreshRequestId` before refreshing and reuse it only for retries of the same rotation.
+  - Preserve consumed-token history and use compare-and-set against the observed rotation when recovering the encrypted successor.
+  - On Android, bootstrap sync if the current user has no matching cursor or synced content lacks library items.
+- Do not apply new-password length requirements to sign-in or current-password verification.
 - Never include `Authorization` headers, request bodies, query strings, passwords, refresh tokens, TOTP codes, location data, or other secrets in [logs](docs/operations.md#what-may-be-logged).
 - When changing `backend/prisma/schema.prisma`, add a reviewable migration without rewriting existing migrations, then run `just backend-check` to regenerate Prisma Client and verify the changes.
 - Prisma does not roll back automatically; verify backups and follow the [recovery procedure](docs/operations.md#migration-rollback-and-recovery) before running migrations, restores, or `prisma migrate resolve` in production.
-- Deploy to production with `compose.yaml` only, never `compose.dev.yaml`.
-- Set all four `KESTREL_RELEASE_*` environment variables for Android releases.
+- Deploy to production with `compose.yaml` only; keep source bind mounts and hot reload in `compose.dev.yaml`.
+- Read `KESTREL_API_BASE_URL` in the Web proxy at runtime, not in a Next.js build-time rewrite.
+- Keep the release keystore outside the repository and set all four `KESTREL_RELEASE_*` environment variables for Android releases.
   - Never weaken the [signing checks](docs/operations.md#android-release-signing) or publish an unsigned APK.
 
 ## Testing and verification
@@ -70,12 +80,16 @@
 - Put pure Kotlin tests in `app/src/test/` and tests that require an Android `Context` in `app/src/androidTest/`.
 - For small Android changes, you can start with `./gradlew :app:testDebugUnitTest --tests '<fully-qualified-test-class-name>'`, but you must still run `just android-test` before finishing.
 - Verify browser behavior and appearance with Chrome DevTools, not Playwright.
+  - During the Web proof of concept, check only 1440×900 in light mode unless the user requests other views.
+  - In login smoke tests, check `location.pathname === '/login'` before filling or submitting the form to avoid editing a saved place or route after a redirect.
 - Store all verification screenshots outside the repository.
+- Give one manual smoke-test step at a time unless the user asks for the full checklist.
+- For approved remote-control smoke tests, use separate Android and Web sessions for the same disposable account.
 
 ## Git and releases
 
 - Stage only the intended paths and never use `git add -A` or `--no-verify`.
-- Never stage or commit binary images, including baselines, snapshots, and generated images.
+- Never stage or commit images (including baselines and snapshots), other binary files, or `*.tsbuildinfo` caches.
   - If a binary image appears in the staged diff, immediately unstage it and stop the commit.
 - Use Conventional Commits and omit `Co-Authored-By` and other agent attribution unless the user explicitly requests it.
 - Include one [`.changenote/*.md`](.changenote/README.md) file in the same PR for each independent change that affects a release.
