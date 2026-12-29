@@ -10,18 +10,18 @@ The GitHub Actions secrets in the table are required, with these conditions:
 - **Android QR login:** Keep `AUTH_ANDROID_QR_LOGIN_SECRET` set while creation is enabled and until existing attempts finish draining.
 - **AI credentials:** Set `ENCRYPTION_KEY` for AI credential methods.
 
-| Secret                          | Purpose                                                             | Rotation impact                                                                                                                                                                      |
-| ------------------------------- | ------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
-| `POSTGRES_USER`                 | PostgreSQL application/backup role                                  | Update PostgreSQL and deploy configuration together.                                                                                                                                 |
-| `POSTGRES_PASSWORD`             | PostgreSQL role password                                            | Rotate in PostgreSQL first, then update the secret and redeploy.                                                                                                                     |
-| `AUTH_ACCESS_TOKEN_SECRET`      | HMAC access-token signing                                           | Existing short-lived access tokens stop working; refresh sessions can obtain replacements.                                                                                           |
-| `AUTH_ANDROID_QR_LOGIN_SECRET`  | Matching-code and retry-safe Android QR exchange derivation         | In-flight attempts and their bounded exchange recovery fail; completed sessions are unaffected. Drain creation and wait at least 25 minutes before removing or rotating it.        |
-| `AUTH_OIDC_FLOW_ENCRYPTION_KEY` | Encrypts short-lived OIDC authorization state and exchange recovery | In-flight OIDC logins fail; existing sessions are unaffected. Configure only with all OIDC values.                                                                                   |
-| `AUTH_OIDC_CLIENT_SECRET`       | OIDC confidential-client secret                                     | In-flight/new OIDC logins fail until both sides use the new secret.                                                                                                                  |
-| `AUTH_TOTP_ENCRYPTION_KEY`      | Encrypts stored TOTP secrets                                        | Do not replace directly. Re-encrypt every stored TOTP secret during a maintenance migration, then update the secret.                                                                 |
-| `ENCRYPTION_KEY`                | Encrypts stored AI credentials and authorization interaction data   | Keep the current key value when renaming the variable. Key rotation requires the maintenance procedure in [`ai-provider-settings.md`](ai-provider-settings.md).                       |
+| Secret | Rotation impact |
+| --- | --- |
+| `POSTGRES_USER` | Update the PostgreSQL application/backup role and deploy configuration together. |
+| `POSTGRES_PASSWORD` | Rotate in PostgreSQL first, then update the secret and redeploy. |
+| `AUTH_ACCESS_TOKEN_SECRET` | Existing short-lived access tokens stop working; refresh sessions can obtain replacements. |
+| `AUTH_ANDROID_QR_LOGIN_SECRET` | In-flight attempts and their bounded exchange recovery fail; completed sessions are unaffected. Drain creation and wait at least 25 minutes before removing or rotating it. |
+| `AUTH_OIDC_FLOW_ENCRYPTION_KEY` | In-flight OIDC logins fail; existing sessions are unaffected. Configure only with all OIDC values. |
+| `AUTH_OIDC_CLIENT_SECRET` | In-flight/new OIDC logins fail until both sides use the new secret. |
+| `AUTH_TOTP_ENCRYPTION_KEY` | Do not replace directly. Re-encrypt every stored TOTP secret during a maintenance migration, then update the secret. |
+| `ENCRYPTION_KEY` | Keep the current AI credential key when renaming the variable. Key rotation requires the maintenance procedure in [`ai-provider-settings.md`](ai-provider-settings.md). |
 
-Use repository variables for `KESTREL_PUBLIC_URL`, `AUTH_ANDROID_QR_LOGIN_CREATION_ENABLED`, the OIDC issuer, client ID, and optional display name (see [`oidc.md`](oidc.md)). Set `KESTREL_PUBLIC_URL` to the HTTPS Web origin only. Use loopback HTTP only for development. Do not rely on a local `.env` for deployment.
+See the [deployment workflow](../.github/workflows/deploy.yml) for repository variables and [OIDC setup](oidc.md) for provider requirements. Set `KESTREL_PUBLIC_URL` to the HTTPS Web origin only. Use loopback HTTP only for development. Do not rely on a local `.env` for deployment.
 
 Generate a dedicated QR secret without reusing access-token, TOTP, or OIDC keys:
 
@@ -31,7 +31,7 @@ openssl rand -base64 32
 
 Before enabling Android QR login, apply source-aware ingress limits to `POST /api/backend/auth/android-login-attempts/:attemptId/claim` and `/exchange`. Ingress limits are required to protect against volumetric abuse. Do not log request bodies, fragments, or query strings.
 
-Monitor `android_qr_create`, `android_qr_claim`, `android_qr_approve`, `android_qr_deny`, `android_qr_expire`, and `android_qr_exchange` audit outcomes without collecting QR secrets or exact payloads.
+Monitor `android_qr_*` audit outcomes without collecting QR secrets or exact payloads.
 
 After deployment, verify readiness and request correlation:
 
@@ -59,13 +59,13 @@ The repository contains no reverse-proxy configuration or evidence of deployed s
 
 ### Process and recovery limits
 
-Assistant limits apply per Backend process. Do not assume that adding replicas enforces fleet-wide limits. Restart clears the rate counters and recent run IDs and does not resume active runs.
+Assistant limits apply per Backend process. Do not assume that adding replicas enforces fleet-wide limits. A restart cannot resume active runs.
 
 Do not treat the inference worker as an operating-system sandbox. Its runtime limits are not a container memory quota or a guarantee about native allocations.
 
 Before maintenance, stop new runs, abort active work, and clear unaccepted candidates and images. Keep drafts, routes, and personal AI connections.
 
-- **Recovery:** The database does not store images, prompts, or proposals. Reloading or restarting cannot recover chat or background work. Only a manual Save persists approved geometry. Saved routes remain usable without AI.
+- **Recovery:** Reloading or restarting cannot recover chat or background work. Only a manual Save persists approved geometry. Saved routes remain usable without AI.
 - **Billing:** Stopping a run or terminating a worker does not guarantee that the provider stops processing, deletes data, or issues a refund. Charges and retention can continue after Stop, stream loss, disconnect, or restart. There is no automatic retry or resume and no guarantee of exactly-once billing. Never replay a lost request automatically.
 - **Attribution:** Keep OSM image and application credit after Apply and Save, including Android's native attribution and credit for public and API consumers. Only OSM-based captures are enabled. Esri satellite capture stays disabled until the source or account owner obtains permission for transfer and derived output and resolves attribution. Kestrel does not require a provider approval step for an otherwise supported personal model.
 
@@ -200,14 +200,14 @@ Do not delete completed Android sessions. Sessions created through QR login must
    Keep the CLI, Action SHA and npm versions compatible when updating the workflow.
 2. Normal pushes to `main` let `release-pr.yml` create or update one Release PR. No pending notes means no new release. A manual **Release PR** run on `main` only refreshes the PR. To postpone the release, leave it open.
 3. Review migrations, key requirements and any required user actions. Changenote does not infer notes from history.
-4. Review the generated `CHANGELOG.md`, removed notes and bump. Check that `appVersionName`, both workspace versions and both entries in the root lockfile match. Expect one increment of `appVersionCode`, even for Web-only releases. To correct the PR, change the source notes on `main`, not the generated files on the bot branch.
+4. Review the generated `CHANGELOG.md`, removed notes and bump. Check [version consistency](../scripts/resolve-release-metadata.sh) and expect one increment of `appVersionCode`, even for Web-only releases. To correct the PR, change the source notes on `main`, not the generated files on the bot branch.
 5. Confirm the exact revision, required CI, signing, backups and production readiness before approving and merging. The Action verifies the managed merge and metadata before pushing one `vX.Y.Z` tag. Check both runs for that tag and confirm the GitHub Release contains the reviewed notes and `kestrel-X.Y.Z-release.apk`. Finish both paths before merging another Release PR.
 
 ### Recover a release
 
 - **No tag:** inspect the workflow log, managed PR, current commit and remote tags. After approval, rerun the original eligible push if its verified merge is still the latest release. A manual PR refresh cannot publish it. To stop automation, disable **Release PR** and cancel outstanding runs. Never enable two tag writers.
-- **Tag exists:** verify its commit and check the GitHub Release, APK and production deployment independently. Do not move the tag or re-run deployment to fix an APK. If no release exists, after approval run **Release** from `main` with that existing Changenote tag. It rebuilds from the tag and does not change the version. Pre-migration tags lack the managed changelog and are not eligible.
-- **Partial or conflicting release:** an existing published release with matching title, notes and APK SHA-256 needs no changes. Drafts, missing assets, changed bytes or mismatched metadata stop publication. Inspect the original workflow artifact, signing certificate, digest and changelog. Obtain explicit approval before manually completing missing work using the verified original artifact. Do not overwrite an asset or reuse a version code. Correct a published defect in a new version.
+- **Tag exists:** verify its commit and check the GitHub Release, APK and production deployment independently. Do not move the tag or re-run deployment to fix an APK. If no release exists, after approval run **Release** from `main` with that existing Changenote tag. Pre-migration tags lack the managed changelog and are not eligible.
+- **Partial or conflicting release:** an existing published release with matching title, notes and APK SHA-256 needs no changes. Inspect the original workflow artifact, signing certificate, digest and changelog. Obtain explicit approval before manually completing missing work using the verified original artifact. Do not overwrite an asset or reuse a version code. Correct a published defect in a new version.
 - **Deployment failure:** follow [Migration rollback and recovery](#migration-rollback-and-recovery). Retrying a release cannot roll back server or database changes.
 
 ## Android release signing
@@ -241,7 +241,7 @@ Before merging the first Release PR with R8:
 2. In Kestrel, set the Actions variable `ANDROID_MAPPING_REPOSITORY` to that repository name only, without the owner. Set the Actions secret `ANDROID_MAPPING_TOKEN` to a fine-grained token with **Contents: Read and write** only for that private repository. Do not reuse the signing credentials or `PAT_TOKEN`.
 3. In an authorized disposable setup, test a tag and a retry. Verify that the private asset downloads and that denied access stops both public uploads. Do not test with a production tag.
 
-Verify private retention before publishing the APK. The private file name is `<tag>-<versionCode>-<sourceCommit>-<apkSHA256>-<runID>-<attempt>.txt.gz`. Retries keep separate copies. Only a manual retry with a D8 marker and no mapping can skip retention.
+Verify [private retention](../scripts/retain-release-mapping.sh) before publishing the APK. Retries keep separate copies. Only a manual retry with a D8 marker and no mapping can skip retention.
 
 If verification fails, correct the configuration or storage problem and follow [Recover a release](#recover-a-release). Do not bypass the check or reuse a previous mapping. Deployment runs independently.
 

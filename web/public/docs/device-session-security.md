@@ -21,11 +21,7 @@ Clients may hold access/refresh tokens and submit user-controlled labels, user a
 
 ### Backend
 
-The backend verifies access-token signatures, then loads the referenced session on every guarded request. It rejects missing, expired, or revoked sessions. Device registration derives `registeredSessionId` from verified access-token claims; the request body cannot choose a session.
-
-### Database
-
-PostgreSQL stores session expiry/revocation, bounded client metadata, device/session linkage, device revocation, state reports, and command status. Refresh tokens are stored only as hashes. Revocation updates use transactions so session, device, and queued-command states do not diverge.
+The request body cannot choose the registering session. Session, device, and queued-command revocation must stay consistent.
 
 ## Step-up authentication
 
@@ -35,53 +31,33 @@ The following sensitive actions require the current account password:
 - revoke all sessions except the current one;
 - revoke an Android device.
 
-Signing out/revoking the current session does not require password re-entry. Step-up verification uses the existing rate-limited password verifier and validates an existing credential without applying the 12-character new-password rule. This preserves compatibility with the explicit development-only `admin` account.
+Revoking the current session, including sign-out, does not require password re-entry. Do not apply the new-password length rule to step-up: the development-only `admin` account must still work.
 
 A stolen active session alone therefore cannot silently evict other sessions or devices without the account password. This phase does not add TOTP re-prompting.
 
 ## Session management
 
-`GET /auth/sessions` returns active, unexpired sessions owned by the caller. Each entry contains:
-
-- `id`, `createdAt`, `lastUsedAt`, and `expiresAt`;
-- `isCurrent`, derived from verified access-token claims;
-- bounded `ipAddress` and `userAgent` metadata when available.
-
-`lastUsedAt` is a coarse login/refresh activity signal, not per-request tracking. Metadata is stripped of control characters and bounded to database column lengths. No location inference is performed.
+`GET /auth/sessions` lists the caller's active sessions. Treat `lastUsedAt` as a coarse login/refresh signal, not per-request tracking. No location inference is performed.
 
 Revocation endpoints:
 
 - `POST /auth/session/revoke` — backward-compatible current-session logout.
 - `POST /auth/sessions/:sessionId/revoke` — target session; `currentPassword` is required unless the target is current.
-- `POST /auth/sessions/revoke-others` — atomically preserves current session and revokes all other active sessions; requires `currentPassword`.
+- `POST /auth/sessions/revoke-others` — preserves the current session and revokes the other active sessions; requires `currentPassword`.
 
 Foreign/missing session IDs return a non-enumerating not-found response. Repeated revocation is idempotent for an owned record.
 
 ## Device registration and revocation
 
-Android registration remains `POST /devices/register` with a stable installation-scoped `clientDeviceId`. The backend upserts by `(userId, clientDeviceId)`, records the verified current session as `registeredSessionId`, and clears an earlier device revocation only when registration is made through a new valid session.
+See the [Remote Control API](remote-control-api.md) for registration, revocation, and playback-state requests.
 
-`POST /devices/:deviceId/revoke` requires `currentPassword` and atomically:
-
-1. sets `revokedAt`;
-2. disables remote control;
-3. revokes the linked session when one exists;
-4. expires undelivered `QUEUED` commands.
-
-A revoked installation is not a permanent hardware denylist. The user may explicitly sign in again on that Android installation; its new valid session can re-register the stable client ID and clear `revokedAt`. The revoked session itself cannot reactivate the device because `SessionAuthGuard` rejects it first.
+Revocation is not a permanent hardware denylist. The user may sign in again on that Android installation and re-register its stable client ID. The revoked session cannot reactivate the device.
 
 Older device rows have nullable session linkage. They become linked the next time Android registers. Revoking such an older unlinked device still disables it and expires queued commands, but cannot revoke a session that was never recorded.
 
 ## Playback-state reporting
 
-An enabled, non-revoked Android device may call `POST /devices/:deviceId/state` with its matching `clientDeviceId` and one of:
-
-- `IDLE`
-- `SINGLE`
-- `ROUTE`
-- `PAUSED`
-
-Android reports the initial state, real `LocationService.runtimeState` transitions, and bounded polling heartbeats while remote control is opted in and either the app is foreground or the location service is active. Runtime state does not emit per movement tick, so reporting does not create per-tick traffic. Disabled, signed-out, foreign, or revoked devices cannot report state.
+Android reports coarse playback state only while remote control is enabled, the user is signed in, and either the app is in the foreground or the location service is active. Reporting follows state transitions and polling heartbeats, not movement ticks.
 
 ## Remote-command cancellation boundary
 
@@ -95,40 +71,24 @@ The Web UI must describe this boundary instead of claiming that device revocatio
 
 QR login transfers authorization from a recently authenticated Web session to a signed-out Android app without transferring the Web session itself. It is a Kestrel cross-device protocol informed by OAuth device-flow guidance, not an implementation of RFC 8628. Exact payloads, endpoints, and status responses are documented in [Android QR login API](android-qr-login-api.md).
 
-### Configuration and compatibility
+Supported deployments expose the Backend at `${KESTREL_PUBLIC_URL}/api/backend`. Devices without Google Play services can use password/TOTP/recovery-code or OIDC login instead.
 
-- New QR attempts and method discovery are disabled unless `KESTREL_PUBLIC_URL` and the dedicated 32-byte `AUTH_ANDROID_QR_LOGIN_SECRET` are valid and `AUTH_ANDROID_QR_LOGIN_CREATION_ENABLED` is not `false`. The creation flag can drain existing attempts without removing the secret required by claim and exchange.
-- Supported deployments expose the Backend at `${KESTREL_PUBLIC_URL}/api/backend`. Android derives only this fixed path and never accepts an API URL supplied inside the QR.
-- Production origins require HTTPS. HTTP is accepted only for loopback development origins.
-- The first Android implementation uses Google Code Scanner without a camera permission. Devices without Google Play services continue to support password/TOTP/recovery-code and OIDC login.
-
-### Protocol and state
-
-1. A Web session whose `createdAt` is no more than 10 minutes old creates an attempt bound to its verified user and session IDs. A stale Web session must complete normal password or OIDC sign-in first.
-2. The Backend returns a QR image for a versioned `${KESTREL_PUBLIC_URL}/login/android` URL. Only the URL fragment contains the attempt ID and high-entropy QR secret, so browsers, proxies, referrers, and access logs do not receive the secret.
-3. The signed-out Android app parses but never opens the scanned URL, confirms the origin, creates a high-entropy verifier, and claims the attempt with the QR secret plus the verifier's S256 challenge.
-4. Android shows the server, username, and a short matching code. Web shows bounded Android metadata and the same code. Android confirmation and explicit approval from the originating still-active Web session are both required.
-5. Android exchanges the QR secret and verifier. The Backend verifies the secret hash and challenge, atomically consumes the approved attempt, and creates a new independent Android `Session`.
-6. Android stores the resulting session through `CloudSessionStore`, clears the pending attempt, and starts normal sync. QR login does not register a remote-control device or enable remote control.
-
-Attempts advance monotonically through pending, claimed, approved or denied, and consumed; expiry is terminal. The QR secret and verifier each contain at least 256 bits of randomness. Raw QR secrets, verifiers, access tokens, and refresh tokens are not stored in attempt rows. Attempts expire after a short user-interaction window, enforce a minimum polling interval, and are pruned with bounded work.
-
-Only the originating Web session may inspect, approve, deny, or cancel its attempt. Session revocation denies its unconsumed attempts. Duplicate claim is idempotent only for the same verifier challenge; competing challenges are rejected. Atomic consumption creates at most one Android session. A bounded recovery window derives the same initial refresh credential from client-held secrets and can recover the current rotated successor, so a lost exchange response does not create a second session or strand Android.
+Compare the server, username, device label, and matching code before approving. QR login starts sync, not remote control. Never store raw QR secrets, verifiers, access tokens, or refresh tokens in attempt rows.
 
 ### QR-specific threats and mitigations
 
-| Threat                                                   | Mitigation                                                                                                                                                                                    |
-| -------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| QR screenshot or shoulder surfing                        | Short expiry, high-entropy secret, single claim, Android/Web matching-code comparison, and explicit approval.                                                                                 |
-| Attacker presents their own account QR to a victim       | Android prominently displays the confirmed server and username before exchange; the victim can cancel without creating a session.                                                             |
-| Remote phishing or attacker claims first                 | Web must compare the code shown on the Android device and review bounded device metadata; a competing claim cannot be replaced.                                                               |
-| Stolen old Web session creates persistent access         | Attempt creation requires a Web session created within the previous 10 minutes, and approval requires that same session to remain active.                                                     |
-| Originating session is revoked after approval            | Exchange rechecks the authorizing session and revocation proactively denies unconsumed attempts.                                                                                              |
-| QR payload redirects Android to an attacker server       | Android accepts only the versioned configured-origin path, derives `/api/backend`, never follows the scanned URL, and requires origin confirmation before changing signed-out cloud settings. |
-| Replay or concurrent exchange creates duplicate sessions | Secret/challenge binding, compare-and-set transitions, serializable session creation, and exchange-session recovery return at most one session.                                               |
-| Exchange response is lost                                | Bounded deterministic credential recovery returns the same session and current refresh successor.                                                                                             |
-| Public polling causes database or request pressure       | User-initiated creation, an unexpired-row cap checked before QR rendering, short expiry, minimum poll interval, application backstops, and source-aware ingress limits.                       |
-| Secrets leak through logs or caches                      | QR secret is in the URL fragment and request body only; responses use `Cache-Control: no-store`; logger redaction covers all QR credential names.                                             |
+| Threat                                                   | Mitigation                                                                                                                                                              |
+| -------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| QR screenshot or shoulder surfing                        | Short expiry, high-entropy secret, single claim, Android/Web matching-code comparison, and explicit approval.                                                           |
+| Attacker presents their own account QR to a victim       | Android prominently displays the confirmed server and username before exchange; the victim can cancel without creating a session.                                       |
+| Remote phishing or attacker claims first                 | Web must compare the code shown on the Android device and review bounded device metadata; a competing claim cannot be replaced.                                         |
+| Stolen old Web session creates persistent access         | Attempt creation requires a Web session created within the previous 10 minutes, and approval requires that same session to remain active.                               |
+| Originating session is revoked after approval            | Exchange rechecks the authorizing session and revocation proactively denies unconsumed attempts.                                                                        |
+| QR payload redirects Android to an attacker server       | Android never opens the scanned URL and requires origin confirmation before changing signed-out cloud settings.                                                         |
+| Replay or concurrent exchange creates duplicate sessions | The exchange is bound to the secret and verifier and must create at most one session.                                                                                   |
+| Exchange response is lost                                | Bounded deterministic credential recovery returns the same session and current refresh successor.                                                                       |
+| Public polling causes database or request pressure       | User-initiated creation, an unexpired-row cap checked before QR rendering, short expiry, minimum poll interval, application backstops, and source-aware ingress limits. |
+| Secrets leak through logs or caches                      | QR secret is in the URL fragment and request body only; responses use `Cache-Control: no-store`; logger redaction covers all QR credential names.                       |
 
 ## Threats and mitigations
 
@@ -138,7 +98,7 @@ Only the originating Web session may inspect, approve, deny, or cancel its attem
 | Client links a device to another session             | `registeredSessionId` comes only from verified access-token claims.                                    |
 | Stolen device ID/client ID authorizes polling        | Poll/state/ACK require a valid same-user bearer session plus matching server/client device IDs.        |
 | Stolen Web session revokes all other access          | Non-current session/device revocation requires rate-limited current-password step-up.                  |
-| Revoked Android silently re-enables itself           | Linked session is revoked atomically; only a new explicit login session can re-register.               |
+| Revoked Android silently re-enables itself           | Revoke the linked session with the device so that session cannot re-register it.                       |
 | Sensitive request metadata leaks                     | Values are owner-only, control-stripped, length-bounded, and contain no tokens.                        |
 | Revocation claims to cancel work already sent        | UI/API documentation explicitly distinguishes queued cancellation from delivered-command timeout.      |
 | State reporting increases background tracking        | Reporting is opt-in, lease-bound, transition/heartbeat-based, and contains only coarse playback state. |

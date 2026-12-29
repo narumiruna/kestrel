@@ -43,8 +43,6 @@ The map is a live preview of the draft. Kestrel does not auto-save routes.
 
 ## Add and edit waypoints
 
-Routes require 2–1000 waypoints. Latitude must be from −90 to 90 and longitude from −180 to 180.
-
 You can build the same path with pointer, touch, or keyboard:
 
 - In **Edit**, choose **Add on map** in the bottom bar and click the map to append points. Press Escape to stop adding.
@@ -79,7 +77,7 @@ Manual editing needs no AI setup. It connects ordered waypoints with direct segm
 In **Account → AI assistant**, connect your provider and save an image-capable **chat** model and thinking setting. Kestrel does not substitute another model.
 
 1. In **Editor → Edit**, choose **Suggest a path**.
-2. Describe a visible path change (up to 2000 characters). Optionally enter a loop target from **0.1 to 20 km**.
+2. Describe a visible path change. Optionally enter a loop target in kilometers.
 3. Choose **Capture map**. Review the exact PNG, capture time, dimensions, source, and selected provider/model. Capture includes the map, visible route markers/labels/leaders, and attribution, not the whole page, inspector, account UI, Places, or device data.
 4. Confirm image transfer, then choose **Generate path**. Opening the assistant, typing, and capture do not call the inference provider. Removing the image prevents submission; capture and confirm a new one. There is no image-free fallback.
 5. Review the separate approximate candidate on the existing map. Check its point count, measured distance, source, and any loop error. Use **Apply path** once to replace only the path as one Undo step, or **Discard suggestion**. Confirm separately if event-bearing waypoints will be removed.
@@ -87,10 +85,9 @@ In **Account → AI assistant**, connect your provider and save an image-capable
 
 ### Capture limits and source permission
 
-- Capture waits at most **5 seconds**. Submit within **120 seconds** of capture. The submitted review image expires **10 minutes after capture**.
+- Submit within **120 seconds** of capture. The submitted review image expires **10 minutes after capture**.
 - Camera, map size, style, or draft changes before submission require explicit recapture. After submission, camera-only panning does not change the frozen image or its coordinate conversion.
-- Upload authentication and reception have a **15-second** deadline. A timeout or busy service leaves the draft unchanged; capture and submit again explicitly. Requests are not replayed automatically.
-- One PNG is required: at most **2 MiB** and **1600 pixels per side**. A loading, blank, incomplete, CORS-blocked, or unavailable map is not a valid capture.
+- A timeout or busy service leaves the draft unchanged. Capture and submit again explicitly. A loading, blank, incomplete, CORS-blocked, or unavailable map is not a valid capture.
 - Only OSM-based **plain**, **dark**, and **terrain** styles support capture; terrain is a color treatment, not elevation. Esri satellite capture is disabled pending source-owner permission. Manual satellite editing remains available. See [source terms and official evidence](route-assistant-source-terms.md).
 - Capture supports flat **Mercator at zero pitch**. Unsupported views or repeated worlds require manual view adjustment, not an automatic camera reset.
 
@@ -98,7 +95,7 @@ In **Account → AI assistant**, connect your provider and save an image-capable
 
 Every result is an **approximate visual path**, not verified roads, geocoding, or navigation. Only the confirmed screenshot supplies new-path evidence. There is no road graph, external search, routing service, geographic-memory lookup, Places lookup, or inferred off-screen connection. Identify ambiguous visible targets, adjust the map manually, and recapture when needed. Crossings, access, direction, barriers, and safety cannot be verified from the image.
 
-Distance is measured from the final direct-segment path. Loop proposals must stay within **±10%** of the target and close within **10 m**, with at most **3 candidate attempts**. Excessive or invalid geometry fails; it is not truncated or silently simplified. Preview, Apply, Save, sync, and playback use the same geometry. Redistribution must retain applicable source credit and licensing obligations.
+Distance is measured from the final direct-segment path. Loop proposals must stay within **±10%** of the target and close within **10 m**. Excessive or invalid geometry fails; it is not truncated or silently simplified. Redistribution must retain applicable source credit and licensing obligations.
 
 The image and request can reveal precise positions. Your provider can charge for image input and retain data under its own account terms. Full draft coordinates and conversion metadata stay inside the authenticated application; the provider receives the image, bounded request, dimensions/map rectangle, visible marker references, and optional loop target. Local transient storage does not guarantee provider deletion or no training.
 
@@ -126,13 +123,13 @@ Share checks the saved item's link status before enabling link creation or chang
 
 ### Device command status
 
-After sending a command, the dialog retains its command reference and last confirmed status. **Refresh status** reads the device response; it does not send another command. A matching Applied, Failed, or Expired result completes that operation. An unrelated or missing latest command does not confirm its result.
+**Refresh status** checks the device response without sending another command. An unrelated or missing latest command does not confirm the result.
 
-If the result cannot be confirmed, the command may still run. The send controls stay unavailable for that unresolved operation. If submission itself has no confirmed result, check Android; do not assume that the request failed or repeat it automatically.
+If the result cannot be confirmed, the command may still run. Check Android; do not assume that the request failed or repeat it automatically.
 
 A confirmed API rejection, such as a device conflict, is different from an unknown result. Check the error and device status. You can select another device or send a new command when the selected device is ready.
 
-**Close** or Escape closes the Device dialog without cancelling the command. Reopening the same Device action restores pending tracking, including a submission whose response has not arrived. Switching Route tabs also preserves that tracking. Reloading or leaving the current editor can end local tracking; these actions do not cancel a command already sent. Check Android before starting another operation after local tracking ends. Stop does not guarantee immediate cancellation.
+**Close** or Escape closes the Device dialog without cancelling the command. Reopen the same Device action to check for a result. Reloading or leaving the current editor can end local tracking; check Android before starting another operation. Stop does not guarantee immediate cancellation.
 
 ## Cancellation and recovery
 

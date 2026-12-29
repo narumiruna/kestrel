@@ -13,47 +13,28 @@ The assistant returns an approximate visual path for explicit review and Apply. 
 
 ## Typed JSON request
 
-Send [`AssistantRunInput`](../backend/src/route-assistant/route-assistant.models.ts) as JSON: `{ request, snapshot, loopTargetMeters }`. Fields are required unless marked `?`. Objects reject unknown properties. Numbers must be finite. See the [request validator](../backend/src/route-assistant/route-assistant.validation.ts) for exact bounds.
+Send [`AssistantRunInput`](../backend/src/route-assistant/route-assistant.models.ts) as JSON. See the [request validator](../backend/src/route-assistant/route-assistant.validation.ts) for required fields, allowed properties, and numeric bounds.
 
 - `snapshot.waypoints` is the full ordered draft, including events. `capturedAt` is Unix time in milliseconds. `png` is the base64-encoded PNG.
 - `view.center` is longitude, latitude; `bounds` is west, south, east, north. `width` and `height` are output PNG pixels. `pixelScale` is canvas backing pixels per CSS pixel.
 - `transform.origin` uses normalized Mercator coordinates.
-
-Use nonempty IDs of at most 128 characters. Never reuse a run ID. Generations must be integers from 0 to 2,147,483,646.
-
+- Never reuse a run ID.
 - Increase `draftGeneration` monotonically. It prevents the UI from applying stale results but does not provide server-side compare-and-swap protection for route writes across tabs.
 - Match the settings and connection generations to the server's saved selection and connection.
 
-Request and waypoint limits:
-
-| Field | Requirement |
-| --- | --- |
-| `request` | 1–2000 characters |
-| `loopTargetMeters` | null or 100–20,000 meters |
-| Points | 0–1000 in the captured draft; 2–1000 in the final proposal |
-| Waypoints | Unique IDs; latitude −90…90, longitude −180…180 |
-| Events | Speed must be null or positive. Pause must be null or nonnegative. |
-| Visible markers | IDs must resolve to unique captured waypoints. Labels are at most 128 characters. |
-
 ### PNG and upload limits
 
-Limit the complete JSON body to **4 MiB**. Include exactly one PNG:
+Include one [PNG](../backend/src/route-assistant/route-assistant.png.ts). The chunk limit bounds parser metadata overhead. Invalid or oversized input fails before inference. Set the [route-write limit](operations.md#ingress-and-streaming) separately so full-precision paths can be saved.
 
-- At most **2 MiB** before base64 encoding and **1600 pixels per side**.
-- 8-bit RGB or RGBA, non-interlaced.
-- At most **1024 chunks** to bound parser metadata overhead.
+Upload deadlines cover authentication and reception, not inference. Timeout returns `UPLOAD_TIMEOUT` (408); capacity exhaustion returns `UPLOAD_BUSY` (429). The [Web](../web/lib/boundedUpload.ts) and [Backend](../backend/src/http/bounded-upload.ts) limits apply per process and do not bound all native allocations.
 
-Invalid or oversized input fails before inference. Route POST/PATCH bodies have a separate **256 KiB** cap so users can save 1000-point paths at full precision.
-
-At each hop, large uploads have an absolute **15-second authentication-and-reception deadline**, **16 admitted requests**, and a shared **32 MiB retained raw-buffer budget** per process. Timeout returns `UPLOAD_TIMEOUT` (408); capacity exhaustion returns `UPLOAD_BUSY` (429). These controls do not shorten the inference deadline or promise a limit on all native allocations.
-
-Capture wait is at most **5 seconds**; submission age is at most **120 seconds** (server permits at most 5 seconds of future clock skew). The UI releases the submitted review image **10 minutes after capture**. Camera, dimensions, style, or draft changes before submission require explicit recapture. Later camera-only changes cannot replace a submitted snapshot.
+Camera, dimensions, style, or draft changes before submission require explicit recapture. Later camera-only changes cannot replace a submitted snapshot.
 
 ### Frozen conversion and provider boundary
 
-Only flat zero-pitch Mercator is supported. `mapRect` excludes the 40-pixel attribution footer. Strict normalized positions `u,v` are inclusive 0…1, with output positions `x = left + u * width`, `y = top + v * height`. The frozen affine conversion is `origin + u*xAxis + v*yAxis`. Keep coordinate precision; do not simplify geometry.
+Use flat zero-pitch Mercator. Normalize `u,v` against `mapRect`, excluding the attribution footer. Keep coordinate precision; do not simplify geometry.
 
-Supply 4–32 independent checks covering all four quadrants. Each check pairs a normalized position with its Mercator `x,y`. Inverse round-trip error and visible marker position error must each be at most **0.25 output pixels**. Reject singular transforms, unsupported pitch or projection, out-of-range positions, and repeated-world ambiguity.
+Supply independent checks covering all four quadrants. See the [capture transform](../web/components/route-assistant/capture.ts) and [validation rules](../backend/src/route-assistant/route-assistant.validation.ts) for projection and marker tolerances.
 
 Resolve date-line wrapping against the frozen view center, even for non-repeated views wider than 180°. A visible leg spanning half a longitude world requires intermediate visible points. Otherwise, short-arc playback could leave the captured area. Never convert against a later live camera. Conversion accuracy does not establish road accuracy.
 
@@ -61,41 +42,19 @@ Full snapshot coordinates, events, bindings, and conversion metadata stay inside
 
 The model can call only `submit_path` or `ask_for_clarification`. Arbitrary model latitude/longitude, endpoints, tool names, or extra fields are not permitted. No external search, routing, geocoding, geographic-memory lookup, shell, filesystem, or arbitrary HTTP tools are exposed.
 
-Reject duplicate or unsafe references. Handle points as follows:
-
-- `retain`: Keep the exact captured coordinates, identity, and events. An off-screen point must also keep its original neighbors and boundary position so it cannot create an unseen connection.
-- `image` with a `draftId`: Move only a visible captured point and preserve its events.
-- New points: Set speed and pause to null.
+[Path conversion](../backend/src/route-assistant/route-assistant.geometry.ts) must preserve events on retained and moved waypoints. Retained off-screen points must keep their original neighbors and boundary position so they cannot create unseen connections.
 
 ## NDJSON response
 
-Each UTF-8 line is one complete JSON [`AssistantEvent`](../backend/src/route-assistant/route-assistant.models.ts). Transport chunks need not align with lines. Partial lines or partial proposals must never alter a draft. Require the matching binding, terminal `done`, and clean stream end before enabling Apply. The client caps the complete event stream at **512 KiB**.
+Each UTF-8 line is one complete JSON [`AssistantEvent`](../backend/src/route-assistant/route-assistant.models.ts). Transport chunks need not align with lines. Partial lines or partial proposals must never alter a draft. Require the matching binding, terminal `done`, and clean stream end before enabling Apply.
 
 The stream exposes safe status labels, a complete validated proposal or clarification, generic error codes, and completion. It never exposes raw provider responses, thinking, tool arguments, credentials, images, or logs. An error after stream start is an NDJSON event, not a new HTTP status.
 
-These schematic examples use non-sensitive placeholders and omit image data. To submit a request, replace the snapshot placeholder with the typed capture object.
-
-```http
-POST /ai/route-assistant/runs
-Authorization: Bearer <access-token>
-Content-Type: application/json
-```
-
-```json
-{"request":"Trace the visible path between the marked points.","snapshot":"<AssistantSnapshot object from explicit capture; not a literal string>","loopTargetMeters":null}
-```
-
-Example stream line:
-
-```json
-{"binding":"<same complete AssistantBinding object>","type":"status","status":"working"}
-```
-
 ## Budgets, failure, and cancellation
 
-A run has a **90-second** deadline. See the [run budgets](../backend/src/route-assistant/route-assistant.models.ts) for model, tool, and candidate limits. Loop distance must be within **±10%** of the target, with endpoints at most **10 m** apart. Distance is computed from the final direct segments, not a road service or model estimate. Invalid or excessive candidates fail instead of truncation or silent simplification.
+See the [run and loop limits](../backend/src/route-assistant/route-assistant.models.ts). Measure distance from the final direct segments, not a road service or model estimate. Reject invalid or excessive candidates instead of truncating or silently simplifying them.
 
-Concurrency, rate limits, and recent IDs are **single-Backend-process limits**, not distributed coordination. Each user can have one active run and start four per minute. A process admits four active runs. `RA_BUSY` (429) can indicate rate, concurrency, or recent-ID capacity. A reused run ID can return `RA_DUPLICATE_RUN` (409).
+Concurrency, rate limits, and recent IDs are **single-Backend-process limits**, not distributed coordination. `RA_BUSY` (429) can indicate rate, concurrency, or recent-ID capacity. A reused run ID can return `RA_DUPLICATE_RUN` (409).
 
 Before streaming, assistant errors return generic JSON, for example `{ "code": "RA_INVALID_INPUT", "message": "RA_INVALID_INPUT" }`.
 
