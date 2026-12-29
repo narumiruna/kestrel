@@ -1,6 +1,6 @@
 # Android memory experiments
 
-Use the [plan](../../docs/plans/android-memory-experiments-plan.md) for the H1–H4 permissions, scenarios, comparisons and rejection rules. These tools do not install, start, stop or drive the app. From the repository root:
+These tools do not install, start, stop, or drive the app. Run the host tests and generate synthetic data from the repository root:
 
 ```sh
 uv run --no-project python -B -m unittest discover -s scripts/android_memory
@@ -11,7 +11,9 @@ uv run --no-project python -B scripts/android_memory/fixtures.py
 
 ## Passive collection
 
-Use one authorized device, with `adb` on PATH. Confirm the app is running except for a cold start. Use full Git revisions and the SHA-256 of the exact single APK in the build ledger, not a digest inferred from the phone. Example for a 30-second map segment, with shell variables set to those three identifiers:
+Confirm the device, test window, and permitted actions with the owner. Never interrupt an active mock. Reinstalling or running connected tests can erase favorites, preferences, and playback state. On a primary device, require explicit approval and a verified backup of both Room and DataStore. Get separate approval to use release signing credentials. Load fixtures and test sync, remote commands, or recovery only in an approved, isolated environment.
+
+Use one authorized device with `adb` on PATH. Confirm the app is running except for a cold start. Use full Git revisions and the SHA-256 of the exact single APK in the build ledger, not a digest inferred from the phone. Example for a 30-second map segment, with shell variables set to those three identifiers:
 
 ```sh
 uv run --no-project python -B scripts/android_memory/sample.py \
@@ -20,7 +22,9 @@ uv run --no-project python -B scripts/android_memory/sample.py \
   --playback idle --thumbnails off --build debug
 ```
 
-Use `--size existing` only for an approved run on the same unchanged library. It labels the measurement, not the number of items. The sampler does not read the library. Never pair this group with a fixture or a different library. For the F0 comparisons, use the full F0 commit as `--base` and the five digits from the F0 table as `--bits`. Do not mix the original baseline with F0.
+Use `--size existing` only for an approved run on the same unchanged library. It labels the measurement, not the number of items. The sampler does not read the library. Never pair this group with a fixture or a different library.
+
+Set `--bits` to five digits, one per change from left to right: OpenGL ES, reduced icon set, on-demand waypoint loading, R8 and resource shrinking, and reduced map tile detail. Use `0` for the baseline and `1` for the candidate. The fourth digit must be `0` for Debug. For runs with the map resume fix (F0), set `--base` to `12f0abab977743ea8a6329a94357323bb291f70f`. Do not mix these runs with the original baseline.
 
 Save stdout outside the repository. Each JSON object contains a summary and a series. Times are ms relative to the start of collection except the Unix timestamp (seconds). Memory is MiB; GPU bytes and Android KiB are converted separately. Do not add counters. `null` means unavailable. `valid` describes the sampled counters only, not scenario timing, visual acceptance or an adoption decision. Retain invalid runs and repeat them. An absent GPU row is not evidence of zero GPU usage.
 
@@ -49,4 +53,6 @@ uv run --no-project python -B scripts/android_memory/paired.py pss_peak \
   --pair a1.json b1.json --pair a2.json b2.json --pair a3.json b3.json
 ```
 
-Gains are baseline minus candidate in MiB or ms. The percentage uses the median paired gain divided by the median baseline. Append two more pairs if `repeat_to_five` is true. A threshold result alone is **not** approval: verify ordering, condition logs, missing metrics, regressions and all visual and functional gates in the plan.
+Gains are baseline minus candidate in MiB or ms. The percentage uses the median paired gain divided by the median baseline. Append two more pairs if `repeat_to_five` is true.
+
+A threshold result alone is **not** approval. Verify run order, test conditions, and missing metrics. Reject reproducible increases above 5% in PSS or GPU memory in other scenarios, or above 10% in startup time or p95 frame time. New crashes, app freezes, rendering errors, and data or playback errors also block adoption. Compare native views at the same location and zoom to verify label and road readability, icons, route alignment, and smooth interaction.

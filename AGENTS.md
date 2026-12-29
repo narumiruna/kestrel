@@ -2,16 +2,12 @@
 
 - These rules apply to the entire repository; if rules conflict, follow the `AGENTS.md` closest to the target file.
 
-## Documentation and plans
+## Documentation
 
 - Read the [project memory](docs/MEMORY.md) before complex debugging, design work, or changes to workflows or security.
   - Treat the current code and configuration as the source of truth.
   - Keep entries brief and record only verified, reusable pitfalls (`GOTCHA`) or lasting preferences (`TASTE`).
   - Do not record task history, speculation, or secrets.
-- Create or update `docs/plans/<topic>-plan.md` before implementing a change that is large, spans workspaces, involves a migration, or poses security or lifecycle risks.
-  - Include Goal, Plan, and Completion Checklist sections.
-  - Check off each item as you complete it, then move the plan to `docs/plans/archived/` when all items are complete.
-  - Do not move unfinished items out of a plan just to close it unless the user explicitly requests it.
 - For files in `web/public/docs/`, edit only the originals in `docs/`, then follow the [publishing instructions](web/README.md#public-api-documentation) to rebuild and verify the copies.
 
 ## Android and UI

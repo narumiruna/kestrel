@@ -79,7 +79,7 @@ Use deterministic tiles, fake multimodal providers, and transient test state. Ke
 
 Cover size rejection based on actual body chunks, missing or invalid images, settings and authentication changes, stale generations, Save races, explicit Stop, no automatic retries, source credit, and protection against sensitive context leaks.
 
-Local fixtures cannot verify live model quality, provider billing or retention, deployed ingress, or physical devices. Get separate owner authorization for source permissions, live inference or account changes, deployment or proxy inspection, and device checks. Record each as unverified until evidence exists. These checks do not block local coding or replace required fixtures. The plan owner records acceptance evidence. Do not mark the plan complete based on this guide.
+Local fixtures cannot verify live model quality, provider billing or retention, deployed ingress, or physical devices. Get separate owner authorization for source permissions, live inference or account changes, deployment or proxy inspection, and device checks. Record each as unverified until evidence exists. These checks do not block local coding or replace required fixtures.
 
 ## Logging
 
