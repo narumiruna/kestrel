@@ -85,6 +85,7 @@
 - Store all verification screenshots outside the repository.
 - Give one manual smoke-test step at a time unless the user asks for the full checklist.
 - For approved remote-control smoke tests, use separate Android and Web sessions for the same disposable account.
+  - Pass the intended `baseUrl` explicitly to `RemoteControlDeviceSmokeTest` because it defaults to production.
 
 ## Git and releases
 
