@@ -18,7 +18,7 @@ The GitHub Actions secrets in the table are required, with these conditions:
 | `AUTH_ANDROID_QR_LOGIN_SECRET` | In-flight attempts and their bounded exchange recovery fail; completed sessions are unaffected. Drain creation and wait at least 25 minutes before removing or rotating it. |
 | `AUTH_OIDC_FLOW_ENCRYPTION_KEY` | In-flight OIDC logins fail; existing sessions are unaffected. Configure only with all OIDC values. |
 | `AUTH_OIDC_CLIENT_SECRET` | In-flight/new OIDC logins fail until both sides use the new secret. |
-| `AUTH_TOTP_ENCRYPTION_KEY` | Do not replace directly. Re-encrypt every stored TOTP secret during a maintenance migration, then update the secret. |
+| `AUTH_TOTP_ENCRYPTION_KEY` | Do not replace this key directly. Rotation requires a maintenance migration that re-encrypts all data protected by the key. |
 | `ENCRYPTION_KEY` | Keep the current AI credential key when renaming the variable. Key rotation requires the maintenance procedure in [`ai-provider-settings.md`](ai-provider-settings.md). |
 
 See the [deployment workflow](../.github/workflows/deploy.yml) for repository variables and [OIDC setup](oidc.md) for provider requirements. Set `KESTREL_PUBLIC_URL` to the HTTPS Web origin only. Use loopback HTTP only for development. Do not rely on a local `.env` for deployment.
@@ -42,44 +42,28 @@ rg -i '^x-request-id:' /tmp/kestrel-health.headers
 
 ## Route assistant operations
 
-See the [API contract](route-assistant-api.md), [user guide](web-cloud-guide.md#suggest-a-path-from-a-screenshot), and [source evidence](route-assistant-source-terms.md).
+See the [user guide](web-cloud-guide.md#suggest-a-path-from-a-screenshot) and [source evidence](route-assistant-source-terms.md).
 
 ### Ingress and streaming
 
-These are deployment requirements. They do not establish that a live ingress was configured or tested.
-
 - Bound assistant JSON uploads to **4 MiB** at ingress. Allow **256 KiB** for route creation and updates so full-precision 1000-point paths remain saveable. Keep the application limits at both hops; ingress limits do not replace them.
-- Do not treat per-process upload limits as distributed or native-memory quotas.
 - Keep authenticated `GET /auth/session` available at the same Backend base URL. Do not bypass this preflight or log its Authorization header.
 - Permit the **90-second** run and upload/setup overhead through every timeout hop. Forward NDJSON incrementally without response buffering or transformation. Preserve `Cache-Control: no-store, no-transform` and `X-Accel-Buffering: no`; the latter is a hint, not proof of proxy behavior.
-- Propagate downstream abort to the Backend fetch and local worker. Test explicit Stop, dropped connections, timeout, and incomplete streams. Do not automatically retry POST after an ambiguous paid request.
+- Propagate client disconnects through each proxy. Test explicit Stop, dropped connections, timeout, and incomplete streams. Do not automatically retry POST after an ambiguous paid request.
 - Keep Authorization in headers, not URLs. Remove request bodies, query strings, images/base64, prompts, geometry, conversion metadata, provider arguments, raw errors, and thinking from ingress, application, tracing, and telemetry logs. Collect only bounded status/error codes and operational metadata.
 
-The repository contains no reverse-proxy configuration or evidence of deployed settings. Local fixtures cannot verify upload limits, streaming, timeouts, aborts, or log policies in production. With explicit authorization, the deployment owner must inspect and verify each proxy and edge hop.
+Local tests cannot verify production upload limits, streaming, timeouts, cancellation, or logging. The deployment owner must verify each proxy and edge hop with explicit authorization.
 
 ### Process and recovery limits
 
-Assistant limits apply per Backend process. Do not assume that adding replicas enforces fleet-wide limits. A restart cannot resume active runs.
-
-Do not treat the inference worker as an operating-system sandbox. Its runtime limits are not a container memory quota or a guarantee about native allocations.
+Assistant limits apply per Backend process, not across replicas. Do not rely on application limits to bound memory use across the deployment.
 
 Before maintenance, stop new runs, abort active work, and clear unaccepted candidates and images. Keep drafts, routes, and personal AI connections.
 
-- **Recovery:** Reloading or restarting cannot recover chat or background work. Only a manual Save persists approved geometry. Saved routes remain usable without AI.
-- **Billing:** Stopping a run or terminating a worker does not guarantee that the provider stops processing, deletes data, or issues a refund. Charges and retention can continue after Stop, stream loss, disconnect, or restart. There is no automatic retry or resume and no guarantee of exactly-once billing. Never replay a lost request automatically.
-- **Attribution:** Keep OSM image and application credit after Apply and Save, including Android's native attribution and credit for public and API consumers. Only OSM-based captures are enabled. Esri satellite capture stays disabled until the source or account owner obtains permission for transfer and derived output and resolves attribution. Kestrel does not require a provider approval step for an otherwise supported personal model.
+- **Billing:** The provider may continue processing, retaining data, or charging after Stop, a disconnect, or a restart. Cancellation does not guarantee a refund. Never replay a lost request automatically.
+- **Attribution:** Keep OSM credit on images and routes after Apply and Save, including public and API use. Keep Android's native attribution visible. See the [source terms](route-assistant-source-terms.md) before enabling any other capture source.
 
-### Local verification and external evidence
-
-Use deterministic tiles, fake multimodal providers, and transient test state. Keep screenshots outside the repository.
-
-1. Build the Backend with Node.js 22. From `backend/`, run `npm run test:ai:integration`.
-2. Use `backend/test/route-assistant-browser.fixture.cjs` and `scripts/verify-route-assistant-browser.mjs` with Chrome DevTools for local checks only, not for deployment. Never expose fixture endpoints publicly or copy test authentication into production.
-3. Run the required Backend validation, PNG, conversion, ownership, and run tests; Web lifecycle and proxy tests; fake-provider and browser fixtures; and all affected lint, typecheck, test, and build checks.
-
-Cover size rejection based on actual body chunks, missing or invalid images, settings and authentication changes, stale generations, Save races, explicit Stop, no automatic retries, source credit, and protection against sensitive context leaks.
-
-Local fixtures cannot verify live model quality, provider billing or retention, deployed ingress, or physical devices. Get separate owner authorization for source permissions, live inference or account changes, deployment or proxy inspection, and device checks. Record each as unverified until evidence exists. These checks do not block local coding or replace required fixtures.
+Use local fixtures and fake providers for verification. Never expose fixture endpoints publicly or use test authentication in production. Get separate authorization for live inference, provider account changes, source permissions, deployment checks, and device tests.
 
 ## Logging
 
@@ -174,7 +158,7 @@ Use `prisma migrate resolve --rolled-back <migration>` only for a failed migrati
 3. Record when creation stopped. **Wait at least 25 minutes** from that time: up to five minutes for the last issued attempt plus 20 minutes for consumed-exchange recovery.
 4. Only after this wait may you remove or rotate the secret and roll back the Web and Android entry points and Backend routes.
 
-Do not delete completed Android sessions. Sessions created through QR login must remain refreshable and revocable like other sessions. The additive `android_login_attempts` table can stay until a later reviewed migration. If you must reverse the schema deployment, restore the verified backup instead of editing an applied migration.
+Do not delete completed Android sessions. Sessions created through QR login must remain refreshable and revocable like other sessions. If you must reverse the schema deployment, restore the verified backup instead of editing an applied migration.
 
 ## Release process
 
@@ -234,8 +218,6 @@ When the certificate changes, update `web/public/.well-known/assetlinks.json` wi
 ### Android release crash reports
 
 A crash report needs the mapping from the **same build** as the installed APK. A rebuild of the same tag is not a substitute.
-
-Before merging the first Release PR with R8:
 
 1. Under the same GitHub owner, prepare a dedicated private, non-fork repository. Restrict access to release and crash report maintainers. Create a release there with the tag `android-r8` that accepts new assets. Keep this repository private and back it up. Never put mappings in this project's Git history, Actions artifacts or public releases.
 2. In Kestrel, set the Actions variable `ANDROID_MAPPING_REPOSITORY` to that repository name only, without the owner. Set the Actions secret `ANDROID_MAPPING_TOKEN` to a fine-grained token with **Contents: Read and write** only for that private repository. Do not reuse the signing credentials or `PAT_TOKEN`.

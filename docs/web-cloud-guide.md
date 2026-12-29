@@ -24,7 +24,7 @@ You can create a code only if the server enables Android QR login and your Web s
 
 Open **Account → Security → Sign in with a QR code** and choose **Create Android login code**. The code lasts five minutes. Do not send a QR screenshot to another person: it is a short-lived bearer capability even though it contains no password or session token.
 
-Scan the code from the signed-out Android app. Only the same active Web session that created the attempt can approve or cancel it. Before approving, compare the username, server, Android device label, and six-digit matching code on both screens. Cancel or create a new code if the device is unexpected, any displayed value differs, or another device claimed the code. The completed Android session appears under **Active sessions** and can be revoked independently. QR login starts cloud sync but does not enable Web remote control.
+Scan the code from the signed-out Android app. Only the same active Web session that created the attempt can approve or cancel it. Before approving, compare the username, server, Android device label, and six-digit matching code on both screens. Cancel if the device is unexpected, any displayed value differs, or another device claimed the code. The completed Android session appears under **Active sessions** and can be revoked independently. QR login starts cloud sync but does not enable Web remote control.
 
 ## Create or edit a route
 
@@ -86,18 +86,18 @@ In **Account → AI assistant**, connect your provider and save an image-capable
 ### Capture limits and source permission
 
 - Submit within **120 seconds** of capture. The submitted review image expires **10 minutes after capture**.
-- Camera, map size, style, or draft changes before submission require explicit recapture. After submission, camera-only panning does not change the frozen image or its coordinate conversion.
+- Camera, map size, style, or draft changes before submission require explicit recapture. After submission, panning the map does not change the submitted image.
 - A timeout or busy service leaves the draft unchanged. Capture and submit again explicitly. A loading, blank, incomplete, CORS-blocked, or unavailable map is not a valid capture.
 - Only OSM-based **plain**, **dark**, and **terrain** styles support capture; terrain is a color treatment, not elevation. Esri satellite capture is disabled pending source-owner permission. Manual satellite editing remains available. See [source terms and official evidence](route-assistant-source-terms.md).
 - Capture supports flat **Mercator at zero pitch**. Unsupported views or repeated worlds require manual view adjustment, not an automatic camera reset.
 
 ### Accuracy, privacy, and recovery
 
-Every result is an **approximate visual path**, not verified roads, geocoding, or navigation. Only the confirmed screenshot supplies new-path evidence. There is no road graph, external search, routing service, geographic-memory lookup, Places lookup, or inferred off-screen connection. Identify ambiguous visible targets, adjust the map manually, and recapture when needed. Crossings, access, direction, barriers, and safety cannot be verified from the image.
+Every result is an **approximate visual path**, not verified roads, geocoding, or navigation. Only the confirmed screenshot supplies new-path evidence. Identify ambiguous visible targets, adjust the map manually, and recapture when needed. Crossings, access, direction, barriers, and safety cannot be verified from the image.
 
 Distance is measured from the final direct-segment path. Loop proposals must stay within **±10%** of the target and close within **10 m**. Excessive or invalid geometry fails; it is not truncated or silently simplified. Redistribution must retain applicable source credit and licensing obligations.
 
-The image and request can reveal precise positions. Your provider can charge for image input and retain data under its own account terms. Full draft coordinates and conversion metadata stay inside the authenticated application; the provider receives the image, bounded request, dimensions/map rectangle, visible marker references, and optional loop target. Local transient storage does not guarantee provider deletion or no training.
+The image and request can reveal precise positions. Your provider can charge for image input and retain data under its own account terms. The provider receives the image, your request, the image dimensions and map rectangle, visible marker references, and any loop target. Kestrel does not send the full draft coordinates. Check your provider's data retention and training policies.
 
 There is no automatic capture, submission, retry, or chat/image persistence. Reload or restart does not recover the conversation. Only a manual Save persists the approved route geometry.
 
@@ -105,7 +105,7 @@ There is no automatic capture, submission, retry, or chat/image persistence. Rel
 
 Capture again if you edit the draft (even if you Undo), switch routes, discard, save successfully, change AI settings or credentials, or sign out. Wait for Save or credential refresh to finish before applying a suggestion. An invalid assistant loop target does not block manual Save. Avoid editing the same route in multiple tabs: one save can overwrite another.
 
-See the [API contract](route-assistant-api.md) and [operations requirements](operations.md#route-assistant-operations).
+See the [operations requirements](operations.md#route-assistant-operations).
 
 ## Draft, Share, and Android device behavior
 
@@ -135,7 +135,7 @@ A confirmed API rejection, such as a device conflict, is different from an unkno
 
 - Closing an unsubmitted coordinate, Share, Device, or delete dialog does not submit its action. Closing after submission does not undo a completed or pending request.
 - Internal navigation with unsaved work asks whether to keep editing or discard the draft.
-- **Discard** restores the latest saved route and clears path history.
+- **Discard** clears path history.
 - A failed Save keeps the draft. Check the error near Save.
 - If Places fail to load, you can still edit a route. If the list fails to reload after a save, the saved item stays visible. Use **Try again** in **Library** to reload the data.
 - **Map unavailable** — continue editing with saved places, exact coordinates, or **Waypoints**.

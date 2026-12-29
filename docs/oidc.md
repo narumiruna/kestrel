@@ -72,16 +72,8 @@ To link the configured provider to an existing password-backed account, go to **
 
 Linking fails if the identity belongs to another Kestrel account or your account already has a different identity for the same issuer. Android does not currently support linking or unlinking accounts.
 
-Provider tokens stay in the backend and are not persisted. Web and Android receive the same Kestrel access and rotating refresh tokens as local login. OIDC-only accounts can sign out and revoke their current session, but password-protected step-up operations remain unavailable because provider reauthentication is not implemented.
+Kestrel does not save OIDC provider tokens. OIDC-only accounts can sign out and revoke their current session. They cannot perform actions that require the current Kestrel password.
 
-## Security flow
+## Provider safety
 
-Do not follow provider endpoint redirects: credentials must not reach an unvalidated target. An in-progress callback must not trigger a second token request if replayed.
-
-Transient discovery or signing-key failures are safe to retry before code redemption. Once a token request might have reached the provider, the one-time code may already be consumed. Retries after signing-key rotation, UserInfo failures, or storage errors must not resubmit the code.
-
-The callback URL fragment carries a short-lived, one-time exchange ticket bound to the initiating client's nonce. Provider tokens and Kestrel session tokens must never appear in callback URLs.
-
-- **Lost redirect:** A completed callback can reproduce the redirect while the ticket is valid, even if the original authorization state has expired.
-- **Lost exchange response:** For 20 minutes after a successful exchange, the same ticket and nonce can recover the session even after refresh-token rotation. A retry must not create a second session or revoke one already saved by another callback.
-- **Client storage:** If Web cannot save the ticket, it keeps the fragment for reload. Android keeps the ticket private and binds the exchange to the original attempt and server. Signing out on Android clears the pending attempt so a stale ticket cannot restore the session. If that step fails, local session cleanup must still proceed.
+Configure provider endpoints without redirects. Never include provider or Kestrel session tokens in callback URLs. If a token request may have reached the provider, do not resubmit the one-time code.
