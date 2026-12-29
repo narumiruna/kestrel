@@ -4,14 +4,17 @@ Top-level `*-plan.md` files are active. Closed or superseded plans live in `arch
 
 ## Active files
 
-- `2026-10-18_cross-platform-i18n-plan.md` — add Android and Web localization for 18 languages, with English as the default, persistent language selection, complete catalogs, and regression checks.
+- [Cross-platform localization](2026-10-18_cross-platform-i18n-plan.md) — support 18 languages on Android and Web, with English as the default, persistent language selection, complete catalogs, and regression checks.
+- [Dependency refresh](dependency-refresh-plan.md) — Android, Backend, and Web upgrades are complete. All checks passed except Android screenshot comparison, which needs approved reference images. Keep the delivery PR in draft.
+- [Behavior-preserving simplifications](2026-10-05_behavior-preserving-simplifications-plan.md) — [PR #327](https://github.com/narumiruna/kestrel/pull/327) delivered eight refactors. [PR #381](https://github.com/narumiruna/kestrel/pull/381) adds passing route-linkage and retry-cancellation tests. All non-screenshot workspace checks pass. Keep the plan active and the follow-up PR in draft: all 31 Android screenshot cases lack references, and the cause of the historical QR e2e failure is still unknown.
+- [Android QR login](2026-09-23_android-qr-login-plan.md) — add short-lived Web-to-Android login with confirmation on both devices, independent retry-safe Android sessions, and no credentials in the QR code.
+- [Web workspace information architecture](2026-09-23_web-workspace-information-architecture-plan.md) — clarify Map, Library, and Account ownership. Add panel-aware layout, Library preview, Account settings, and consistent manual-save behavior. The [2026-10-28 UI review and generated-image specification](../design/2026-10-28_web-workspace-review.md) prioritizes five verified findings: destructive Refresh, unguarded Back, lost Library context, Delete focus loss, and Route action hierarchy. Implementation remains open.
+- [Android Favorites preview](2026-09-12_android-favorites-preview-polish-plan.md) — searchable, scrollable Favorites and direct preview saving are implemented. Keep the plan for development on another computer. Emulator verification is pending, and screenshot comparison needs approved reference images.
+- [Android app workflows](2026-08-09_android-app-workflow-redesign-plan.md) — let users preview and confirm mock locations while preserving runtime, stored-data, cloud, remote-control, responsive, and accessibility behavior.
 
-- `dependency-refresh-plan.md` — Android, Backend, and Web dependency upgrades are implemented and verified except Android screenshot comparison, which needs approved reference images; keep the delivery PR in draft.
-- `2026-10-05_behavior-preserving-simplifications-plan.md` — eight refactors delivered in [PR #327](https://github.com/narumiruna/kestrel/pull/327); [PR #381](https://github.com/narumiruna/kestrel/pull/381) adds passing route-linkage and retry-cancellation tests; all non-screenshot workspace gates pass. Keep active and the follow-up PR in draft: all 31 Android screenshot cases lack references, and the historical QR e2e failure still has no established cause.
-- `2026-09-23_android-qr-login-plan.md` — add a short-lived, dual-confirmed Web-to-Android QR login flow with independent retry-safe Android sessions and no credentials embedded in the QR.
-- [Web workspace information architecture](2026-09-23_web-workspace-information-architecture-plan.md) — clarify Map, Library, and Account ownership; add panel-aware layout, Library preview, Account settings, and consistent manual-save semantics. The [2026-10-28 UI review and generated-image specification](../design/2026-10-28_web-workspace-review.md) prioritizes five verified findings: destructive Refresh, unguarded Back, lost Library context, Delete focus loss, and Route action hierarchy. Implementation remains open.
-- `2026-09-12_android-favorites-preview-polish-plan.md` — searchable, scrollable Favorites and direct preview saving are implemented; retained for development on another computer, with Emulator verification pending and screenshot comparison awaiting approved reference images.
-- `2026-08-09_android-app-workflow-redesign-plan.md` — redesign the Android app around previewable, confirmable mock-location workflows while preserving runtime, stored-data, cloud, remote-control, responsive, and accessibility behavior.
+Other top-level plans: [Cloud route workflow](2026-10-18_cloud-route-workflow-plan.md), [Android emulator parity](android-emulator-parity-plan.md), [Android memory experiments](android-memory-experiments-plan.md), [Android memory adoption](android-memory-adoption-plan.md), and [consolidated package update](update-all-packages-plan.md).
+
+## Archived work
 
 The Justfile workflow refinement, Web UI/UX optimization loop, Web Map workspace/route-inspector plans, 2026-08-10 Web Route editor redesign, 2026-09-22 Route workspace UI review, and the 2026-07-15 Options, Favorites, Web Library, and cross-platform UI regression plans are complete and archived in `archived/`.
 
@@ -35,8 +38,8 @@ The [Route assistant PR review fixes](archived/2026-10-29_route-assistant-review
 
 ## Security references
 
-- `../device-session-security.md` — session/device trust boundaries, step-up rules, revocation semantics, and remote-command cancellation limits.
-- `../remote-control-api.md` — Android device registration, playback-state reporting, command polling/ACK, and device revocation contract.
+- [Device and session security](../device-session-security.md) — trust boundaries, step-up rules, revocation semantics, and remote-command cancellation limits.
+- [Remote control API](../remote-control-api.md) — Android device registration, playback-state reporting, command polling and acknowledgment, and device revocation.
 
 ## Rules
 

@@ -19,7 +19,7 @@ This adapts Prompt 5 from `docs/prompt.txt` but removes keyed-provider-specific 
 
 ## Provider Decision
 
-- No no-key watercolor configuration variable is needed for this implementation; style switching is driven by the built-in `field-notebook` and `plain` style names persisted in `kestrel-map-style`.
+- This implementation does not need a no-key watercolor configuration variable; style switching is driven by the built-in `field-notebook` and `plain` style names persisted in `kestrel-map-style`.
 
 ## Plan
 

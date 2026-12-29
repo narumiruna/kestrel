@@ -152,7 +152,7 @@ All responses use `Cache-Control: no-store`. Public claim/exchange endpoints hav
 - QR login remains optional and disabled when `AUTH_ANDROID_QR_LOGIN_SECRET` or valid public URL configuration is absent; local and OIDC login continue unchanged.
 - Set `AUTH_ANDROID_QR_LOGIN_CREATION_ENABLED=false` to hide Web and Android entry points and reject new attempts while keeping the secret and Backend claim/exchange routes available to drain existing attempts. Existing QR-created sessions remain ordinary sessions and continue to refresh/revoke normally after feature disablement.
 - Before production migration, follow `docs/operations.md` and obtain a verifiable database backup. Do not rewrite an applied migration.
-- To roll back code, first disable attempt creation, retain claim/exchange for the five-minute attempt lifetime plus the twenty-minute exchange-recovery window, then remove client entry points, routes, and the secret. The additive attempt table may remain harmlessly until a reviewed later migration removes it; do not delete active `Session` rows created through QR login.
+- To roll back code, first disable attempt creation. Retain claim/exchange for the five-minute attempt lifetime plus the twenty-minute exchange-recovery window. Only then remove client entry points, routes, and the secret. The additive attempt table may remain harmlessly until a reviewed later migration removes it; do not delete active `Session` rows created through QR login.
 - Secret rotation invalidates outstanding attempts/recovery but must not revoke completed Android sessions. Use the creation drain and wait at least 25 minutes before removing the previous deployment secret if dual-key recovery is not implemented.
 
 ## Completion Checklist

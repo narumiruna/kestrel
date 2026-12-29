@@ -2,7 +2,7 @@
 
 ## Goal
 
-讓 Web 清楚分成三個穩定工作區：**Map 負責建立與編輯、Library 負責搜尋／整理／預覽、Account 負責帳號與偏好設定**。本計畫建立在 Route workspace UI 修正 PR #314 之上，保留既有資料與安全契約，消除跨頁角色重疊、同步／儲存文案混淆、Library 缺乏預覽，以及 Account 高風險操作仍塞在 popover 的問題。
+讓 Web 清楚分成三個穩定工作區：**Map 負責建立與編輯、Library 負責搜尋／整理／預覽、Account 負責帳號與偏好設定**。本計畫以 Route workspace UI 修正 PR #314 為基礎，保留既有資料與安全契約。消除跨頁角色重疊，區分同步與儲存文案，為 Library 加入預覽，並將 Account 高風險操作移出 popover。
 
 成功條件是使用者能在 Map 專注編輯、在 Library 保留搜尋脈絡後開啟內容、在獨立 Account 頁面完成外觀與安全管理；桌面、tablet、mobile、鍵盤與 assistive technology 都有明確且不重複的操作路徑。
 
