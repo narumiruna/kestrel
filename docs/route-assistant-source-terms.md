@@ -4,7 +4,7 @@ Reviewed against public source documentation on 2026-10-28. This records the sup
 
 ## Supported capture sources
 
-`plain`, `dark`, and `terrain` use the same OpenStreetMap standard raster source. Capture reuses a rendered frame; it does not fetch tiles, prefetch another area, query map features, or download a dataset.
+`plain`, `dark`, and `terrain` use the same OpenStreetMap standard raster source. The permission review covers one screenshot of the displayed map, not bulk requests or prefetching.
 
 Official evidence:
 
@@ -19,18 +19,18 @@ The content license, not the ability to export the canvas, permits this use: sen
 
 The PNG contains `© OpenStreetMap contributors` and the full copyright URL in a separate footer. Route editing and preview maps keep an OSM attribution link even when their base style changes. Keep Android's native attribution control visible.
 
-Because capture uses only OSM-derived imagery, the application can retain route attribution without storing images or adding route provenance fields. Public route consumers must keep the source credit and meet the applicable ODbL obligations. Review any source with different persistence requirements separately before enabling it.
+Public route consumers must keep the source credit and meet the applicable ODbL obligations. Review any source with different persistence requirements separately before enabling it.
 
 ## Disabled source
 
 `satellite` uses [Esri World Imagery](https://www.arcgis.com/home/item.html?id=10df2279f9684e4a9f6a7f08febac2a9). [Esri legal terms](https://www.esri.com/en-us/legal/terms/full-master-agreement) and [data attribution terms](https://www.esri.com/en-us/legal/terms/data-attributions) do not, by themselves, establish permission for this application's MapLibre screenshot-to-model and derived-path flow.
 
-Satellite capture remains disabled because permission to transfer images and derive paths is unresolved. A restriction on AI training does not by itself establish a ban on inference. Before enabling capture, the source or account owner must obtain the required supplier permissions and resolve output attribution. The review involved no account action or supplier request.
+Satellite capture remains disabled because permission to transfer images and derive paths is unresolved. A restriction on AI training does not by itself establish a ban on inference. Before enabling capture, the source or account owner must obtain the required supplier permissions and resolve output attribution.
 
 ## AI provider and retention
 
 Users supply their own provider credentials. No shared AI account or routing/search supplier is used. Each run requires confirmation of the exact screenshot and disclosure of precise-position exposure, possible image charges, and provider retention.
 
-Kestrel keeps assistant prompts and images only in memory for the editor session. Manual Save stores approved route geometry. Asking the SDK not to cache prompts does not guarantee upstream deletion or prevent training. Account owners must check their chosen provider's current product/account terms.
+Keeping prompts and images only for the editor session does not guarantee that the provider deletes them or excludes them from training. Account owners must check their chosen provider's current product/account terms.
 
-Neither a disconnected stream nor local cancellation proves that the provider stopped processing. Cancellation does not guarantee that the provider will waive charges or delete data. Fixture verification does not include live inference or changes to provider account permissions.
+Neither a disconnected stream nor local cancellation proves that the provider stopped processing. Cancellation does not guarantee that the provider will waive charges or delete data.

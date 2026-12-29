@@ -15,17 +15,17 @@ A preview does not change the system location. If another mock is active, choose
 - **Cancel preview** discards the draft. Neither action stops or resumes the current mock.
 - Confirm **Replace current mock** to switch. Check the status or error message before you retry.
 
-With no mock running, tap the heart (**Save point**) beside a new point to save its preview in Favorites without starting a mock. You can also hold any map location and choose **Save favorite**.
+With no mock running, tap **Save point** to save the preview of a new point in Favorites without starting a mock. You can also hold any map location and choose **Save favorite**.
 
 After you rotate the map, tap the compass beside the search bar to point the map north again.
 
-When Kestrel goes into the background, it releases the map to save memory. This does not stop an active mock. When you return to the same screen, Kestrel restores the view. Map tiles can take a moment to reappear.
+Switching to another app does not stop an active mock. When you return to the same screen, Kestrel restores the view. Map tiles can take a moment to reappear.
 
 ## Preview and play a route
 
 - Tap multiple map locations to build a route, or tap the shuffle button (**Generate random route**).
 - Random-route presets provide a starting point; custom point count and spacing remain available. **Preview route** draws the route but does not start playback.
-- With no mock running, tap the heart (**Save route**) to save a new route preview in Favorites without starting playback.
+- With no mock running, tap **Save route** to save a new route preview in Favorites without starting playback.
 - **Undo last waypoint** stays directly available. On a phone, tap **×** to clear an idle preview or the shuffle button to replace it with a random route. On a wide screen, use **More preview actions** in the side panel. For a replacement preview, use **Cancel preview**. These actions do not affect active playback.
 - Check the route name, distance, and estimated travel time in the preview. Tap the speed and mode summary to open **Preview settings**. Check the waypoint count or change the draft speed and Once/Loop/Ping-pong mode. The changes do not edit a saved Favorite or change current playback. Close the sheet and tap the round **Play route** button next to the summary.
 - During playback, the percentage shows your position along the route. It decreases on the return leg in Ping-pong mode. Tap the speed and mode summary to change the active route without restarting it. A paused route stays paused.
@@ -43,7 +43,6 @@ In Favorites and the map target chooser, a dash means the route distance is load
 - Filter by type, then tap **Search Favorites** to search by name. Closing search clears the query, not the type filter.
 - **Clear search** removes only the text; **Clear search and filters** restores the full list when nothing matches.
 - Tap the current sort order to change it. **Name** means alphabetical order.
-- The header and controls scroll with the list so items remain reachable on short screens and with large text.
 - Tap anywhere on a row except its three-dot menu to preview the latest saved details on Map without starting or replacing a mock. Open the menu to edit, rename, move, or delete without previewing.
 - Point and route edits are saved only after **Save** succeeds. **Cancel** makes no stored change.
 - Choose **Manual** to move an item relative to the previous or next visible result. Clear search and filters to see the full order.
