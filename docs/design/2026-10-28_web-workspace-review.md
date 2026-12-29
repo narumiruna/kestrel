@@ -80,7 +80,7 @@ In the five-waypoint fixture, the identity section was about 174px high. The cle
 | Inspector footer | One primary Save route action for new/dirty drafts; secondary Discard only when applicable. Clean saved routes have no disabled Save. Saving, invalid, failure, and success states use the existing presentation model. Share reads the saved revision; device controls remain in Playback. | F1, F5 |
 | Library fragment | Restore existing query/type/sort and the return row. Keep explicit Open on map links and current row actions for this safety pass. Show a visible focus outline after Delete. | F3, F4 |
 
-Retain Radix Themes, Primitives, Colors, and Icons. Preserve the current Radix blue accent from `ThemeProvider`, sans-serif type, white surfaces, thin borders, and restrained rounding. Use amber with text for unsaved state, not color alone.
+Preserve the current blue accent, sans-serif type, white surfaces, thin borders, and restrained rounding. Use amber with text for unsaved state, not color alone.
 
 The image is not a literal data or control specification:
 
@@ -93,7 +93,7 @@ The image is not a literal data or control specification:
 
 ### Regeneration brief
 
-Generate a landscape engineering design board titled `Kestrel Cloud · safer workspace proposal`. Use the existing Radix blue light-mode desktop UI. Make the Map view dominant, with a 260px Saved items picker, an unobscured MapLibre-style map, and a 350px compact Route inspector. Show the existing three workflow tabs, five waypoints, unsaved status, and a fully visible Save/Discard footer. Use Library refreshed wording, a context-aware Back to Library link, and only one map-fit control. Put account-wide AI setup outside the manual Route task. Below the Map, show a Library fragment with restored search/type/sort and a row focus outline. Add five numbered annotations for F1–F5. Do not depict unsupported features or treat the map illustration as validation evidence.
+Generate a landscape engineering design board titled `Kestrel Cloud · safer workspace proposal`. Use the existing light-mode desktop UI with blue accents. Make the Map view dominant, with a 260px Saved items picker, an unobscured MapLibre-style map, and a 350px compact Route inspector. Show the existing three workflow tabs, five waypoints, unsaved status, and a fully visible Save/Discard footer. Use Library refreshed wording, a context-aware Back to Library link, and only one map-fit control. Put account-wide AI setup outside the manual Route task. Below the Map, show a Library fragment with restored search/type/sort and a row focus outline. Add five numbered annotations for F1–F5. Do not depict unsupported features or treat the map illustration as validation evidence.
 
 ## Implementation verification
 

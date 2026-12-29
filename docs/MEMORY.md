@@ -57,7 +57,6 @@
 
 ## TASTE
 
-- Use `@radix-ui/themes` as Kestrel Web’s single UI component system, with Radix Colors for palette tokens; do not mix in Base UI or another primitive library.
 - Never add images or other binary files to Git changes, commits, or pull requests (for example PNG, JPG/JPEG, HEIF/HEIC, WebP, GIF, or screenshot artifacts); keep browser-validation captures outside Git.
 - Use Chrome DevTools for browser validation; do not run Playwright.
 - During the Kestrel Web PoC phase, validate only one presentation target: wide-screen desktop in light mode at 1440×900. Do not add mobile, tablet, dark-mode, compact, zoom, or RTL viewport matrices unless explicitly requested.

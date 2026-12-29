@@ -19,7 +19,7 @@ Endpoint paths below are backend-relative. When using the web console origin, ca
 }
 ```
 
-Upserts by `(userId, clientDeviceId)`, sets `platform=ANDROID`, links the device to the verified current session, clears an earlier revocation only for that new valid session, updates `lastSeenAt`, and returns a `RemoteDevice` (Android should persist the returned `id` and use it as `:deviceId` for poll/state/ack). Setting `remoteControlEnabled=false` expires queued commands for that device.
+Reusing a `clientDeviceId` updates that account's device registration. Persist the returned `RemoteDevice.id` on Android and use it as `:deviceId` for poll, state, and ACK. Setting `remoteControlEnabled=false` expires queued commands for that device.
 
 ## List devices
 
@@ -49,7 +49,7 @@ Upserts by `(userId, clientDeviceId)`, sets `platform=ANDROID`, links the device
 }
 ```
 
-Revoked devices remain visible with `revokedAt`, `remoteControlEnabled=false`, and `online=false` once presence becomes stale. They cannot receive commands until Android explicitly signs in again and re-registers.
+Revoked devices remain visible with `revokedAt`, `remoteControlEnabled=false`, and `online=false`. They cannot receive commands until Android re-registers.
 
 ## Report Android playback state
 
@@ -62,7 +62,7 @@ Revoked devices remain visible with `revokedAt`, `remoteControlEnabled=false`, a
 }
 ```
 
-`playbackState` must be `IDLE`, `SINGLE`, `ROUTE`, or `PAUSED`. Only an enabled, non-revoked, same-user device with the matching client id may report state. The endpoint updates device presence and returns:
+`playbackState` must be `IDLE`, `SINGLE`, `ROUTE`, or `PAUSED`. Only an enabled, non-revoked, same-user device with the matching client id may report state. Response:
 
 ```json
 {

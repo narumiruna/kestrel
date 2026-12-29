@@ -25,13 +25,13 @@ The Backend creates, and Android strictly parses, this versioned shape:
 https://kestrel.example.com/login/android#attempt=<uuid>&secret=<43-char-base64url>&v=1
 ```
 
-The fragment has exactly `attempt`, `secret`, and `v`. It has no query, credentials, redirect, API URL, or arbitrary path. Android never opens the URL. After showing the origin for confirmation, it derives exactly:
+The fragment has exactly `attempt`, `secret`, and `v`. It has no query, credentials, redirect, API URL, or arbitrary path. Android never opens the URL. The API base for this example is:
 
 ```text
 https://kestrel.example.com/api/backend
 ```
 
-The fragment prevents the secret from reaching HTTP requests and referrers. It is still a short-lived bearer capability and must not be logged, copied into analytics, or shared.
+The fragment keeps the secret out of referrers. It is still a short-lived bearer capability and must not be logged, copied into analytics, or shared.
 
 ## Web attempt control
 
@@ -66,7 +66,7 @@ The attempt expires in five minutes. Creating another attempt denies the origina
 }
 ```
 
-`status` is `pending`, `claimed`, `approved`, `denied`, `expired`, or `consumed`. `device` and `matchingCode` are `null` before claim. Device labels are untrusted display text even though the Backend strips control characters and enforces length bounds.
+`status` is `pending`, `claimed`, `approved`, `denied`, `expired`, or `consumed`. `device` and `matchingCode` are `null` before claim. Treat device labels as untrusted display text.
 
 ### Approve or deny
 
@@ -128,8 +128,8 @@ Polling sooner can return `429` with `status=slow_down`; both responses include 
 
 Denial returns `403`; invalid or expired capability returns generic `410`. Clients must treat both as terminal. An approved exchange atomically creates at most one session. Repeating the same exchange during the bounded 20-minute recovery window returns that session's current valid refresh credential rather than creating another session.
 
-## Storage, audit, and rate boundaries
+## Revocation and operator requirements
 
-PostgreSQL stores only the QR-secret hash, verifier challenge, bounded metadata, state timestamps, and exchange-session ID. It never stores the raw QR secret, verifier, access token, or refresh token in `android_login_attempts`. Revoking the authorizing Web session denies unconsumed attempts; revoking the completed Android session immediately blocks its bearer access.
+Revoking the authorizing Web session denies unconsumed attempts; revoking the completed Android session immediately blocks its bearer access.
 
-Operators must rate-limit claim/exchange by source at ingress and avoid body/query logging. The application also enforces a five-second minimum exchange interval, caps all unexpired attempt rows before QR rendering, applies short expiry and bounded pruning, and returns generic terminal errors. Audit events cover create, claim, approve, deny, expiry, and exchange outcomes without secret values.
+Operators must rate-limit claim/exchange by source at ingress and avoid body/query logging. See [QR-specific threats and mitigations](device-session-security.md#qr-specific-threats-and-mitigations).

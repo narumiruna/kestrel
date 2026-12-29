@@ -24,7 +24,7 @@ Click **Connect provider account**. Review the consent notice: after approval, s
 | OpenAI Codex, Kimi Code, Meta, Radius, xAI | Open the device-authorization link and enter the displayed device code. Kestrel polls the provider. |
 | GitHub Copilot | Use the public GitHub device-code flow. Arbitrary Enterprise hosts are not accepted. |
 
-Account shows device codes, instructions, progress, and prompts. Kestrel does not copy manual responses to browser storage or substitute a different account, provider, model, or billing source.
+Kestrel does not copy manual responses to browser storage or substitute a different account, provider, model, or billing source.
 
 Each login attempt expires after five minutes. If you cancel, sign out, replace a connection, or disconnect, a late result cannot save credentials. Restart login after a Backend interruption. Kestrel does not replay an exchange if the result might have been lost.
 
@@ -34,26 +34,22 @@ Paths in the [settings routes](../backend/src/ai/ai-settings.routes.ts) are rela
 
 ### Defaults and connections
 
-Use `GET /ai/catalog` to find methods, configuration fields, models, and thinking levels. A model ID is specific to its operation: identical IDs for chat, image, and classifier operations are not interchangeable. Chat requires an advertised thinking level. For image and classifier operations, thinking must be null.
+Choose a model by operation and ID. Identical IDs for chat, image, and classifier operations are not interchangeable.
 
 Use the generation from `GET /ai/settings` for the resource you are changing:
 
-- **Defaults:** Send `{ generation, selection }` to `PUT /ai/settings`. `selection` can be null. The settings `generation` protects defaults only.
-- **Connections:** For `/ai/connections/:providerId`, POST takes `{ apiKey, config, expectedGeneration }` and DELETE takes `{ expectedGeneration }`. Use `connectionGenerations[providerId]` as `expectedGeneration`. Default to zero only if no row exists. Disconnected tombstones retain their generations.
+- **Defaults:** `generation` protects defaults only.
+- **Connections:** Use `connectionGenerations[providerId]` as `expectedGeneration`. Default to zero only if no row exists. Disconnected tombstones retain their generations.
 
 Stale writes return `AI_CONFIGURATION_CHANGED` (409). Reload before another user-directed write. A normal OAuth refresh does not increment the connection generation. Do not interpret `refreshing: true` as replacement or disconnection. Terminal refresh failure returns `reconnect_required` with `refreshing: false`.
 
 ### Login attempts
 
-1. Start login with `POST /ai/authorizations/:providerId`.
-2. Poll `GET /ai/authorizations/:id` from the original session.
-3. For the current prompt, send `{ promptId, value }` once to `POST /ai/authorizations/:id/respond`.
+Poll from the original session. Submit each answer once, with the current `promptId`.
 
-To cancel, use `DELETE /ai/authorizations/:id`.
+For hosted OpenRouter, the callback redirects to Account with the attempt ID, not the code. Complete the exchange only for `code_received`. Repeated completion succeeds only while the saved connection generation is current.
 
-Only hosted OpenRouter returns a top-level `authorizationUrl`. Its callback redirects to Account with the attempt ID, not the code. For `code_received`, use `POST /ai/authorizations/:id/complete`. Repeated completion succeeds only while the saved connection generation is current.
-
-Hosted OpenRouter success always requires matching state. OpenRouter omits state on denial. A bounded error-only callback can only fail an unexpired pending attempt for an active owning session. Supplied state must still match. Mixed error/code input is rejected. Knowledge of a pending callback URL permits denial of that attempt, not authorization, code exchange, or a saved-connection change.
+Hosted OpenRouter success always requires matching state. OpenRouter omits state on denial. A denial can only fail an unexpired pending attempt for an active owning session. Supplied state must still match. Knowledge of a pending callback URL permits denial of that attempt, not authorization, code exchange, or a saved-connection change.
 
 ## Keys and provider configuration
 
@@ -66,7 +62,7 @@ Set the key in the Backend environment or Compose `.env` file. For GitHub Action
 
 Without the key, Kestrel disables credential methods. This requirement does not verify the provider. With the wrong key, decryption fails closed. Listing metadata and disconnecting locally do not require decryption.
 
-API keys must be nonempty, at most 8192 characters, with no whitespace/control characters or leading `!`/`$`. Supply literal keys, not commands, URLs, environment variable names, files, or workload identities. Use only the provider's [allowed configuration fields and formats](../backend/src/ai/ai-catalog.ts). Azure `deploymentMap` uses comma-separated `model=deployment` pairs. Amazon Bedrock requires a bearer token, not a host AWS profile or credential chain.
+Supply literal keys, not commands, URLs, environment variable names, files, or workload identities. See the [key and provider configuration rules](../backend/src/ai/ai-catalog.ts). Amazon Bedrock requires a bearer token, not a host AWS profile or credential chain.
 
 If a rotating refresh response is lost, reconnect. Kestrel does not select ambient credentials. When changing inference, check the entire SDK request path for inherited credentials and endpoint overrides. Keep provider output out of logs.
 
@@ -82,14 +78,14 @@ To rotate the key:
 
 1. Keep the old key in a secret manager, not in the database or backups. If you lose it, you cannot recover the ciphertext. Disconnect and reconnect instead.
 2. Rewrap retained ciphertext in a reviewed offline transaction. Preserve generations and tombstones. Never restore cancelled attempts or disconnected credentials.
-   Keep the [additional authenticated data (AAD)](../backend/src/ai/ai-secret-box.ts) exactly: `["kestrel-ai-v1", userId, providerId, purpose]`. Purposes are `credential`, `verifier:<attemptId>` (PKCE verifier or bridged interaction), and `code:<attemptId>` (hosted code or bridged response).
+   Preserve the [additional authenticated data (AAD)](../backend/src/ai/ai-secret-box.ts) exactly, including each record's original purpose. This applies to stored credentials, hosted login secrets, and bridged interactions and responses.
 3. Switch all Backend instances together. Verify decryption and isolation before reopening traffic.
 
 Application rollback can retain additive columns. Stop pending work and remove entry points before rollback. Prisma has no automatic down migration. Never restore credentials from an old cache to recover access.
 
 ## Local verification
 
-Node.js 22 checks passed: Backend lint, 418 unit tests, 21 HTTP e2e tests, typecheck/build, Prisma validation/generation, and the offline production fixture. With pi-ai 1.4.0, the fixture confirmed all 41 API-key and nine OAuth interfaces were enabled, plus all 42 providers and 1,713 model operations, with zero provider calls. It started real source-based and compiled workers and checked provider-adapter loading separately from native worker startup failures. Web formatting/lint, 193 tests, typecheck/build, and all 18 locale catalogs passed.
+Node.js 22 checks passed: Backend lint, 418 unit tests, 21 HTTP e2e tests, typecheck/build, Prisma validation/generation, and the [offline production fixture for pi-ai 1.4.0](https://github.com/narumiruna/kestrel/blob/669d523234c55678fc7d73a05f25abfa529ebd12/backend/test/ai-library.fixture.cjs). The run made no provider calls. Web formatting/lint, 193 tests, typecheck/build, and all 18 locale catalogs passed.
 
 Chrome DevTools checks passed 29 assertions at 1440×900 light against real AI HTTP routes, session authentication, encryption, and the login bridge, with a Prisma double and dummy provider transports. They cover device/manual input, enabled methods, cancellation, safe failure, connection metadata recovery, and existing Security state. No provider page was visited or external browser request made. Captures are outside Git.
 

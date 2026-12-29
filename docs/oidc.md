@@ -25,7 +25,7 @@ Create an OAuth2/OpenID Provider and Application using Authorization Code flow. 
 
 ## Backend configuration
 
-OIDC is enabled only when all required values below are non-empty and valid. `AUTH_OIDC_DISPLAY_NAME` is optional and defaults to `OpenID Connect`.
+Set all values below except the optional `AUTH_OIDC_DISPLAY_NAME`.
 
 ```dotenv
 KESTREL_PUBLIC_URL=https://kestrel.example.com
@@ -65,8 +65,8 @@ If a self-hosted fork changes the domain or application ID, update the manifest 
 
 Kestrel identifies an OIDC account only by the verified `(issuer, sub)` pair. It never links accounts by username or email.
 
-- **First login:** Kestrel creates an account using `preferred_username`. The username must be 3–64 characters long and contain only letters, numbers, dots, underscores, or hyphens. If the name is taken, login fails instead of merging accounts.
-- **Linked identity:** Kestrel requires and validates `preferred_username` only for first-time provisioning. A linked identity can sign in even if the provider later omits the claim.
+- **First login:** The provider must supply a valid `preferred_username`. If the name is taken, login fails instead of merging accounts.
+- **Linked identity:** Sign-in still works if the provider later omits `preferred_username`.
 
 To link the configured provider to an existing password-backed account, go to **Web → Account → Security → Sign-in methods**. Start with your current Kestrel password and finish in the same active browser session. Kestrel attaches the verified identity without changing your username or creating a new session.
 
@@ -76,13 +76,11 @@ Provider tokens stay in the backend and are not persisted. Web and Android recei
 
 ## Security flow
 
-The backend verifies the discovery issuer and the signed ID token for the configured client and the current sign-in attempt. It rejects provider endpoint redirects so credentials never go to an unvalidated redirect target.
-
-Authorization starts are stateless. Authenticated, encrypted state protects the PKCE verifier and binds the attempt to the client. The backend claims that state before contacting the provider so replaying an in-progress callback cannot trigger a second token request.
+Do not follow provider endpoint redirects: credentials must not reach an unvalidated target. An in-progress callback must not trigger a second token request if replayed.
 
 Transient discovery or signing-key failures are safe to retry before code redemption. Once a token request might have reached the provider, the one-time code may already be consumed. Retries after signing-key rotation, UserInfo failures, or storage errors must not resubmit the code.
 
-The backend redirects to fixed client callbacks derived from `KESTREL_PUBLIC_URL` with a short-lived, one-time Kestrel exchange ticket in the URL fragment. The ticket is bound to the initiating client's nonce and consumed atomically. Provider tokens and Kestrel session tokens never appear in callback URLs.
+The callback URL fragment carries a short-lived, one-time exchange ticket bound to the initiating client's nonce. Provider tokens and Kestrel session tokens must never appear in callback URLs.
 
 - **Lost redirect:** A completed callback can reproduce the redirect while the ticket is valid, even if the original authorization state has expired.
 - **Lost exchange response:** For 20 minutes after a successful exchange, the same ticket and nonce can recover the session even after refresh-token rotation. A retry must not create a second session or revoke one already saved by another callback.

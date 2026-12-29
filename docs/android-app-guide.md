@@ -38,11 +38,11 @@ If Kestrel cannot apply a point or route, it keeps the previous valid mock when 
 
 Favorite names do not have to be unique. Use the coordinates or route summary to distinguish items with the same name.
 
-In Favorites and the map target chooser, a dash means the route distance is loading. Turning off [map thumbnails](#map-thumbnails) does not hide distances. If an item is no longer available, the current preview stays in place. If you leave Favorites before a row finishes loading, the result does not change your tab or preview.
+In Favorites and the map target chooser, a dash means the route distance is loading. Turning off [map thumbnails](#map-thumbnails) does not hide distances. If an item is no longer available, the current preview stays in place.
 
-- Choose **All / Places / Routes** first. Tap the magnifying glass (**Search Favorites**) to search names without matching case. Closing search clears the query, not the type filter.
+- Filter by type, then tap **Search Favorites** to search by name. Closing search clears the query, not the type filter.
 - **Clear search** removes only the text; **Clear search and filters** restores the full list when nothing matches.
-- The sort button shows the current order (**Name** for alphabetical order). Open it to choose **Manual / Recent / Alphabetical**.
+- Tap the current sort order to change it. **Name** means alphabetical order.
 - The header and controls scroll with the list so items remain reachable on short screens and with large text.
 - Tap anywhere on a row except its three-dot menu to preview the latest saved details on Map without starting or replacing a mock. Open the menu to edit, rename, move, or delete without previewing.
 - Point and route edits are saved only after **Save** succeeds. **Cancel** makes no stored change.
@@ -55,11 +55,7 @@ For startup, random routes, and recovery, choose **Save changes** to apply your 
 
 ### When app opens
 
-- **Last map view** returns to the map area last viewed.
-- **Current device location** centers the map after a location fix is available.
-- **A Favorite** preserves the existing type-specific behavior:
-  - a saved point starts mocking after launch;
-  - a saved route opens as a preview and does not start playback.
+Choose **Last map view**, **Current device location**, or **A Favorite**. A saved point starts mocking after launch. A saved route opens as a preview without starting playback.
 
 Choosing **A Favorite** never silently selects the first item; select an item and save explicitly.
 
@@ -75,13 +71,13 @@ When thumbnails are on, MapLibre can request [OpenStreetMap](https://www.openstr
 
 ### Random routes
 
-Choose a preset or enter 2 to 1,000 points spaced 1 to 10,000 m apart. When estimating distance, count one fewer segment than points.
+Choose a preset or enter a point count and spacing. When estimating distance, count one fewer segment than points.
 
 The generator uses its last-used values first. Saving new defaults does not override them. To clear last-used values and restore the defaults, choose **Use recommended**, then **Save changes**.
 
 ### Route recovery
 
-Choose a shorter interval to reduce replay after an interruption or a longer interval to save progress less often. Select a preset or enter a whole number from 1 to 60 in **Custom interval**, then choose **Save changes**.
+Choose a shorter interval to reduce replay after an interruption or a longer interval to save progress less often. Select a preset or enter whole seconds in **Custom interval**, then choose **Save changes**.
 
 The choice applies to the next route start or restore. A route restored after process death resumes unpaused.
 
@@ -102,9 +98,9 @@ QR sign-in requires Google Play services and a server with **Sign in from Kestre
 1. On Kestrel Web, open **Account → Security → Sign in with a QR code** and explicitly create a code. If Web asks for recent authentication, sign in again normally first.
 2. In Android **Settings → Cloud sync**, choose **Scan Web login QR code**. Google Code Scanner may download its scanner module. Kestrel itself does not request camera permission.
 3. Compare the server, username, Android device label, and matching code on both screens. Cancel if any value differs.
-4. Confirm on Android, then approve from the same Web session that created the code. Android waits for approval, stores its new independent session encrypted, and starts sync.
+4. Confirm on Android, then approve from the same Web session that created the code. Android starts sync with its own session.
 
-If scanning is unavailable or its module cannot download, use password/TOTP/recovery-code or OIDC sign-in instead. An expired, denied, or competing claim requires a new QR code. Pending QR state is app-private and excluded from backup so an ambiguous response can retry after process restart. QR login never enables Web remote control; that remains a separate opt-in.
+If scanning is unavailable or its module cannot download, use password/TOTP/recovery-code or OIDC sign-in instead. An expired, denied, or competing claim requires a new QR code. If a claim or exchange response is lost, Android can retry after a restart. QR login never enables Web remote control; that remains a separate opt-in.
 
 OIDC account provisioning and collision behavior are documented in [OIDC sign-in](oidc.md). The QR protocol and threat boundaries are documented in [Android QR login API](android-qr-login-api.md) and [device and session security](device-session-security.md).
 
