@@ -64,7 +64,7 @@
   - Persist `refreshRequestId` before refreshing and reuse it only for retries of the same rotation.
   - Preserve consumed-token history and use compare-and-set against the observed rotation when recovering the encrypted successor.
   - On Android, bootstrap sync if the current user has no matching cursor or synced content lacks library items.
-- Do not apply new-password length requirements to sign-in or current-password verification.
+- Keep the new-password minimum length off the Web sign-in form and out of step-up authentication.
 - Never include `Authorization` headers, request bodies, query strings, passwords, refresh tokens, TOTP codes, location data, or other secrets in [logs](docs/operations.md#what-may-be-logged).
 - When changing `backend/prisma/schema.prisma`, add a reviewable migration without rewriting existing migrations, then run `just backend-check` to regenerate Prisma Client and verify the changes.
 - Prisma does not roll back automatically; verify backups and follow the [recovery procedure](docs/operations.md#migration-rollback-and-recovery) before running migrations, restores, or `prisma migrate resolve` in production.
