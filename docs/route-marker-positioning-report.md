@@ -94,4 +94,4 @@ Both passed.
 
 ## Prevention
 
-Added a gotcha to `docs/MEMORY.md`: do not set `position` on `button.route-marker`; MapLibre marker positioning must be controlled by `.maplibregl-marker { position: absolute; }`.
+Do not set `position` on `button.route-marker`. [Let MapLibre position the markers](../AGENTS.md#android-and-ui).
