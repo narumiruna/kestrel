@@ -37,8 +37,16 @@ jobs:
           fetch-depth: 0
           ref: refs/tags/${{ env.RELEASE_TAG }}
 
+      - name: Resolve the tagged source layout
+        id: layout
+        run: |
+          git show "$GITHUB_WORKFLOW_SHA:tools/release/resolve-release-layout.sh" > "$RUNNER_TEMP/resolve-release-layout.sh"
+          bash "$RUNNER_TEMP/resolve-release-layout.sh" >> "$GITHUB_OUTPUT"
+
       - name: Verify the tagged commit and shared version
         id: meta
+        env:
+          RELEASE_SCRIPTS: ${{ steps.layout.outputs.scripts }}
         run: |
           commit=$(git rev-parse HEAD)
           test "$commit" = "$(git rev-parse "refs/tags/$RELEASE_TAG^{commit}")"
@@ -47,7 +55,7 @@ jobs:
             test "$commit" = "$(git rev-parse --verify "$GITHUB_SHA^{commit}")"
           fi
           test -f .changenote/config.json
-          scripts/resolve-release-metadata.sh "$RELEASE_TAG"
+          "$RELEASE_SCRIPTS/resolve-release-metadata.sh" "$RELEASE_TAG"
 
       - uses: changenote/action/setup@ea79339c2c4d70b5be81251aea922b487c6b496c # v0.5.0
         id: changenote
@@ -89,34 +97,36 @@ jobs:
 
       - name: Verify and rename release artifact
         env:
+          ANDROID_MODULE: ${{ steps.layout.outputs.android }}
           APK_NAME: ${{ steps.meta.outputs.apk_name }}
           VERSION_NAME: ${{ steps.meta.outputs.version_name }}
           VERSION_CODE: ${{ steps.meta.outputs.version_code }}
         run: |
-          apk=app/build/outputs/apk/release/app-release.apk
+          apk="$ANDROID_MODULE/build/outputs/apk/release/app-release.apk"
           apksigner="$(find "$ANDROID_HOME/build-tools" -type f -name apksigner | sort -V | tail -1)"
           test -x "$apksigner"
           "$apksigner" verify --verbose --print-certs "$apk"
           analyzer="$ANDROID_HOME/cmdline-tools/latest/bin/apkanalyzer"
           test "$("$analyzer" manifest version-name "$apk")" = "$VERSION_NAME"
           test "$("$analyzer" manifest version-code "$apk")" = "$VERSION_CODE"
-          cp "$apk" "app/build/outputs/apk/release/$APK_NAME"
+          cp "$apk" "$(dirname "$apk")/$APK_NAME"
 
       - name: Retain and verify the matching R8 mapping privately
         env:
+          ANDROID_MODULE: ${{ steps.layout.outputs.android }}
           APK_NAME: ${{ steps.meta.outputs.apk_name }}
           VERSION_CODE: ${{ steps.meta.outputs.version_code }}
           ANDROID_MAPPING_REPOSITORY: ${{ vars.ANDROID_MAPPING_REPOSITORY }}
           GH_TOKEN: ${{ secrets.ANDROID_MAPPING_TOKEN }}
         run: |
           # On a manual retry, the checked-out tag can predate this check.
-          git show "$GITHUB_WORKFLOW_SHA:scripts/retain-release-mapping.sh" > "$RUNNER_TEMP/retain-release-mapping.sh"
+          git show "$GITHUB_WORKFLOW_SHA:tools/release/retain-release-mapping.sh" > "$RUNNER_TEMP/retain-release-mapping.sh"
           bash "$RUNNER_TEMP/retain-release-mapping.sh"
 
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
         with:
           name: "app-release-${{ steps.meta.outputs.version_name }}"
-          path: "app/build/outputs/apk/release/${{ steps.meta.outputs.apk_name }}"
+          path: "${{ steps.layout.outputs.android }}/build/outputs/apk/release/${{ steps.meta.outputs.apk_name }}"
           if-no-files-found: error
 
       - name: Publish GitHub release
@@ -124,4 +134,5 @@ jobs:
           GH_TOKEN: ${{ github.token }}
           GH_REPO: ${{ github.repository }}
           APK_NAME: ${{ steps.meta.outputs.apk_name }}
-        run: bash scripts/publish-release.sh
+          RELEASE_SCRIPTS: ${{ steps.layout.outputs.scripts }}
+        run: bash "$RELEASE_SCRIPTS/publish-release.sh"

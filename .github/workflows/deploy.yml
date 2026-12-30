@@ -23,7 +23,7 @@ jobs:
         with:
           persist-credentials: false
           # Previous dev-stack deploys bind-mounted the checkout and may have left
-          # root-owned ignored build artifacts (for example web/.next).
+          # root-owned ignored build artifacts (for example apps/web/.next).
           clean: false
 
       - name: Validate and deploy with Docker Compose

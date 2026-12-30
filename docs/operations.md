@@ -75,7 +75,7 @@ Read the stream locally by piping it through the pretty printer:
 docker compose -f compose.yaml logs -f backend | npx pino-pretty
 ```
 
-For local development, run `npm run start:pretty` from `backend/`. Keep `start` and `start:dev` unpiped so a crash preserves the Node process exit code for Compose.
+For local development, run `npm run start:pretty` from `apps/backend/`. Keep `start` and `start:dev` unpiped so a crash preserves the Node process exit code for Compose.
 
 ### What may be logged
 
@@ -175,22 +175,23 @@ Do not delete completed Android sessions. Sessions created through QR login must
 1. Include [changenotes](../.changenote/README.md) with release-impacting changes. Use Node.js 22.23.4, npm 10.9.9, uv, Git, Bash, jq, `zip`, `unzip`, `gzip` and `sha256sum`. From a clean checkout run:
 
    ```sh
-   scripts/resolve-release-metadata.sh --current
+   tools/release/resolve-release-metadata.sh --current
    uvx changenote@0.16.0 doctor
    uvx changenote@0.16.0 status
-   node --test scripts/release.test.mjs
+   node --test tools/release/release.test.mjs
    ```
 
    Keep the CLI, Action SHA and npm versions compatible when updating the workflow.
 2. Normal pushes to `main` let `release-pr.yml` create or update one Release PR. No pending notes means no new release. A manual **Release PR** run on `main` only refreshes the PR. To postpone the release, leave it open.
 3. Review migrations, key requirements and any required user actions. Changenote does not infer notes from history.
-4. Review the generated `CHANGELOG.md`, removed notes and bump. Check [version consistency](../scripts/resolve-release-metadata.sh) and expect one increment of `appVersionCode`, even for Web-only releases. To correct the PR, change the source notes on `main`, not the generated files on the bot branch.
+4. Review the generated `CHANGELOG.md`, removed notes and bump. Check [version consistency](../tools/release/resolve-release-metadata.sh) and expect one increment of `appVersionCode`, even for Web-only releases. To correct the PR, change the source notes on `main`, not the generated files on the bot branch.
 5. Confirm the exact revision, required CI, signing, backups and production readiness before approving and merging. The Action verifies the managed merge and metadata before pushing one `vX.Y.Z` tag. Check both runs for that tag and confirm the GitHub Release contains the reviewed notes and `kestrel-X.Y.Z-release.apk`. Finish both paths before merging another Release PR.
 
 ### Recover a release
 
 - **No tag:** inspect the workflow log, managed PR, current commit and remote tags. After approval, rerun the original eligible push if its verified merge is still the latest release. A manual PR refresh cannot publish it. To stop automation, disable **Release PR** and cancel outstanding runs. Never enable two tag writers.
-- **Tag exists:** verify its commit and check the GitHub Release, APK and production deployment independently. Do not move the tag or re-run deployment to fix an APK. If no release exists, after approval run **Release** from `main` with that existing Changenote tag. Pre-migration tags lack the managed changelog and are not eligible.
+- **Tag exists:** verify its commit and check the GitHub Release, APK and production deployment independently. Do not move the tag or re-run deployment to fix an APK. If no release exists, after approval run **Release** from `main` with that existing Changenote tag. Tags from before the Changenote migration lack the managed changelog and are not eligible.
+  - The current workflow uses its own [layout check](../tools/release/resolve-release-layout.sh) and [private mapping check](../tools/release/retain-release-mapping.sh). The Android module, version check and publisher come from the tagged source. A missing, mixed or ambiguous layout stops the retry.
 - **Partial or conflicting release:** an existing published release with matching title, notes and APK SHA-256 needs no changes. Inspect the original workflow artifact, signing certificate, digest and changelog. Obtain explicit approval before manually completing missing work using the verified original artifact. Do not overwrite an asset or reuse a version code. Correct a published defect in a new version.
 - **Deployment failure:** follow [Migration rollback and recovery](#migration-rollback-and-recovery). Retrying a release cannot roll back server or database changes.
 
@@ -210,10 +211,10 @@ export KESTREL_RELEASE_KEY_PASSWORD="$(security find-generic-password -w -s dev.
 just release
 apksigner="$(find "$HOME/Library/Android/sdk/build-tools" -type f -name apksigner | sort -V | tail -1)"
 JAVA_HOME="/Applications/Android Studio.app/Contents/jbr/Contents/Home" \
-  "$apksigner" verify --verbose --print-certs app/build/outputs/apk/release/app-release.apk
+  "$apksigner" verify --verbose --print-certs apps/android/build/outputs/apk/release/app-release.apk
 ```
 
-When the certificate changes, update `web/public/.well-known/assetlinks.json` with the SHA-256 certificate fingerprint and verify the deployed file before releasing.
+When the certificate changes, update `apps/web/public/.well-known/assetlinks.json` with the SHA-256 certificate fingerprint and verify the deployed file before releasing.
 
 ### Android release crash reports
 
@@ -223,7 +224,7 @@ A crash report needs the mapping from the **same build** as the installed APK. A
 2. In Kestrel, set the Actions variable `ANDROID_MAPPING_REPOSITORY` to that repository name only, without the owner. Set the Actions secret `ANDROID_MAPPING_TOKEN` to a fine-grained token with **Contents: Read and write** only for that private repository. Do not reuse the signing credentials or `PAT_TOKEN`.
 3. In an authorized disposable setup, test a tag and a retry. Verify that the private asset downloads and that denied access stops both public uploads. Do not test with a production tag.
 
-Verify [private retention](../scripts/retain-release-mapping.sh) before publishing the APK. Retries keep separate copies. Only a manual retry with a D8 marker and no mapping can skip retention.
+Verify [private retention](../tools/release/retain-release-mapping.sh) before publishing the APK. Retries keep separate copies. Only a manual retry with a D8 marker and no mapping can skip retention.
 
 If verification fails, correct the configuration or storage problem and follow [Recover a release](#recover-a-release). Do not bypass the check or reuse a previous mapping. Deployment runs independently.
 

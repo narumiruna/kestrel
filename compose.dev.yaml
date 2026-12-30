@@ -48,7 +48,7 @@ services:
     profiles: ["watch"]
     build:
       context: .
-      dockerfile: backend/Dockerfile
+      dockerfile: apps/backend/Dockerfile
     depends_on:
       postgres:
         condition: service_healthy
@@ -56,8 +56,8 @@ services:
     ports:
       - "${KESTREL_DEV_BACKEND_PORT:-3300}:3300"
     volumes:
-      - ./backend:/app/backend
-      - /app/backend/node_modules
+      - ./apps/backend:/app/apps/backend
+      - /app/apps/backend/node_modules
     healthcheck:
       test:
         [
@@ -74,7 +74,7 @@ services:
     profiles: ["watch"]
     build:
       context: .
-      dockerfile: web/Dockerfile
+      dockerfile: apps/web/Dockerfile
     depends_on:
       backend-watch:
         condition: service_healthy
@@ -85,15 +85,15 @@ services:
     ports:
       - "${KESTREL_DEV_WEB_PORT:-3301}:3301"
     volumes:
-      - ./web:/app/web
-      - /app/web/node_modules
+      - ./apps/web:/app/apps/web
+      - /app/apps/web/node_modules
     command: npm run dev -- --webpack --hostname 0.0.0.0
 
   backend:
     profiles: ["image"]
     build:
       context: .
-      dockerfile: backend/Dockerfile
+      dockerfile: apps/backend/Dockerfile
     depends_on:
       postgres:
         condition: service_healthy
@@ -116,7 +116,7 @@ services:
     profiles: ["image"]
     build:
       context: .
-      dockerfile: web/Dockerfile
+      dockerfile: apps/web/Dockerfile
     depends_on:
       backend:
         condition: service_healthy

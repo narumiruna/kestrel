@@ -24,3 +24,4 @@ dependencyResolutionManagement {
 
 rootProject.name = "Kestrel"
 include(":app")
+project(":app").projectDir = file("apps/android")
