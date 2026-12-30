@@ -1,8 +1,8 @@
 **
 !package.json
 !package-lock.json
-!backend/
-!web/
+!apps/backend/
+!apps/web/
 **/.env*
 **/node_modules
 **/dist

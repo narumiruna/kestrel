@@ -38,4 +38,4 @@ jobs:
           push-git-tags: 'true'
           create-github-releases: 'false'
           # A pre-tag hook restricts publication to a verified managed PR merge.
-          publish-script: bash scripts/resolve-release-metadata.sh --changenote
+          publish-script: bash tools/release/resolve-release-metadata.sh --changenote

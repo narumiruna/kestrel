@@ -18,7 +18,7 @@ detekt {
     if (baselineFile.exists()) {
         baseline = baselineFile
     }
-    source.setFrom(files("app/src/main/java"))
+    source.setFrom(files("apps/android/src/main/java"))
     autoCorrect = false
 }
 
@@ -56,7 +56,7 @@ spotless {
         ktlint(ktlintVersion)
     }
     format("xml") {
-        target("app/src/**/*.xml")
+        target("apps/android/src/**/*.xml")
         targetExclude("**/build/**")
         trimTrailingWhitespace()
         endWithNewline()

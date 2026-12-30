@@ -91,7 +91,7 @@ A foreground service keeps the mock alive in the background, advancing along you
 
 ## 🛠️ Development
 
-Kestrel uses Gradle for `app/` (Kotlin, Jetpack Compose, Material 3, MapLibre) and npm workspaces for `backend/` (Hono, Prisma, PostgreSQL) and `web/` (Next.js, Radix Themes, MapLibre GL).
+Kestrel uses Gradle for `apps/android/` (Kotlin, Jetpack Compose, Material 3, MapLibre) and npm workspaces for `apps/backend/` (Hono, Prisma, PostgreSQL) and `apps/web/` (Next.js, Radix Themes, MapLibre GL).
 
 **Prerequisites:** Android Studio, JDK 26 with `JAVA_HOME` set, and the Android SDK on `ANDROID_HOME` or `ANDROID_SDK_ROOT`.
 Cloud development also requires Node.js 22 with npm and Docker with Compose.
@@ -103,7 +103,7 @@ Install [just](https://github.com/casey/just), then run `just` to list every rec
 | Build debug APK | `just build` |
 | Build → install → launch on a device | `just br` |
 | Run Android unit tests | `just test` |
-| Validate Compose screenshots | `just android-ui` |
+| Run all Android checks and build the debug APK | `just android-verify` |
 | Format Android + Web | `just format` |
 | Check Android + Web formatting/lint | `just check`, `just lint` |
 | Run complete Backend checks | `just backend-check` |
@@ -112,33 +112,34 @@ Install [just](https://github.com/casey/just), then run `just` to list every rec
 | Follow logcat | `just log` |
 | Install git hooks | `just hooks` |
 
-`just cloud-up` starts PostgreSQL on `localhost:15432`, the backend API on `http://localhost:3300`, and the web console on `http://localhost:3301`, with `backend/` and `web/` bind-mounted for live reload.
+`just cloud-up` starts PostgreSQL on `localhost:15432`, the backend API on `http://localhost:3300`, and the web console on `http://localhost:3301`, with `apps/backend/` and `apps/web/` bind-mounted for live reload.
 If those ports are taken, copy `.env.example` to `.env` and adjust the `KESTREL_*_PORT` variables.
 
-Pure-Kotlin tests live in `app/src/test/`; tests needing an Android context go in `app/src/androidTest/`.
+Open the repository root in Android Studio. The Gradle module is still `:app`.
+Pure-Kotlin tests live in `apps/android/src/test/`; tests needing an Android context go in `apps/android/src/androidTest/`.
 
 ### npm workspaces
 
 Run `npm ci` at the repository root on first use and after `package-lock.json` changes. This installs both workspaces and generates Prisma Client. The existing `just backend-install` and `just web-install` commands are aliases for `just node-install`.
 
-Run `npm test`, `npm run lint`, `npm run typecheck` or `npm run build` at the root for both workspaces. Use `-w backend` or `-w web` to target one, for example `npm test -w web`. Add dependencies with `npm install <package> -w <workspace>` and commit the workspace manifest and root lockfile together.
+Run `npm test`, `npm run lint`, `npm run typecheck` or `npm run build` at the root for both workspaces. Use `-w apps/backend` or `-w apps/web` to target one, for example `npm test -w apps/web`. Add dependencies with `npm install <package> -w <workspace>` and commit the workspace manifest and root lockfile together.
 
 To run the services locally without the full Compose stack, use separate terminals at the repository root:
 
 ```bash
 # Backend with the development database
-npm run db:up -w backend
-npm run prisma:migrate:dev -w backend
-npm run start:dev -w backend
+npm run db:up -w apps/backend
+npm run prisma:migrate:dev -w apps/backend
+npm run start:dev -w apps/backend
 
 # Web
-npm run dev -w web
+npm run dev -w apps/web
 ```
 
 ### Project layout
 
 ```
-app/src/main/java/dev/narumi/kestrel/
+apps/android/src/main/java/dev/narumi/kestrel/
 ├── core/
 │   ├── data/        # DataStore Preferences, @Serializable schema
 │   ├── library/     # Room database and sync models
@@ -148,8 +149,11 @@ app/src/main/java/dev/narumi/kestrel/
 │   └── map/         # KestrelMap (MapLibre Compose wrapper), MapStyle
 └── feature/         # map, favorites, options — the three main tabs
 
-backend/             # Hono + Prisma cloud backend
-web/                 # Next.js cloud console
+apps/backend/        # Hono + Prisma cloud backend
+apps/web/            # Next.js cloud console
+contracts/routes/    # shared Android and Backend test data
+branding/            # icon source and default primary color contract
+tools/               # android-memory, branding, browser, i18n, public-docs, release
 docs/                # guides, operations, security, API
 ```
 

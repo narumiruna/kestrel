@@ -1,4 +1,9 @@
-# Kestrel icon system
+# Kestrel branding
+
+`palette.json` defines the default light and dark primary colors for Android and Web.
+Each platform tests its own theme against these values. Dynamic colors and icon gradients are independent.
+
+## Icons
 
 `kestrel-icon.json` is the source of truth for Kestrel’s brand mark, colors, canvas, and Web corner radius.
 
@@ -17,5 +22,5 @@ The generator updates the committed Web favicon and Android adaptive-icon layers
 
 UI glyphs remain native to each platform and are centralized separately:
 
-- Web: `web/components/ui/icons.tsx` wraps Radix Icons.
-- Android: `app/src/main/java/dev/narumi/kestrel/ui/components/KestrelIcons.kt` wraps Material icons.
+- Web: `apps/web/components/ui/icons.tsx` wraps Radix Icons.
+- Android: `apps/android/src/main/java/dev/narumi/kestrel/ui/components/KestrelIcons.kt` wraps Material icons.

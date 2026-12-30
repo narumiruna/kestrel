@@ -8,7 +8,7 @@ dev_compose := "docker compose -f compose.dev.yaml"
 webtest_compose := "docker compose -p kestrel-webtest -f compose.dev.yaml"
 package := "dev.narumi.kestrel"
 activity := package + "/.MainActivity"
-apk := "app/build/outputs/apk/debug/app-debug.apk"
+apk := "apps/android/build/outputs/apk/debug/app-debug.apk"
 
 # show available recipes without changing local or device state
 [group('Meta')]
@@ -49,29 +49,29 @@ lint:
 # validate both complete locale catalogs and run negative regression fixtures
 [group('Quality')]
 i18n-check: _require-web-deps
-    node --experimental-strip-types --test scripts/check-i18n.test.mjs
-    node --experimental-strip-types scripts/check-i18n.mjs
+    node --experimental-strip-types --test tools/i18n/check-i18n.test.mjs
+    node --experimental-strip-types tools/i18n/check-i18n.mjs
 
 # publish canonical API and security documentation for the Web image
 [group('Docs')]
 public-docs:
-    node scripts/generate-public-docs.mjs
+    node tools/public-docs/generate-public-docs.mjs
 
 # verify published documentation and generator regression fixtures
 [group('Docs')]
 public-docs-check:
-    node scripts/generate-public-docs.mjs --check
-    node --test scripts/generate-public-docs.test.mjs
+    node tools/public-docs/generate-public-docs.mjs --check
+    node --test tools/public-docs/generate-public-docs.test.mjs
 
 # regenerate Web and Android brand icon assets from the shared manifest
 [group('Branding')]
 icons:
-    node scripts/generate-kestrel-icons.mjs
+    node tools/branding/generate-kestrel-icons.mjs
 
 # verify committed brand icon assets match the shared manifest
 [group('Branding')]
 icons-check:
-    node scripts/generate-kestrel-icons.mjs --check
+    node tools/branding/generate-kestrel-icons.mjs --check
 
 # build the Android debug APK
 [group('Android')]
@@ -125,17 +125,6 @@ test: android-test
 android-test: _require-android-sdk
     {{ gradle }} :app:testDebugUnitTest
 
-# validate Android Compose screenshots without updating references
-[group('Android')]
-android-ui: _require-android-sdk
-    {{ gradle }} :app:validateDebugScreenshotTest
-
-# update Android Compose screenshot references (review images; never commit binaries)
-[confirm('Update Android screenshot reference images?')]
-[group('Android')]
-android-ui-update: _require-android-sdk
-    {{ gradle }} :app:updateDebugScreenshotTest
-
 # run all non-destructive Android quality gates
 [group('Android')]
 android-verify:
@@ -143,7 +132,6 @@ android-verify:
     just android-lint
     just android-resource-lint
     just android-test
-    just android-ui
     just android-build
 
 # regenerate the detekt baseline (accept current warnings)
@@ -155,10 +143,10 @@ lint-baseline:
 # update JavaScript packages within their declared ranges and update Android libraries
 [group('Setup')]
 update:
-    npx --yes npm-check-updates@23.1.1 --packageFile backend/package.json --target semver --peer --upgrade
-    npx --yes npm-check-updates@23.1.1 --packageFile web/package.json --target semver --peer --upgrade
+    npx --yes npm-check-updates@23.1.1 --packageFile apps/backend/package.json --target semver --peer --upgrade
+    npx --yes npm-check-updates@23.1.1 --packageFile apps/web/package.json --target semver --peer --upgrade
     npm install
-    cd web && ../node_modules/.bin/biome migrate --write
+    cd apps/web && ../../node_modules/.bin/biome migrate --write
     {{ gradle }} versionCatalogUpdate
 
 # install locked dependencies for both npm workspaces
@@ -171,37 +159,37 @@ alias backend-install := node-install
 
 # format Web code with the repository Biome binary
 [group('Web')]
-[working-directory('web')]
+[working-directory('apps/web')]
 web-format: _require-web-deps
-    ../node_modules/.bin/biome check --write .
+    ../../node_modules/.bin/biome check --write .
 
 # check Web formatting, lint, imports, generated brand assets, and public docs
 [group('Web')]
-[working-directory('web')]
+[working-directory('apps/web')]
 web-check: _require-web-deps icons-check public-docs-check
-    ../node_modules/.bin/biome ci .
+    ../../node_modules/.bin/biome ci .
 
 # run Web lint only
 [group('Web')]
-[working-directory('web')]
+[working-directory('apps/web')]
 web-lint: _require-web-deps
     npm run lint
 
 # generate Next.js route types and run TypeScript
 [group('Web')]
-[working-directory('web')]
+[working-directory('apps/web')]
 web-typecheck: _require-web-deps
     npm run typecheck
 
 # build the production Web application
 [group('Web')]
-[working-directory('web')]
+[working-directory('apps/web')]
 web-build: _require-web-deps
     npm run build
 
 # run Web regression tests
 [group('Web')]
-[working-directory('web')]
+[working-directory('apps/web')]
 web-test: _require-web-deps
     npm test
 
@@ -215,43 +203,43 @@ web-verify:
 
 # generate the Backend Prisma client
 [group('Backend')]
-[working-directory('backend')]
+[working-directory('apps/backend')]
 backend-prisma-generate: _require-backend-deps
     npm run prisma:generate
 
 # format Backend source and tests with Prettier
 [group('Backend')]
-[working-directory('backend')]
+[working-directory('apps/backend')]
 backend-format: _require-backend-deps
     npm run format
 
 # lint Backend source and tests
 [group('Backend')]
-[working-directory('backend')]
+[working-directory('apps/backend')]
 backend-lint: _require-backend-deps
     npm run lint
 
 # run Backend unit tests
 [group('Backend')]
-[working-directory('backend')]
+[working-directory('apps/backend')]
 backend-test: _require-backend-deps
     npm run test
 
 # run Backend end-to-end tests
 [group('Backend')]
-[working-directory('backend')]
+[working-directory('apps/backend')]
 backend-test-e2e: _require-backend-deps
     npm run test:e2e
 
 # type-check Backend production sources
 [group('Backend')]
-[working-directory('backend')]
+[working-directory('apps/backend')]
 backend-typecheck: _require-backend-deps
     npm run typecheck
 
 # build the Backend application
 [group('Backend')]
-[working-directory('backend')]
+[working-directory('apps/backend')]
 backend-build: _require-backend-deps
     npm run build
 

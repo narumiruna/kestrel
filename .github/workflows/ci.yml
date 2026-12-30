@@ -28,10 +28,10 @@ jobs:
           enable-cache: false
       - name: Check version metadata, pending notes and release fixtures
         run: |
-          scripts/resolve-release-metadata.sh --current
+          tools/release/resolve-release-metadata.sh --current
           uvx changenote@0.16.0 doctor
           uvx changenote@0.16.0 status
-          node --test scripts/release.test.mjs
+          node --test tools/release/release.test.mjs
 
   changes:
     runs-on: ubuntu-latest
@@ -49,45 +49,47 @@ jobs:
         with:
           filters: |
             android:
-              - 'app/**'
+              - 'apps/android/**'
               - 'build.gradle.kts'
               - 'settings.gradle.kts'
               - 'gradle.properties'
               - 'gradle/**'
+              - 'contracts/routes/**'
               - 'detekt.yml'
               - 'detekt-baseline.xml'
               - 'branding/**'
-              - 'scripts/generate-kestrel-icons.mjs'
-              - 'scripts/check-i18n*.mjs'
-              - 'web/i18n/**'
-              - 'web/messages/**'
+              - 'tools/branding/generate-kestrel-icons.mjs'
+              - 'tools/i18n/check-i18n*.mjs'
+              - 'apps/web/i18n/**'
+              - 'apps/web/messages/**'
               - 'justfile'
               - '.github/workflows/**'
             backend:
               - 'package.json'
               - 'package-lock.json'
-              - 'backend/**'
+              - 'apps/backend/**'
+              - 'contracts/routes/**'
               - '.github/workflows/**'
             web:
               - 'package.json'
               - 'package-lock.json'
-              - 'web/**'
+              - 'apps/web/**'
               - 'docs/remote-control-api.md'
               - 'docs/device-session-security.md'
               - 'docs/android-qr-login-api.md'
-              - 'scripts/generate-public-docs*.mjs'
+              - 'tools/public-docs/generate-public-docs*.mjs'
               - 'branding/**'
-              - 'scripts/generate-kestrel-icons.mjs'
-              - 'scripts/check-i18n*.mjs'
-              - 'app/src/main/res/**'
+              - 'tools/branding/generate-kestrel-icons.mjs'
+              - 'tools/i18n/check-i18n*.mjs'
+              - 'apps/android/src/main/res/**'
               - 'justfile'
               - '.github/workflows/**'
             i18n:
               - 'package.json'
               - 'package-lock.json'
-              - 'app/**'
-              - 'web/**'
-              - 'scripts/check-i18n*.mjs'
+              - 'apps/android/**'
+              - 'apps/web/**'
+              - 'tools/i18n/check-i18n*.mjs'
               - 'justfile'
               - '.github/workflows/**'
 
@@ -128,16 +130,9 @@ jobs:
         run: ./gradlew :app:testDebugUnitTest
 
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
-        if: failure()
-        with:
-          name: android-ui-screenshot-report
-          path: app/build/reports/screenshotTest/
-          if-no-files-found: ignore
-
-      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
         with:
           name: app-debug
-          path: app/build/outputs/apk/debug/app-debug.apk
+          path: apps/android/build/outputs/apk/debug/app-debug.apk
           if-no-files-found: error
 
   i18n:
@@ -155,12 +150,12 @@ jobs:
           cache: npm
 
       - name: Install catalog parser dependencies
-        run: npm ci --workspace web
+        run: npm ci --workspace apps/web
 
       - name: Validate catalogs and validator regression fixtures
         run: |
-          node --experimental-strip-types --test scripts/check-i18n.test.mjs
-          node --experimental-strip-types scripts/check-i18n.mjs
+          node --experimental-strip-types --test tools/i18n/check-i18n.test.mjs
+          node --experimental-strip-types tools/i18n/check-i18n.mjs
 
   backend:
     needs: changes
@@ -168,7 +163,7 @@ jobs:
     runs-on: ubuntu-latest
     defaults:
       run:
-        working-directory: backend
+        working-directory: apps/backend
 
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -182,7 +177,7 @@ jobs:
 
       - name: Install dependencies
         working-directory: .
-        run: npm ci --workspace backend
+        run: npm ci --workspace apps/backend
 
       - name: Lint
         run: npm run lint
@@ -208,7 +203,7 @@ jobs:
     runs-on: ubuntu-latest
     defaults:
       run:
-        working-directory: web
+        working-directory: apps/web
 
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -222,15 +217,15 @@ jobs:
 
       - name: Install dependencies
         working-directory: .
-        run: npm ci --workspace web
+        run: npm ci --workspace apps/web
 
       - name: Check generated brand icons
-        run: node ../scripts/generate-kestrel-icons.mjs --check
+        run: node ../../tools/branding/generate-kestrel-icons.mjs --check
 
       - name: Check published documentation
         run: |
-          node ../scripts/generate-public-docs.mjs --check
-          node --test ../scripts/generate-public-docs.test.mjs
+          node ../../tools/public-docs/generate-public-docs.mjs --check
+          node --test ../../tools/public-docs/generate-public-docs.test.mjs
 
       - name: Test
         run: npm test

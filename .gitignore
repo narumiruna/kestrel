@@ -67,7 +67,7 @@ tmbootpicker.efi
 /.idea/navEditor.xml
 /.idea/assetWizardSettings.xml
 .DS_Store
-/build
+build/
 /captures
 .externalNativeBuild
 .cxx
@@ -152,7 +152,7 @@ replay_pid*
 # Scalable Vector Graphics
 *.svg
 *.svgz
-!web/app/icon.svg
+!apps/web/app/icon.svg
 
 # Portable Document Format
 *.pdf
@@ -172,7 +172,12 @@ replay_pid*
 *.max
 
 # Project specific
-/node_modules/
+node_modules/
+dist/
+.next/
+next-env.d.ts
+*.tsbuildinfo
+.env*.local
 .idea/
 *.jks
 *.keystore

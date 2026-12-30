@@ -2,8 +2,8 @@
   "name": "kestrel",
   "private": true,
   "workspaces": [
-    "backend",
-    "web"
+    "apps/backend",
+    "apps/web"
   ],
   "scripts": {
     "build": "npm run build --workspaces",
